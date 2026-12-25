@@ -258,3 +258,23 @@ def test_delete_item_returns_identity_fields(mock_post):
     query = mock_post.call_args.kwargs['json']['query']
     assert 'name' in query
     assert 'state' in query
+
+
+# ** test: default_api_version_header
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_default_api_version_header(mock_post):
+    mock_post.return_value = _mock_response({'boards': [{'id': '1', 'name': 'Board 1'}]})
+    proxy = BoardApiProxy('test_key')
+    proxy.get_boards(limit=1)
+    headers = mock_post.call_args.kwargs['headers']
+    assert headers[const.MONDAY_API_VERSION_HEADER] == const.DEFAULT_API_VERSION
+
+
+# ** test: api_version_override
+def test_api_version_override():
+    with patch('tiferet_monday.repos.settings.requests.post') as mock_post:
+        mock_post.return_value = _mock_response({'boards': []})
+        proxy = BoardApiProxy('test_key')
+        proxy.execute_query(query='query { boards { id } }', api_version='2026-10')
+        headers = mock_post.call_args.kwargs['headers']
+        assert headers[const.MONDAY_API_VERSION_HEADER] == '2026-10'

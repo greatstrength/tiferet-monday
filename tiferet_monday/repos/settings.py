@@ -66,9 +66,8 @@ class MondayApiProxy:
             'Content-Type': 'application/json',
         }
 
-        # Add API version header if specified.
-        if api_version:
-            headers[const.MONDAY_API_VERSION_HEADER] = api_version
+        # Add the API version header, defaulting when the caller does not override it.
+        headers[const.MONDAY_API_VERSION_HEADER] = api_version or const.DEFAULT_API_VERSION
 
         # Execute the POST request.
         response = requests.post(
