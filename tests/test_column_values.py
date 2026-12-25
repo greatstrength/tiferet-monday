@@ -187,3 +187,13 @@ def test_fragments_count():
     fragments = get_column_value_fragments()
     # 27 types - 2 with None fragments (formula, long_text) = 25
     assert len(fragments) == 25
+
+
+# ** test: dropdown_fragment_uses_label
+def test_dropdown_fragment_uses_label():
+    '''DropdownValueOption exposes `label`, not `name`.'''
+    fragments = get_column_value_fragments()
+    dropdown = [f for f in fragments if 'DropdownValue' in f]
+    assert len(dropdown) == 1
+    assert 'values { id label }' in dropdown[0]
+    assert 'values { id name }' not in dropdown[0]

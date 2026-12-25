@@ -289,6 +289,7 @@ class BoardApiProxy(BoardService, MondayApiProxy):
                             items {
                                 id
                                 name
+                                state
                                 group { id }
                                 board { id }
                             }

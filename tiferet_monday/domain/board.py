@@ -6,7 +6,7 @@
 from typing import Optional
 
 # ** infra
-from pydantic import Field
+from pydantic import AliasChoices, Field
 
 # ** app
 from .settings import MondayDomainObject
@@ -29,6 +29,7 @@ class Column(MondayDomainObject):
     # * attribute: name
     name: str = Field(
         ...,
+        validation_alias=AliasChoices('name', 'title'),
         description='The title of the column.'
     )
 
@@ -66,6 +67,7 @@ class Group(MondayDomainObject):
     # * attribute: name
     name: str = Field(
         ...,
+        validation_alias=AliasChoices('name', 'title'),
         description='The title of the group.'
     )
 

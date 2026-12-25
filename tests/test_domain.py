@@ -112,3 +112,17 @@ def test_domain_objects_ignore_extra_fields():
     board = Board.model_validate({'id': '1', 'name': 'B', 'unknown_field': 'xyz'})
     assert board.id == '1'
     assert not hasattr(board, 'unknown_field')
+
+
+# ** test: column_accepts_api_title
+def test_column_accepts_api_title():
+    '''Monday returns column titles as `title`; the domain maps that to `name`.'''
+    col = Column.model_validate({'id': 'status', 'title': 'Status', 'type': 'status'})
+    assert col.name == 'Status'
+
+
+# ** test: group_accepts_api_title
+def test_group_accepts_api_title():
+    '''Monday returns group titles as `title`; the domain maps that to `name`.'''
+    grp = Group.model_validate({'id': 'topics', 'title': 'Active'})
+    assert grp.name == 'Active'

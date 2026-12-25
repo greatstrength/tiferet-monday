@@ -283,7 +283,7 @@ class DropdownValueMondayObject(DropdownValue, MondayObject):
     '''
 
     # * attribute: _GRAPHQL_FRAGMENT
-    _GRAPHQL_FRAGMENT: ClassVar[str] = '... on DropdownValue { values { id name } }'
+    _GRAPHQL_FRAGMENT: ClassVar[str] = '... on DropdownValue { values { id label } }'
 
     # * attribute: name
     name: str = Field(

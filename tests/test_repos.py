@@ -235,3 +235,14 @@ def test_complexity_budget_error(mock_post):
     with pytest.raises(MondayApiError) as exc_info:
         proxy.get_boards()
     assert exc_info.value.error_code == const.COMPLEXITY_BUDGET_EXHAUSTED_ID
+
+
+# ** test: query_items_page_includes_state
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_query_items_page_includes_state(mock_post):
+    mock_post.return_value = _mock_response({'boards': [{'items_page': {'items': [{'id': '10', 'name': 'Task', 'state': 'active'}]}}]})
+    proxy = BoardApiProxy('test_key')
+    result = proxy.query_items_page(board_id='1')
+    assert result[0]['state'] == 'active'
+    query = mock_post.call_args.kwargs['json']['query']
+    assert 'state' in query

@@ -275,3 +275,21 @@ def test_delete_webhook():
     event = DeleteWebhook(webhook_service=svc)
     result = event.execute(webhook_id='1')
     assert result == {'id': '1'}
+
+
+# ** test: query_board_columns_from_api_title
+def test_query_board_columns_from_api_title():
+    svc = Mock()
+    svc.query_columns.return_value = [{'id': 'c1', 'title': 'Status', 'type': 'status'}]
+    event = QueryBoardColumns(board_service=svc)
+    result = event.execute(board_id='1')
+    assert result[0].name == 'Status'
+
+
+# ** test: query_board_groups_from_api_title
+def test_query_board_groups_from_api_title():
+    svc = Mock()
+    svc.query_groups.return_value = [{'id': 'topics', 'title': 'Active'}]
+    event = QueryBoardGroups(board_service=svc)
+    result = event.execute(board_id='1')
+    assert result[0].name == 'Active'
