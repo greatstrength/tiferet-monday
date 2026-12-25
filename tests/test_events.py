@@ -8,7 +8,7 @@ from unittest.mock import Mock
 
 # ** app
 from tiferet_monday.events.board import GetBoard, CreateBoard, QueryBoardColumns, QueryBoardGroups, QueryBoardItems, CreateBoardItem
-from tiferet_monday.events.item import GetItems, GetItemDetail, QueryColumnValues, ChangeColumnValue, CreateSubitem, ArchiveItem, CreateItemUpdate
+from tiferet_monday.events.item import GetItems, GetItemDetail, QueryColumnValues, ChangeColumnValue, CreateSubitem, ArchiveItem, DeleteItem, MoveItemToGroup, ChangeMultipleColumnValues, CreateItemUpdate
 from tiferet_monday.events.user import GetUsers, GetMe, GetTeams, GetAccount
 from tiferet_monday.events.update import QueryUpdates, CreateUpdate, CreateNotification, DeleteUpdate
 from tiferet_monday.events.workspace import GetWorkspaces, CreateWorkspace, DeleteWorkspace
@@ -293,3 +293,35 @@ def test_query_board_groups_from_api_title():
     event = QueryBoardGroups(board_service=svc)
     result = event.execute(board_id='1')
     assert result[0].name == 'Active'
+
+
+# ** test: delete_item_event
+def test_delete_item_event():
+    svc = Mock()
+    svc.delete_item.return_value = {'id': '1', 'name': 'Gone'}
+    event = DeleteItem(item_service=svc)
+    result = event.execute(item_id='1')
+    assert result == {'id': '1', 'name': 'Gone'}
+    svc.delete_item.assert_called_once_with(item_id='1')
+
+
+# ** test: move_item_to_group_event
+def test_move_item_to_group_event():
+    svc = Mock()
+    svc.move_item_to_group.return_value = {'id': '1', 'name': 'Moved', 'group': {'id': 'topics'}}
+    event = MoveItemToGroup(item_service=svc)
+    result = event.execute(item_id='1', group_id='topics')
+    assert result['group']['id'] == 'topics'
+    svc.move_item_to_group.assert_called_once_with(item_id='1', group_id='topics')
+
+
+# ** test: change_multiple_column_values_event
+def test_change_multiple_column_values_event():
+    svc = Mock()
+    svc.change_multiple_column_values.return_value = {'id': '1', 'name': 'Updated'}
+    event = ChangeMultipleColumnValues(item_service=svc)
+    result = event.execute(item_id='1', board_id='9', column_values={'text': 'x'})
+    assert result['name'] == 'Updated'
+    svc.change_multiple_column_values.assert_called_once_with(
+        item_id='1', board_id='9', column_values={'text': 'x'}
+    )

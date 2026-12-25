@@ -246,3 +246,15 @@ def test_query_items_page_includes_state(mock_post):
     assert result[0]['state'] == 'active'
     query = mock_post.call_args.kwargs['json']['query']
     assert 'state' in query
+
+
+# ** test: delete_item_returns_identity_fields
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_delete_item_returns_identity_fields(mock_post):
+    mock_post.return_value = _mock_response({'delete_item': {'id': '10', 'name': 'Task', 'state': 'deleted'}})
+    proxy = ItemApiProxy('test_key')
+    result = proxy.delete_item(item_id='10')
+    assert result['name'] == 'Task'
+    query = mock_post.call_args.kwargs['json']['query']
+    assert 'name' in query
+    assert 'state' in query

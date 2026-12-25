@@ -253,6 +253,127 @@ class ArchiveItem(MondayEvent):
         return self.item_service.archive_item(item_id=item_id)
 
 
+# ** event: delete_item
+class DeleteItem(MondayEvent):
+    '''
+    Event to delete an item.
+    '''
+
+    # * attribute: item_service
+    item_service: ItemService
+
+    # * init
+    def __init__(self, item_service: ItemService):
+        '''
+        Initialize the DeleteItem event.
+
+        :param item_service: The item service.
+        :type item_service: ItemService
+        '''
+
+        # Set the item service dependency.
+        self.item_service = item_service
+
+    # * method: execute
+    def execute(self, item_id: str, **kwargs) -> dict:
+        '''
+        Delete an item.
+
+        :param item_id: The item ID.
+        :type item_id: str
+        :return: The deleted item data.
+        :rtype: dict
+        '''
+
+        # Delete the item via the service.
+        return self.item_service.delete_item(item_id=item_id)
+
+
+# ** event: move_item_to_group
+class MoveItemToGroup(MondayEvent):
+    '''
+    Event to move an item to a different group.
+    '''
+
+    # * attribute: item_service
+    item_service: ItemService
+
+    # * init
+    def __init__(self, item_service: ItemService):
+        '''
+        Initialize the MoveItemToGroup event.
+
+        :param item_service: The item service.
+        :type item_service: ItemService
+        '''
+
+        # Set the item service dependency.
+        self.item_service = item_service
+
+    # * method: execute
+    def execute(self, item_id: str, group_id: str, **kwargs) -> dict:
+        '''
+        Move an item to a different group.
+
+        :param item_id: The item ID.
+        :type item_id: str
+        :param group_id: The target group ID.
+        :type group_id: str
+        :return: The moved item data.
+        :rtype: dict
+        '''
+
+        # Move the item via the service.
+        return self.item_service.move_item_to_group(
+            item_id=item_id,
+            group_id=group_id,
+        )
+
+
+# ** event: change_multiple_column_values
+class ChangeMultipleColumnValues(MondayEvent):
+    '''
+    Event to change multiple column values on an item.
+    '''
+
+    # * attribute: item_service
+    item_service: ItemService
+
+    # * init
+    def __init__(self, item_service: ItemService):
+        '''
+        Initialize the ChangeMultipleColumnValues event.
+
+        :param item_service: The item service.
+        :type item_service: ItemService
+        '''
+
+        # Set the item service dependency.
+        self.item_service = item_service
+
+    # * method: execute
+    def execute(self, item_id: str, board_id: str, column_values: Dict[str, Any], **kwargs) -> dict:
+        '''
+        Change multiple column values on an item.
+
+        :param item_id: The item ID.
+        :type item_id: str
+        :param board_id: The board ID.
+        :type board_id: str
+        :param column_values: Column value mappings.
+        :type column_values: Dict[str, Any]
+        :return: The updated item data.
+        :rtype: dict
+        '''
+
+        # Change the column values via the service.
+        return self.item_service.change_multiple_column_values(
+            item_id=item_id,
+            board_id=board_id,
+            column_values=column_values,
+        )
+
+
 # ** event: create_item_update
 class CreateItemUpdate(MondayEvent):
     '''

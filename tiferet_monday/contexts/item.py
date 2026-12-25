@@ -16,6 +16,9 @@ from ..events.item import (
     ChangeColumnValue,
     CreateSubitem,
     ArchiveItem,
+    DeleteItem,
+    MoveItemToGroup,
+    ChangeMultipleColumnValues,
     CreateItemUpdate,
 )
 from ..events.update import QueryUpdates
@@ -251,6 +254,75 @@ class ItemContext(MondayContext):
         # Execute the archive item event.
         event = ArchiveItem(item_service=self._item_service)
         data = event.execute(item_id=self.id)
+
+        # Return a refreshed ItemContext.
+        return ItemContext.from_api_data(
+            data, api_key=self._api_key,
+            board_service=self._board_service,
+            item_service=self._item_service,
+        )
+
+
+    # * method: delete
+    def delete(self) -> 'ItemContext':
+        '''
+        Delete this item.
+
+        :return: The deleted ItemContext.
+        :rtype: ItemContext
+        '''
+
+        # Execute the delete item event.
+        event = DeleteItem(item_service=self._item_service)
+        data = event.execute(item_id=self.id)
+
+        # Return a refreshed ItemContext.
+        return ItemContext.from_api_data(
+            data, api_key=self._api_key,
+            board_service=self._board_service,
+            item_service=self._item_service,
+        )
+
+    # * method: move_to_group
+    def move_to_group(self, group_id: str) -> 'ItemContext':
+        '''
+        Move this item to a different group.
+
+        :param group_id: The target group ID.
+        :type group_id: str
+        :return: The moved ItemContext.
+        :rtype: ItemContext
+        '''
+
+        # Execute the move item to group event.
+        event = MoveItemToGroup(item_service=self._item_service)
+        data = event.execute(item_id=self.id, group_id=group_id)
+
+        # Return a refreshed ItemContext.
+        return ItemContext.from_api_data(
+            data, api_key=self._api_key,
+            board_service=self._board_service,
+            item_service=self._item_service,
+        )
+
+    # * method: change_multiple_column_values
+    def change_multiple_column_values(self, column_values: Dict[str, Any]) -> 'ItemContext':
+        '''
+        Change multiple column values on this item.
+
+        :param column_values: Column value mappings.
+        :type column_values: Dict[str, Any]
+        :return: The updated ItemContext.
+        :rtype: ItemContext
+        '''
+
+        # Execute the change multiple column values event.
+        event = ChangeMultipleColumnValues(item_service=self._item_service)
+        data = event.execute(
+            item_id=self.id,
+            board_id=self.board_id,
+            column_values=column_values,
+        )
 
         # Return a refreshed ItemContext.
         return ItemContext.from_api_data(

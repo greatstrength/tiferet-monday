@@ -338,7 +338,13 @@ class ItemApiProxy(ItemService, MondayApiProxy):
         return self.execute_query(
             query="""
                 mutation ($itemId: ID!) {
-                    delete_item (item_id: $itemId) { id }
+                    delete_item (item_id: $itemId) {
+                        id
+                        name
+                        state
+                        board { id }
+                        group { id }
+                    }
                 }
             """,
             variables={'itemId': int(item_id)},
