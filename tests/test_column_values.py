@@ -197,3 +197,22 @@ def test_dropdown_fragment_uses_label():
     assert len(dropdown) == 1
     assert 'values { id label }' in dropdown[0]
     assert 'values { id name }' not in dropdown[0]
+
+
+# ** test: timeline_fragment_uses_schema_fields
+def test_timeline_fragment_uses_schema_fields():
+    '''TimelineValue exposes `from` and `to`, aliased to the domain field names.'''
+    fragments = get_column_value_fragments()
+    timeline = [f for f in fragments if 'TimelineValue' in f]
+    assert len(timeline) == 1
+    assert 'from_date: from' in timeline[0]
+    assert 'to_date: to' in timeline[0]
+
+
+# ** test: country_fragment_uses_nested_country
+def test_country_fragment_uses_nested_country():
+    '''CountryValue exposes a nested `country` object with `code` and `name`.'''
+    fragments = get_column_value_fragments()
+    country = [f for f in fragments if 'CountryValue' in f]
+    assert len(country) == 1
+    assert 'country { code name }' in country[0]

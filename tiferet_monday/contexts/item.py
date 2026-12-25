@@ -142,6 +142,12 @@ class ItemContext(MondayContext):
                 cv.setdefault('name', col.get('title', ''))
                 cv.setdefault('description', col.get('description'))
                 cv.setdefault('settings_str', col.get('settings_str'))
+
+            # Flatten the nested country object into the domain fields.
+            if 'country' in cv and isinstance(cv['country'], dict):
+                country = cv.pop('country')
+                cv.setdefault('country_code', country.get('code'))
+                cv.setdefault('country_name', country.get('name'))
             normalized.append(cv)
 
         # Use a temporary Pydantic model to leverage discriminated union dispatch.

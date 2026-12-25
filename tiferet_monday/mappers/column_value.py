@@ -385,7 +385,7 @@ class TimelineValueMondayObject(TimelineValue, MondayObject):
     '''
 
     # * attribute: _GRAPHQL_FRAGMENT
-    _GRAPHQL_FRAGMENT: ClassVar[str] = '... on TimelineValue { from_date to_date }'
+    _GRAPHQL_FRAGMENT: ClassVar[str] = '... on TimelineValue { from_date: from to_date: to }'
 
     # * attribute: name
     name: str = Field(
@@ -430,7 +430,7 @@ class CountryValueMondayObject(CountryValue, MondayObject):
     '''
 
     # * attribute: _GRAPHQL_FRAGMENT
-    _GRAPHQL_FRAGMENT: ClassVar[str] = '... on CountryValue { country_code country_name }'
+    _GRAPHQL_FRAGMENT: ClassVar[str] = '... on CountryValue { country { code name } }'
 
     # * attribute: name
     name: str = Field(default='', description='The column title.')
