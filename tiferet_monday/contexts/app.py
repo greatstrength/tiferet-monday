@@ -14,7 +14,7 @@ from ..domain.user import Team, Account
 from ..domain.workspace import Workspace
 from ..domain.tag import Tag
 from ..domain.webhook import Webhook
-from ..events.board import GetBoard, CreateBoard
+from ..events.board import GetBoard, GetBoards, CreateBoard
 from ..events.item import GetItems
 from ..events.user import GetUsers, GetMe, GetTeams, GetAccount
 from ..events.update import CreateNotification
@@ -80,6 +80,37 @@ class MondayApp(MondayContext):
             board_service=self._board_service,
             item_service=self._item_service,
         )
+
+
+    # * method: get_boards
+    def get_boards(self, ids: List[str] = None, limit: int = 25, page: int = 1) -> List[BoardContext]:
+        '''
+        List boards. Returns a list of BoardContext objects.
+
+        :param ids: Optional list of board IDs.
+        :type ids: List[str]
+        :param limit: Number of boards to retrieve.
+        :type limit: int
+        :param page: Page number.
+        :type page: int
+        :return: List of BoardContext objects.
+        :rtype: List[BoardContext]
+        '''
+
+        # Execute the get boards event.
+        event = GetBoards(board_service=self._board_service)
+        boards = event.execute(ids=ids, limit=limit, page=page)
+
+        # Wrap each board in a BoardContext.
+        return [
+            BoardContext(
+                board=board,
+                api_key=self._api_key,
+                board_service=self._board_service,
+                item_service=self._item_service,
+            )
+            for board in boards
+        ]
 
     # * method: create_board
     def create_board(self, board_name: str, board_kind: str = 'public', workspace_id: str = None) -> BoardContext:

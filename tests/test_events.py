@@ -7,7 +7,7 @@ import pytest
 from unittest.mock import Mock
 
 # ** app
-from tiferet_monday.events.board import GetBoard, CreateBoard, QueryBoardColumns, QueryBoardGroups, QueryBoardItems, CreateBoardItem
+from tiferet_monday.events.board import GetBoard, GetBoards, CreateBoard, QueryBoardColumns, QueryBoardGroups, QueryBoardItems, CreateBoardItem
 from tiferet_monday.events.item import GetItems, GetItemDetail, QueryColumnValues, ChangeColumnValue, CreateSubitem, ArchiveItem, DeleteItem, MoveItemToGroup, ChangeMultipleColumnValues, CreateItemUpdate
 from tiferet_monday.events.user import GetUsers, GetMe, GetTeams, GetAccount
 from tiferet_monday.events.update import QueryUpdates, CreateUpdate, CreateNotification, DeleteUpdate
@@ -325,3 +325,15 @@ def test_change_multiple_column_values_event():
     svc.change_multiple_column_values.assert_called_once_with(
         item_id='1', board_id='9', column_values={'text': 'x'}
     )
+
+
+# ** test: get_boards
+def test_get_boards():
+    svc = Mock()
+    svc.get_boards.return_value = [{'id': '1', 'name': 'Board 1'}, {'id': '2', 'name': 'Board 2'}]
+    event = GetBoards(board_service=svc)
+    result = event.execute(limit=10)
+    assert len(result) == 2
+    assert isinstance(result[0], Board)
+    assert result[1].name == 'Board 2'
+    svc.get_boards.assert_called_once_with(ids=None, limit=10, page=1)

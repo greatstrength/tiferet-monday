@@ -81,3 +81,23 @@ def test_item_context_change_multiple_column_values():
         board_id='1',
         column_values=values,
     )
+
+
+# *** tests: monday app board listing
+
+# ** test: get_boards
+def test_monday_app_get_boards():
+    from tiferet_monday.contexts.app import MondayApp
+    from tiferet_monday.contexts.board import BoardContext
+
+    app = MondayApp(api_key='test_key')
+    app._board_service = Mock()
+    app._board_service.get_boards.return_value = [
+        {'id': '1', 'name': 'Board 1', 'state': 'active'},
+        {'id': '2', 'name': 'Board 2', 'state': 'active'},
+    ]
+    result = app.get_boards(limit=2)
+    assert len(result) == 2
+    assert all(isinstance(b, BoardContext) for b in result)
+    assert result[0].name == 'Board 1'
+    app._board_service.get_boards.assert_called_once_with(ids=None, limit=2, page=1)

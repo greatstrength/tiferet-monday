@@ -56,6 +56,49 @@ class GetBoard(MondayEvent):
         return Board.model_validate(boards[0])
 
 
+# ** event: get_boards
+class GetBoards(MondayEvent):
+    '''
+    Event to list boards.
+    '''
+
+    # * attribute: board_service
+    board_service: BoardService
+
+    # * init
+    def __init__(self, board_service: BoardService):
+        '''
+        Initialize the GetBoards event.
+
+        :param board_service: The board service.
+        :type board_service: BoardService
+        '''
+
+        # Set the board service dependency.
+        self.board_service = board_service
+
+    # * method: execute
+    def execute(self, ids: List[str] = None, limit: int = 25, page: int = 1, **kwargs) -> List[Board]:
+        '''
+        List boards, optionally filtered by IDs.
+
+        :param ids: Optional list of board IDs.
+        :type ids: List[str]
+        :param limit: Number of boards to retrieve.
+        :type limit: int
+        :param page: Page number.
+        :type page: int
+        :return: List of boards.
+        :rtype: List[Board]
+        '''
+
+        # Query boards from the service.
+        data = self.board_service.get_boards(ids=ids, limit=limit, page=page)
+
+        # Return board domain objects.
+        return [Board.model_validate(b) for b in data]
+
+
 # ** event: create_board
 class CreateBoard(MondayEvent):
     '''
