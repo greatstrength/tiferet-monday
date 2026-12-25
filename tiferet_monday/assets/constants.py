@@ -9,7 +9,7 @@ MONDAY_API_BASE_URL = 'https://api.monday.com/v2'
 MONDAY_API_VERSION_HEADER = 'API-Version'
 
 # ** constant: default_api_version
-DEFAULT_API_VERSION = '2025-01'
+DEFAULT_API_VERSION = '2026-10'
 
 # *** error codes
 
