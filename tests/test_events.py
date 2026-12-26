@@ -1613,3 +1613,67 @@ def test_dependency_events_exported():
         assert hasattr(events, name)
     assert hasattr(domain, 'DependencyEdge')
     assert hasattr(domain, 'ItemDependency')
+
+
+# *** tests: board aggregation and history events
+
+# ** test: aggregate_board_items
+def test_aggregate_board_items_event():
+    from tiferet_monday.events.board import AggregateBoardItems
+    from tiferet_monday.domain.analytics import AggregateQueryResult
+    svc = Mock()
+    svc.aggregate.return_value = {'results': [{'entries': [{'alias': 'count', 'value': {'__typename': 'AggregateBasicAggregationResult', 'result': 3}}, None]}, None]}
+    query = {'from': {'type': 'TABLE', 'id': '1'}, 'select': []}
+    result = AggregateBoardItems(board_service=svc).execute(query=query)
+    assert isinstance(result, AggregateQueryResult)
+    assert len(result.results) == 1
+    assert len(result.results[0].entries) == 1
+    assert result.results[0].entries[0].value.result == 3
+    svc.aggregate.assert_called_once_with(query=query)
+
+
+# ** test: query_items_history
+def test_query_items_history_event():
+    from tiferet_monday.events.board import QueryItemsHistory
+    from tiferet_monday.domain.analytics import ItemsHistoryResultSet
+    svc = Mock()
+    svc.query_items_history.return_value = {'results': [{'item_id': '10', 'entries': [None, {'alias': 'a', 'value': {'value': 1}}]}], 'after': 'c'}
+    result = QueryItemsHistory(board_service=svc).execute(query={'at_timestamps': ['2026-12-01']})
+    assert isinstance(result, ItemsHistoryResultSet)
+    assert result.after == 'c'
+    assert len(result.results[0].entries) == 1
+    assert result.results[0].entries[0].value.value == 1
+
+
+# ** test: aggregate_items_history
+def test_aggregate_items_history_event():
+    from tiferet_monday.events.board import AggregateItemsHistory
+    from tiferet_monday.domain.analytics import AggregateHistoryResultSet
+    svc = Mock()
+    svc.aggregate_history.return_value = {'results': [{'timestamp': 't', 'entries': None}], 'source_boards': [None, {'board_id': '2'}], 'range_limit_reason': 'DATA_LIMIT'}
+    result = AggregateItemsHistory(board_service=svc).execute(query={})
+    assert isinstance(result, AggregateHistoryResultSet)
+    assert result.results[0].entries == []
+    assert [b.board_id for b in result.source_boards] == ['2']
+    assert result.range_limit_reason == 'DATA_LIMIT'
+
+
+# ** test: analytics_events_null
+def test_analytics_events_null():
+    from tiferet_monday.events.board import AggregateBoardItems, QueryItemsHistory, AggregateItemsHistory
+    svc = Mock()
+    svc.aggregate.return_value = None
+    svc.query_items_history.return_value = None
+    svc.aggregate_history.return_value = None
+    assert AggregateBoardItems(board_service=svc).execute(query={}).results == []
+    assert QueryItemsHistory(board_service=svc).execute(query={}).results == []
+    assert AggregateItemsHistory(board_service=svc).execute(query={}).results == []
+
+
+# ** test: analytics_events_exported
+def test_analytics_events_exported():
+    from tiferet_monday import events, domain
+    for name in ('AggregateBoardItems', 'QueryItemsHistory', 'AggregateItemsHistory'):
+        assert hasattr(events, name)
+    for name in ('AggregateResult', 'AggregateResultEntry', 'AggregateResultSet', 'AggregateQueryResult', 'ItemsHistoryResultValue', 'ItemsHistoryResultEntry', 'ItemsHistoryItem', 'ItemsHistoryResultSet', 'AggregateHistoryResultValue', 'AggregateHistoryResultEntry', 'AggregateHistoryDateResult', 'SourceBoardInfo', 'AggregateHistoryResultSet'):
+        assert hasattr(domain, name)

@@ -2381,3 +2381,72 @@ def test_item_batch_update_dependency_column(mock_post):
     assert 'mutation ($boardId: String!, $columnId: String!, $values: [DependencyPulseValueInput!]!) {' in sent['query']
     assert 'batch_update_dependency_column (boardId: $boardId, columnId: $columnId, values: $values)' in sent['query']
     assert sent['variables'] == {'boardId': '1', 'columnId': 'dependency', 'values': values}
+
+
+# *** tests: board aggregation and history
+
+AGG_QUERY = {'from': {'type': 'TABLE', 'id': '18443820909'}, 'select': [{'type': 'FUNCTION', 'function': {'function': 'COUNT_ITEMS'}, 'as': 'count'}]}
+
+
+# ** test: aggregate
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_board_aggregate(mock_post):
+    payload = {'results': [{'entries': [{'alias': 'count', 'value': {'__typename': 'AggregateBasicAggregationResult', 'result': 3}}]}]}
+    mock_post.return_value = _mock_response({'aggregate': payload})
+    repo = BoardV2Repository('test_key')
+    assert repo.aggregate(AGG_QUERY) == payload
+    sent = mock_post.call_args.kwargs['json']
+    assert 'query ($query: AggregateQueryInput!) {' in sent['query']
+    assert 'aggregate (query: $query) {' in sent['query']
+    assert '... on AggregateBasicAggregationResult {' in sent['query']
+    assert '... on AggregateGroupByResult {' in sent['query']
+    assert '__typename' in sent['query']
+    assert sent['variables'] == {'query': AGG_QUERY}
+
+
+# ** test: query_items_history
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_board_query_items_history(mock_post):
+    query = {'from': {'type': 'TABLE', 'id': '1'}, 'at_timestamps': ['2026-12-01']}
+    payload = {'results': [], 'after': None, 'earliest_available': None, 'range_limit_reason': None}
+    mock_post.return_value = _mock_response({'items_history': payload})
+    repo = BoardV2Repository('test_key')
+    assert repo.query_items_history(query) == payload
+    sent = mock_post.call_args.kwargs['json']
+    assert 'query ($query: ItemsHistoryQueryInput!) {' in sent['query']
+    assert 'items_history (query: $query) {' in sent['query']
+    assert '... on ItemsHistoryFunctionResult {' in sent['query']
+    assert '... on ItemsHistoryColumnResult {' in sent['query']
+    for field in ('item_id', 'timestamp', 'after', 'earliest_available', 'range_limit_reason'):
+        assert field in sent['query']
+    assert sent['variables'] == {'query': query}
+
+
+# ** test: aggregate_history
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_board_aggregate_history(mock_post):
+    query = {'from': {'type': 'TABLE', 'id': '1'}, 'at_timestamps': ['2026-12-01'], 'select': [{'type': 'FUNCTION', 'function': {'function': 'COUNT_ITEMS'}, 'as': 'count'}]}
+    payload = {'results': [], 'source_boards': [], 'earliest_available': None, 'range_limit_reason': None}
+    mock_post.return_value = _mock_response({'aggregate_history': payload})
+    repo = BoardV2Repository('test_key')
+    assert repo.aggregate_history(query) == payload
+    sent = mock_post.call_args.kwargs['json']
+    assert 'query ($query: AggregateHistoryQueryInput!) {' in sent['query']
+    assert 'aggregate_history (query: $query) {' in sent['query']
+    assert '... on AggregateHistoryBasicAggregationResult {' in sent['query']
+    assert '... on AggregateHistoryGroupByResult {' in sent['query']
+    for field in ('value_string', 'value_int', 'value_float', 'value_boolean', 'source_boards', 'board_id', 'earliest_available', 'range_limit_reason'):
+        assert field in sent['query']
+    assert sent['variables'] == {'query': query}
+
+
+# ** test: analytics_null
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_board_analytics_null(mock_post):
+    repo = BoardV2Repository('test_key')
+    mock_post.return_value = _mock_response({'aggregate': None})
+    assert repo.aggregate(AGG_QUERY) is None
+    mock_post.return_value = _mock_response({'items_history': None})
+    assert repo.query_items_history({}) is None
+    mock_post.return_value = _mock_response({'aggregate_history': None})
+    assert repo.aggregate_history({}) is None

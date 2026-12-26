@@ -534,3 +534,76 @@ def test_item_dependency_defaults():
     assert dep.predecessors == []
     edge = DependencyEdge.model_validate({})
     assert edge.source_item_id is None and edge.dependency_type is None and edge.lag is None
+
+
+# *** tests: analytics domain
+
+# ** test: aggregate_query_result
+def test_aggregate_query_result():
+    from tiferet_monday.domain import AggregateQueryResult, AggregateResultSet, AggregateResultEntry, AggregateResult
+    result = AggregateQueryResult.model_validate({'results': [{'entries': [
+        {'alias': 'count', 'value': {'__typename': 'AggregateBasicAggregationResult', 'result': 12}},
+        {'alias': 'status', 'value': {'__typename': 'AggregateGroupByResult', 'value': 'Done'}},
+    ]}]})
+    assert isinstance(result.results[0], AggregateResultSet)
+    entry = result.results[0].entries[0]
+    assert isinstance(entry, AggregateResultEntry)
+    assert isinstance(entry.value, AggregateResult)
+    assert entry.alias == 'count' and entry.value.result == 12
+    assert entry.value.typename == 'AggregateBasicAggregationResult'
+    assert result.results[0].entries[1].value.value == 'Done'
+
+
+# ** test: items_history_result_set
+def test_items_history_result_set():
+    from tiferet_monday.domain import ItemsHistoryResultSet, ItemsHistoryItem, ItemsHistoryResultEntry, ItemsHistoryResultValue
+    result = ItemsHistoryResultSet.model_validate({
+        'results': [{'item_id': 10, 'name': 'Task', 'timestamp': '2026-12-01', 'entries': [{'alias': 'status', 'value': {'__typename': 'ItemsHistoryColumnResult', 'value': {'label': 'Done'}}}]}],
+        'after': 'cursor1',
+        'earliest_available': '2026-11-01',
+        'range_limit_reason': 'PLAN_LIMIT',
+    })
+    assert isinstance(result.results[0], ItemsHistoryItem)
+    assert result.results[0].item_id == '10'
+    entry = result.results[0].entries[0]
+    assert isinstance(entry, ItemsHistoryResultEntry)
+    assert isinstance(entry.value, ItemsHistoryResultValue)
+    assert entry.value.value == {'label': 'Done'}
+    assert result.after == 'cursor1'
+    assert result.earliest_available == '2026-11-01'
+    assert result.range_limit_reason == 'PLAN_LIMIT'
+
+
+# ** test: aggregate_history_result_set
+def test_aggregate_history_result_set():
+    from tiferet_monday.domain import AggregateHistoryResultSet, AggregateHistoryDateResult, AggregateHistoryResultEntry, AggregateHistoryResultValue, SourceBoardInfo
+    result = AggregateHistoryResultSet.model_validate({
+        'results': [{'timestamp': '2026-12-01', 'entries': [
+            {'alias': 'count', 'value': {'__typename': 'AggregateHistoryBasicAggregationResult', 'result': 4.0}},
+            {'alias': 'group', 'value': {'__typename': 'AggregateHistoryGroupByResult', 'value_string': 'A', 'value_int': 2, 'value_float': 2.5, 'value_boolean': True}},
+        ]}],
+        'source_boards': [{'board_id': 1}],
+        'earliest_available': None,
+        'range_limit_reason': None,
+    })
+    assert isinstance(result.results[0], AggregateHistoryDateResult)
+    entries = result.results[0].entries
+    assert isinstance(entries[0], AggregateHistoryResultEntry)
+    assert isinstance(entries[0].value, AggregateHistoryResultValue)
+    assert entries[0].value.result == 4.0
+    assert entries[1].value.value_string == 'A'
+    assert entries[1].value.value_int == 2
+    assert entries[1].value.value_float == 2.5
+    assert entries[1].value.value_boolean is True
+    assert isinstance(result.source_boards[0], SourceBoardInfo)
+    assert result.source_boards[0].board_id == '1'
+
+
+# ** test: analytics_defaults
+def test_analytics_defaults():
+    from tiferet_monday.domain import AggregateQueryResult, ItemsHistoryResultSet, AggregateHistoryResultSet
+    assert AggregateQueryResult.model_validate({}).results == []
+    hist = ItemsHistoryResultSet.model_validate({})
+    assert hist.results == [] and hist.after is None and hist.range_limit_reason is None
+    agg = AggregateHistoryResultSet.model_validate({})
+    assert agg.results == [] and agg.source_boards == [] and agg.earliest_available is None

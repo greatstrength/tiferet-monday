@@ -11,6 +11,21 @@ from .workspace import Workspace, Folder
 from .tag import Tag
 from .webhook import Webhook
 from .meta import Complexity, ApiVersion
+from .analytics import (
+    AggregateResult,
+    AggregateResultEntry,
+    AggregateResultSet,
+    AggregateQueryResult,
+    ItemsHistoryResultValue,
+    ItemsHistoryResultEntry,
+    ItemsHistoryItem,
+    ItemsHistoryResultSet,
+    AggregateHistoryResultValue,
+    AggregateHistoryResultEntry,
+    AggregateHistoryDateResult,
+    SourceBoardInfo,
+    AggregateHistoryResultSet,
+)
 from .search import (
     SearchIndexedItem,
     SearchIndexedBoard,

@@ -10,6 +10,37 @@ from .settings import MondayEvent
 from ..interfaces.board import BoardService
 from ..domain.board import Board, Column, Group
 from ..domain.item import ItemPage
+from ..domain.analytics import AggregateQueryResult, ItemsHistoryResultSet, AggregateHistoryResultSet
+
+
+
+# *** helpers
+
+# ** helper: drop_nulls
+def _drop_nulls(data: Any, keys: tuple) -> dict:
+    '''
+    Drop null elements from list fields in a result payload, recursively.
+
+    :param data: The result payload.
+    :type data: Any
+    :param keys: The list field names to clean.
+    :type keys: tuple
+    :return: The cleaned payload dict.
+    :rtype: dict
+    '''
+
+    # Return an empty payload when no data is available.
+    if not isinstance(data, dict):
+        return {}
+
+    # Clean list fields recursively.
+    cleaned = dict(data)
+    for key in keys:
+        if key in cleaned and cleaned[key] is None:
+            cleaned[key] = []
+        elif isinstance(cleaned.get(key), list):
+            cleaned[key] = [_drop_nulls(v, keys) if isinstance(v, dict) else v for v in cleaned[key] if v is not None]
+    return cleaned
 
 
 # *** events
@@ -1002,3 +1033,120 @@ class DeleteBoardColumn(MondayEvent):
 
         # Return the column domain object.
         return Column.model_validate(data)
+
+
+# ** event: aggregate_board_items
+class AggregateBoardItems(MondayEvent):
+    '''
+    Event to run an aggregate query over board items.
+    '''
+
+    # * attribute: board_service
+    board_service: BoardService
+
+    # * init
+    def __init__(self, board_service: BoardService):
+        '''
+        Initialize the AggregateBoardItems event.
+
+        :param board_service: The board service.
+        :type board_service: BoardService
+        '''
+
+        # Set the board service dependency.
+        self.board_service = board_service
+
+    # * method: execute
+    def execute(self, query: Dict[str, Any], **kwargs) -> AggregateQueryResult:
+        '''
+        Run an aggregate query over board items.
+
+        :param query: The AggregateQueryInput dict.
+        :type query: Dict[str, Any]
+        :return: The AggregateQueryResult domain object.
+        :rtype: AggregateQueryResult
+        '''
+
+        # Run the aggregate query via the service.
+        data = self.board_service.aggregate(query=query)
+
+        # Return the aggregate query result domain object.
+        return AggregateQueryResult.model_validate(_drop_nulls(data, ('results', 'entries')))
+
+
+# ** event: query_items_history
+class QueryItemsHistory(MondayEvent):
+    '''
+    Event to query historical item data from a board at specific timestamps.
+    '''
+
+    # * attribute: board_service
+    board_service: BoardService
+
+    # * init
+    def __init__(self, board_service: BoardService):
+        '''
+        Initialize the QueryItemsHistory event.
+
+        :param board_service: The board service.
+        :type board_service: BoardService
+        '''
+
+        # Set the board service dependency.
+        self.board_service = board_service
+
+    # * method: execute
+    def execute(self, query: Dict[str, Any], **kwargs) -> ItemsHistoryResultSet:
+        '''
+        Query historical item data from a board at specific timestamps.
+
+        :param query: The ItemsHistoryQueryInput dict.
+        :type query: Dict[str, Any]
+        :return: The ItemsHistoryResultSet domain object.
+        :rtype: ItemsHistoryResultSet
+        '''
+
+        # Query items history via the service.
+        data = self.board_service.query_items_history(query=query)
+
+        # Return the items history result set domain object.
+        return ItemsHistoryResultSet.model_validate(_drop_nulls(data, ('results', 'entries')))
+
+
+# ** event: aggregate_items_history
+class AggregateItemsHistory(MondayEvent):
+    '''
+    Event to query historical aggregated data from a board at specific timestamps.
+    '''
+
+    # * attribute: board_service
+    board_service: BoardService
+
+    # * init
+    def __init__(self, board_service: BoardService):
+        '''
+        Initialize the AggregateItemsHistory event.
+
+        :param board_service: The board service.
+        :type board_service: BoardService
+        '''
+
+        # Set the board service dependency.
+        self.board_service = board_service
+
+    # * method: execute
+    def execute(self, query: Dict[str, Any], **kwargs) -> AggregateHistoryResultSet:
+        '''
+        Query historical aggregated data from a board at specific timestamps.
+
+        :param query: The AggregateHistoryQueryInput dict.
+        :type query: Dict[str, Any]
+        :return: The AggregateHistoryResultSet domain object.
+        :rtype: AggregateHistoryResultSet
+        '''
+
+        # Query aggregate history via the service.
+        data = self.board_service.aggregate_history(query=query)
+
+        # Return the aggregate history result set domain object.
+        return AggregateHistoryResultSet.model_validate(_drop_nulls(data, ('results', 'entries', 'source_boards')))

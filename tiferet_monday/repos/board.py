@@ -940,3 +940,129 @@ class BoardV2Repository(BoardService, MondayApiV2Repository):
             variables=variables,
             start_node=lambda data: data.get('create_item', {}),
         )
+
+    # * method: aggregate
+    def aggregate(self, query: Dict[str, Any]) -> Optional[dict]:
+        '''
+        Run an aggregate query over board items.
+
+        :param query: The AggregateQueryInput dict (from, select, optional group_by, query, limit).
+        :type query: Dict[str, Any]
+        :return: The aggregate query result data dict, or None.
+        :rtype: Optional[dict]
+        '''
+
+        # Execute the query.
+        return self.execute_query(
+            query="""
+                query ($query: AggregateQueryInput!) {
+                    aggregate (query: $query) {
+                        results {
+                            entries {
+                                alias
+                                value {
+                                    __typename
+                                    ... on AggregateBasicAggregationResult {
+                                        result
+                                    }
+                                    ... on AggregateGroupByResult {
+                                        value
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            """,
+            variables={'query': query},
+            start_node=lambda data: data.get('aggregate'),
+        )
+
+    # * method: query_items_history
+    def query_items_history(self, query: Dict[str, Any]) -> Optional[dict]:
+        '''
+        Query historical item data from a board at specific timestamps.
+
+        :param query: The ItemsHistoryQueryInput dict (from, at_timestamps, optional select, query, order_by, limit, after).
+        :type query: Dict[str, Any]
+        :return: The items history result set data dict, or None.
+        :rtype: Optional[dict]
+        '''
+
+        # Execute the query.
+        return self.execute_query(
+            query="""
+                query ($query: ItemsHistoryQueryInput!) {
+                    items_history (query: $query) {
+                        results {
+                            item_id
+                            name
+                            timestamp
+                            entries {
+                                alias
+                                value {
+                                    __typename
+                                    ... on ItemsHistoryFunctionResult {
+                                        value
+                                    }
+                                    ... on ItemsHistoryColumnResult {
+                                        value
+                                    }
+                                }
+                            }
+                        }
+                        after
+                        earliest_available
+                        range_limit_reason
+                    }
+                }
+            """,
+            variables={'query': query},
+            start_node=lambda data: data.get('items_history'),
+        )
+
+    # * method: aggregate_history
+    def aggregate_history(self, query: Dict[str, Any]) -> Optional[dict]:
+        '''
+        Query historical aggregated data from a board at specific timestamps.
+
+        :param query: The AggregateHistoryQueryInput dict (from, at_timestamps, select, optional group_by, query, limit).
+        :type query: Dict[str, Any]
+        :return: The aggregate history result set data dict, or None.
+        :rtype: Optional[dict]
+        '''
+
+        # Execute the query.
+        return self.execute_query(
+            query="""
+                query ($query: AggregateHistoryQueryInput!) {
+                    aggregate_history (query: $query) {
+                        results {
+                            timestamp
+                            entries {
+                                alias
+                                value {
+                                    __typename
+                                    ... on AggregateHistoryBasicAggregationResult {
+                                        result
+                                    }
+                                    ... on AggregateHistoryGroupByResult {
+                                        value_string
+                                        value_int
+                                        value_float
+                                        value_boolean
+                                    }
+                                }
+                            }
+                        }
+                        source_boards {
+                            board_id
+                        }
+                        earliest_available
+                        range_limit_reason
+                    }
+                }
+            """,
+            variables={'query': query},
+            start_node=lambda data: data.get('aggregate_history'),
+        )

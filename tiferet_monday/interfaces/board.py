@@ -369,3 +369,42 @@ class BoardService(MondayService):
         :rtype: dict
         '''
         raise NotImplementedError()
+
+    # * method: aggregate
+    @abstractmethod
+    def aggregate(self, query: Dict[str, Any]) -> Optional[dict]:
+        '''
+        Run an aggregate query over board items.
+
+        :param query: The AggregateQueryInput dict (from, select, optional group_by, query, limit).
+        :type query: Dict[str, Any]
+        :return: The aggregate query result data dict, or None.
+        :rtype: Optional[dict]
+        '''
+        raise NotImplementedError()
+
+    # * method: query_items_history
+    @abstractmethod
+    def query_items_history(self, query: Dict[str, Any]) -> Optional[dict]:
+        '''
+        Query historical item data from a board at specific timestamps.
+
+        :param query: The ItemsHistoryQueryInput dict (from, at_timestamps, optional select, query, order_by, limit, after).
+        :type query: Dict[str, Any]
+        :return: The items history result set data dict, or None.
+        :rtype: Optional[dict]
+        '''
+        raise NotImplementedError()
+
+    # * method: aggregate_history
+    @abstractmethod
+    def aggregate_history(self, query: Dict[str, Any]) -> Optional[dict]:
+        '''
+        Query historical aggregated data from a board at specific timestamps.
+
+        :param query: The AggregateHistoryQueryInput dict (from, at_timestamps, select, optional group_by, query, limit).
+        :type query: Dict[str, Any]
+        :return: The aggregate history result set data dict, or None.
+        :rtype: Optional[dict]
+        '''
+        raise NotImplementedError()

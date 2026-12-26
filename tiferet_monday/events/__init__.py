@@ -74,6 +74,12 @@ from .meta import (
     GetApiVersions,
 )
 
+from .board import (
+    AggregateBoardItems,
+    QueryItemsHistory,
+    AggregateItemsHistory,
+)
+
 from .search import (
     SearchItems,
     SearchBoards,

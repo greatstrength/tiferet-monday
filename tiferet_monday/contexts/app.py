@@ -20,6 +20,7 @@ from ..domain.webhook import Webhook
 from ..domain.asset import Asset
 from ..domain.doc import ImportDocFromHtmlResult, DocBlocksFromMarkdownResult
 from ..domain.meta import Complexity, ApiVersion
+from ..domain.analytics import AggregateQueryResult, ItemsHistoryResultSet, AggregateHistoryResultSet
 from ..domain.search import (
     SearchItemResults,
     SearchBoardResults,
@@ -28,7 +29,7 @@ from ..domain.search import (
     SearchUserResults,
     SearchWorkspaceResults,
 )
-from ..events.board import GetBoard, GetBoards, CreateBoard, QueryBoardItems, QueryBoardItemsByColumnValues
+from ..events.board import GetBoard, GetBoards, CreateBoard, QueryBoardItems, QueryBoardItemsByColumnValues, AggregateBoardItems, QueryItemsHistory, AggregateItemsHistory
 from ..events.item import GetItems, BulkArchiveItems, BulkDeleteItems, SetItemDescriptionContent, GetItemDependency, UpdateDependencyColumn, BatchUpdateDependencyColumn
 from ..events.user import GetUsers, GetMe, GetTeams, GetAccount
 from ..events.update import CreateNotification, QueryUpdates, CreateUpdate, EditUpdate, DeleteUpdate, LikeUpdate, UnlikeUpdate, PinUpdateToTop, UnpinUpdateFromTop
@@ -1542,6 +1543,52 @@ class MondayApp(MondayContext):
         # Execute the batch update dependency column event.
         event = BatchUpdateDependencyColumn(item_service=self._item_service)
         return event.execute(board_id=board_id, column_id=column_id, values=values)
+
+
+    # * method: aggregate
+    def aggregate(self, query: Dict[str, Any]) -> AggregateQueryResult:
+        '''
+        Run an aggregate query over board items.
+
+        :param query: The AggregateQueryInput dict (from, select, optional group_by, query, limit).
+        :type query: Dict[str, Any]
+        :return: The AggregateQueryResult domain object.
+        :rtype: AggregateQueryResult
+        '''
+
+        # Execute the aggregate board items event.
+        event = AggregateBoardItems(board_service=self._board_service)
+        return event.execute(query=query)
+
+    # * method: get_items_history
+    def get_items_history(self, query: Dict[str, Any]) -> ItemsHistoryResultSet:
+        '''
+        Query historical item data from a board at specific timestamps.
+
+        :param query: The ItemsHistoryQueryInput dict (from, at_timestamps, optional select, query, order_by, limit, after).
+        :type query: Dict[str, Any]
+        :return: The ItemsHistoryResultSet domain object.
+        :rtype: ItemsHistoryResultSet
+        '''
+
+        # Execute the query items history event.
+        event = QueryItemsHistory(board_service=self._board_service)
+        return event.execute(query=query)
+
+    # * method: aggregate_history
+    def aggregate_history(self, query: Dict[str, Any]) -> AggregateHistoryResultSet:
+        '''
+        Query historical aggregated data from a board at specific timestamps.
+
+        :param query: The AggregateHistoryQueryInput dict (from, at_timestamps, select, optional group_by, query, limit).
+        :type query: Dict[str, Any]
+        :return: The AggregateHistoryResultSet domain object.
+        :rtype: AggregateHistoryResultSet
+        '''
+
+        # Execute the aggregate items history event.
+        event = AggregateItemsHistory(board_service=self._board_service)
+        return event.execute(query=query)
 
     # * method: __repr__
     def __repr__(self) -> str:

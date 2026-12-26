@@ -11,6 +11,7 @@ from pydantic import Field
 # ** app
 from .settings import MondayContext
 from ..domain.board import Board, Column, Group
+from ..domain.analytics import AggregateQueryResult, ItemsHistoryResultSet, AggregateHistoryResultSet
 from ..domain.item import ItemPage, BulkItemOperationResult, ItemDependency
 from ..domain.settings import MondayDomainObject
 from ..events.board import (
@@ -36,6 +37,7 @@ from ..events.board import (
     DeleteBoardColumn,
 )
 from ..events.item import BulkArchiveItems, BulkDeleteItems, GetItemDependency, BatchUpdateDependencyColumn
+from ..events.board import AggregateBoardItems, QueryItemsHistory, AggregateItemsHistory
 from ..domain.webhook import Webhook
 from ..events.webhook import QueryWebhooks, CreateWebhook, DeleteWebhook
 
@@ -813,6 +815,69 @@ class BoardContext(MondayContext):
         # Execute the batch update dependency column event for this board.
         event = BatchUpdateDependencyColumn(item_service=self._item_service)
         return event.execute(board_id=self.id, column_id=column_id, values=values)
+
+
+    # * method: _with_board_source (helper)
+    def _with_board_source(self, query: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+        '''
+        Copy a query input dict, defaulting its from source to this board (TABLE) when omitted.
+
+        :param query: The query input dict, or None.
+        :type query: Optional[Dict[str, Any]]
+        :return: The query input dict with a from source.
+        :rtype: Dict[str, Any]
+        '''
+
+        # Copy the query and default the source to this board.
+        prepared = dict(query or {})
+        if 'from' not in prepared:
+            prepared['from'] = {'type': 'TABLE', 'id': self.id}
+        return prepared
+
+    # * method: aggregate
+    def aggregate(self, query: Optional[Dict[str, Any]] = None) -> AggregateQueryResult:
+        '''
+        Run an aggregate query over this board's items.
+
+        :param query: The AggregateQueryInput dict. Its from source defaults to this board when omitted.
+        :type query: Optional[Dict[str, Any]]
+        :return: The AggregateQueryResult domain object.
+        :rtype: AggregateQueryResult
+        '''
+
+        # Execute the aggregate board items event.
+        event = AggregateBoardItems(board_service=self._board_service)
+        return event.execute(query=self._with_board_source(query))
+
+    # * method: get_items_history
+    def get_items_history(self, query: Optional[Dict[str, Any]] = None) -> ItemsHistoryResultSet:
+        '''
+        Query historical item data for this board at specific timestamps.
+
+        :param query: The ItemsHistoryQueryInput dict. Its from source defaults to this board when omitted.
+        :type query: Optional[Dict[str, Any]]
+        :return: The ItemsHistoryResultSet domain object.
+        :rtype: ItemsHistoryResultSet
+        '''
+
+        # Execute the query items history event.
+        event = QueryItemsHistory(board_service=self._board_service)
+        return event.execute(query=self._with_board_source(query))
+
+    # * method: aggregate_history
+    def aggregate_history(self, query: Optional[Dict[str, Any]] = None) -> AggregateHistoryResultSet:
+        '''
+        Query historical aggregated data for this board at specific timestamps.
+
+        :param query: The AggregateHistoryQueryInput dict. Its from source defaults to this board when omitted.
+        :type query: Optional[Dict[str, Any]]
+        :return: The AggregateHistoryResultSet domain object.
+        :rtype: AggregateHistoryResultSet
+        '''
+
+        # Execute the aggregate items history event.
+        event = AggregateItemsHistory(board_service=self._board_service)
+        return event.execute(query=self._with_board_source(query))
 
     # * method: __repr__
     def __repr__(self) -> str:

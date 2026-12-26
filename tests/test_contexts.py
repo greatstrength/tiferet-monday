@@ -1923,3 +1923,59 @@ def test_monday_app_dependency_methods():
     svc.update_dependency_column.assert_called_once_with(board_id='1', item_id='10', column_id='d', value={}, successor_new_date=None)
     assert app.batch_update_dependency_column('1', 'd', []) == 'b'
     svc.batch_update_dependency_column.assert_called_once_with(board_id='1', column_id='d', values=[])
+
+
+# *** tests: board aggregation and history contexts
+
+def _analytics_board_context(svc):
+    from tiferet_monday.contexts.board import BoardContext
+    from tiferet_monday.domain.board import Board
+    return BoardContext(board=Board(id='1', name='Board'), api_key='test_key', board_service=svc)
+
+
+# ** test: board_context_aggregate_defaults_from
+def test_board_context_aggregate_defaults_from():
+    from tiferet_monday.domain.analytics import AggregateQueryResult
+    svc = Mock()
+    svc.aggregate.return_value = {'results': []}
+    ctx = _analytics_board_context(svc)
+    query = {'select': [{'type': 'FUNCTION', 'function': {'function': 'COUNT_ITEMS'}, 'as': 'count'}]}
+    result = ctx.aggregate(query)
+    assert isinstance(result, AggregateQueryResult)
+    svc.aggregate.assert_called_once_with(query={'select': query['select'], 'from': {'type': 'TABLE', 'id': '1'}})
+    assert 'from' not in query
+
+
+# ** test: board_context_history_passes_from_through
+def test_board_context_history_passes_from_through():
+    from tiferet_monday.domain.analytics import ItemsHistoryResultSet, AggregateHistoryResultSet
+    svc = Mock()
+    svc.query_items_history.return_value = {'results': []}
+    svc.aggregate_history.return_value = {'results': []}
+    ctx = _analytics_board_context(svc)
+    q1 = {'from': {'type': 'TABLE', 'id': '99'}, 'at_timestamps': ['2026-12-01']}
+    assert isinstance(ctx.get_items_history(q1), ItemsHistoryResultSet)
+    svc.query_items_history.assert_called_once_with(query=q1)
+    assert isinstance(ctx.aggregate_history({'at_timestamps': ['2026-12-01']}), AggregateHistoryResultSet)
+    svc.aggregate_history.assert_called_once_with(query={'at_timestamps': ['2026-12-01'], 'from': {'type': 'TABLE', 'id': '1'}})
+    ctx.aggregate()
+    svc.aggregate.assert_called_once_with(query={'from': {'type': 'TABLE', 'id': '1'}})
+
+
+# ** test: monday_app_analytics_methods
+def test_monday_app_analytics_methods():
+    from tiferet_monday import MondayApp
+    from tiferet_monday.domain.analytics import AggregateQueryResult, ItemsHistoryResultSet, AggregateHistoryResultSet
+    svc = Mock()
+    svc.aggregate.return_value = {'results': []}
+    svc.query_items_history.return_value = {'results': []}
+    svc.aggregate_history.return_value = {'results': []}
+    app = MondayApp(api_key='test_key')
+    app._board_service = svc
+    q = {'from': {'type': 'TABLE', 'id': '1'}}
+    assert isinstance(app.aggregate(q), AggregateQueryResult)
+    svc.aggregate.assert_called_once_with(query=q)
+    assert isinstance(app.get_items_history(q), ItemsHistoryResultSet)
+    svc.query_items_history.assert_called_once_with(query=q)
+    assert isinstance(app.aggregate_history(q), AggregateHistoryResultSet)
+    svc.aggregate_history.assert_called_once_with(query=q)
