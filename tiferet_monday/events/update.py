@@ -9,6 +9,7 @@ from typing import Any, Dict, List, Optional
 from .core import MondayEvent
 from ..interfaces.update import UpdateService
 from ..domain.item import Update
+from ..mappers.item import UpdateMondayObject
 
 
 # *** events
@@ -73,7 +74,7 @@ class QueryUpdates(MondayEvent):
         )
 
         # Return update domain objects.
-        return [Update.model_validate(u) for u in data]
+        return [UpdateMondayObject.model_validate(u).map() for u in data]
 
 
 # ** event: create_update
@@ -136,7 +137,7 @@ class CreateUpdate(MondayEvent):
         )
 
         # Return the update domain object.
-        return Update.model_validate(data)
+        return UpdateMondayObject.model_validate(data).map()
 
 
 # ** event: create_notification
@@ -265,7 +266,7 @@ class EditUpdate(MondayEvent):
         data = self.update_service.edit_update(update_id=update_id, body=body)
 
         # Return the update domain object.
-        return Update.model_validate(data)
+        return UpdateMondayObject.model_validate(data).map()
 
 
 # ** event: like_update
@@ -306,7 +307,7 @@ class LikeUpdate(MondayEvent):
         data = self.update_service.like_update(update_id=update_id, reaction_type=reaction_type)
 
         # Return the update domain object.
-        return Update.model_validate(data)
+        return UpdateMondayObject.model_validate(data).map()
 
 
 # ** event: unlike_update
@@ -345,7 +346,7 @@ class UnlikeUpdate(MondayEvent):
         data = self.update_service.unlike_update(update_id=update_id)
 
         # Return the update domain object.
-        return Update.model_validate(data)
+        return UpdateMondayObject.model_validate(data).map()
 
 
 # ** event: pin_update_to_top
@@ -386,7 +387,7 @@ class PinUpdateToTop(MondayEvent):
         data = self.update_service.pin_to_top(update_id=update_id, item_id=item_id)
 
         # Return the update domain object.
-        return Update.model_validate(data)
+        return UpdateMondayObject.model_validate(data).map()
 
 
 # ** event: unpin_update_from_top
@@ -427,4 +428,4 @@ class UnpinUpdateFromTop(MondayEvent):
         data = self.update_service.unpin_from_top(update_id=update_id, item_id=item_id)
 
         # Return the update domain object.
-        return Update.model_validate(data)
+        return UpdateMondayObject.model_validate(data).map()

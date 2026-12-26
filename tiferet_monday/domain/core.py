@@ -3,7 +3,6 @@
 # *** imports
 
 # ** infra
-from pydantic import ConfigDict
 from tiferet.domain import DomainObject
 
 # *** classes
@@ -12,8 +11,8 @@ from tiferet.domain import DomainObject
 class MondayDomainObject(DomainObject):
     '''
     Base domain object for Monday.com entities.
-    Extends the Tiferet DomainObject, which owns the shared model configuration.
+    Extends the Tiferet DomainObject, whose strict configuration rejects
+    undeclared fields. Raw API payloads go through the MondayObject mappers.
     '''
 
-    # * attribute: model_config
-    model_config = ConfigDict(extra='ignore')
+    pass

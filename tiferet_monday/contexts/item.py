@@ -11,7 +11,8 @@ from ..domain.item import Item, Update, ItemDependency
 from ..domain.asset import Asset
 from ..domain.doc import DocBlocksFromMarkdownResult
 from ..domain.column_value import ColumnValue
-from ..mappers.column_value import ColumnValueType
+from ..mappers.item import ItemMondayObject, UpdateMondayObject
+from ..mappers.column_value import map_column_values
 from ..events.item import (
     GetItemDetail,
     QueryColumnValues,
@@ -33,9 +34,6 @@ from ..events.item import (
 )
 from ..events.update import QueryUpdates, CreateUpdate, EditUpdate, DeleteUpdate, LikeUpdate, UnlikeUpdate, PinUpdateToTop, UnpinUpdateFromTop
 from ..events.asset import AddFileToColumn, QueryItemAssets, UpdateAssetsOnItem
-
-# ** infra
-import pydantic
 
 
 # *** contexts
@@ -83,17 +81,8 @@ class ItemContext(MondayContext):
         :rtype: ItemContext
         '''
 
-        # Normalize nested board/group into flat fields.
-        normalized = dict(data)
-        if 'board' in normalized and isinstance(normalized['board'], dict):
-            normalized['board_id'] = str(normalized.pop('board', {}).get('id', ''))
-        if 'group' in normalized and isinstance(normalized['group'], dict):
-            normalized['group_id'] = str(normalized.pop('group', {}).get('id', ''))
-        if 'parent_item' in normalized and isinstance(normalized['parent_item'], dict):
-            normalized['parent_item_id'] = str(normalized.pop('parent_item', {}).get('id', ''))
-
-        # Create the item domain object.
-        item = Item.model_validate(normalized)
+        # Map the payload to the item domain object.
+        item = ItemMondayObject.model_validate(data).map()
 
         # Return the item context.
         return ItemContext(item=item, api_key=api_key, **kwargs)
@@ -144,30 +133,8 @@ class ItemContext(MondayContext):
         event = QueryColumnValues(item_service=self._item_service)
         data_list = event.execute(item_id=self.id, column_ids=column_ids)
 
-        # Normalize column title from nested column object.
-        normalized = []
-        for cv_data in data_list:
-            cv = dict(cv_data)
-            if 'column' in cv and isinstance(cv['column'], dict):
-                col = cv.pop('column')
-                cv.setdefault('name', col.get('title', ''))
-                cv.setdefault('description', col.get('description'))
-                cv.setdefault('settings_str', col.get('settings_str'))
-
-            # Flatten the nested country object into the domain fields.
-            if 'country' in cv and isinstance(cv['country'], dict):
-                country = cv.pop('country')
-                cv.setdefault('country_code', country.get('code'))
-                cv.setdefault('country_name', country.get('name'))
-            normalized.append(cv)
-
-        # Use a temporary Pydantic model to leverage discriminated union dispatch.
-        class _Wrapper(pydantic.BaseModel):
-            model_config = pydantic.ConfigDict(extra='ignore')
-            cvs: List[ColumnValueType] = []
-
-        wrapper = _Wrapper.model_validate({'cvs': normalized})
-        return list(wrapper.cvs)
+        # Return the typed column value domain objects.
+        return map_column_values(data_list)
 
     # * method: change_column_value
     def change_column_value(self, column_id: str, value: str, create_labels_if_missing: Optional[bool] = None) -> 'ItemContext':
@@ -265,7 +232,7 @@ class ItemContext(MondayContext):
         data = event.execute(item_id=self.id, body=body)
 
         # Return as Update domain object.
-        return Update.model_validate(data)
+        return UpdateMondayObject.model_validate(data).map()
 
 
     # * method: create_update

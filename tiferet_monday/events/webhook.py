@@ -9,6 +9,7 @@ from typing import List, Optional, Union
 from .core import MondayEvent
 from ..interfaces.webhook import WebhookService
 from ..domain.webhook import Webhook
+from ..mappers.webhook import WebhookMondayObject
 
 
 # *** events
@@ -51,7 +52,7 @@ class QueryWebhooks(MondayEvent):
         data = self.webhook_service.get_webhooks(board_id=board_id, app_webhooks_only=app_webhooks_only)
 
         # Return webhook domain objects.
-        return [Webhook.model_validate(w) for w in data]
+        return [WebhookMondayObject.model_validate(w).map() for w in data]
 
 
 
@@ -89,7 +90,7 @@ class CreateWebhook(MondayEvent):
         data = self.webhook_service.create_webhook(board_id=board_id, url=url, event=event, config=config)
 
         # Return the webhook domain object.
-        return Webhook.model_validate(data)
+        return WebhookMondayObject.model_validate(data).map()
 
 
 # ** event: delete_webhook

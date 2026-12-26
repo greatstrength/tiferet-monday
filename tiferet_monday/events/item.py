@@ -10,6 +10,8 @@ from .core import MondayEvent
 from ..interfaces.item import ItemService
 from ..domain.item import Item, BulkItemOperationResult, ItemDependency
 from ..domain.doc import DocBlocksFromMarkdownResult
+from ..mappers.item import BulkItemOperationResultMondayObject, ItemDependencyMondayObject
+from ..mappers.doc import DocBlocksFromMarkdownResultMondayObject
 
 
 # *** events
@@ -695,7 +697,7 @@ class BulkArchiveItems(MondayEvent):
         data = self.item_service.bulk_archive_items(board_id=board_id, item_ids=item_ids)
 
         # Return the bulk operation result domain object.
-        return BulkItemOperationResult.model_validate(data or {})
+        return BulkItemOperationResultMondayObject.model_validate(data or {}).map()
 
 
 # ** event: bulk_delete_items
@@ -736,7 +738,7 @@ class BulkDeleteItems(MondayEvent):
         data = self.item_service.bulk_delete_items(board_id=board_id, item_ids=item_ids)
 
         # Return the bulk operation result domain object.
-        return BulkItemOperationResult.model_validate(data or {})
+        return BulkItemOperationResultMondayObject.model_validate(data or {}).map()
 
 
 # ** event: set_item_description_content
@@ -777,7 +779,7 @@ class SetItemDescriptionContent(MondayEvent):
         data = self.item_service.set_item_description_content(item_id=item_id, markdown=markdown)
 
         # Return the doc blocks from markdown result domain object.
-        return DocBlocksFromMarkdownResult.model_validate(data or {'success': False})
+        return DocBlocksFromMarkdownResultMondayObject.model_validate(data or {'success': False}).map()
 
 
 # ** event: get_item_dependency
@@ -824,7 +826,7 @@ class GetItemDependency(MondayEvent):
         # Drop null predecessor edges and return the domain object.
         data = dict(data)
         data['predecessors'] = [p for p in (data.get('predecessors') or []) if p]
-        return ItemDependency.model_validate(data)
+        return ItemDependencyMondayObject.model_validate(data).map()
 
 
 # ** event: update_dependency_column

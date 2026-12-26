@@ -8,6 +8,7 @@ from typing import List, Optional
 # ** app
 from .core import MondayContext
 from ..domain.user import User, Team, PhotoUrl
+from ..mappers.user import UserMondayObject
 from ..events.user import GetTeams
 
 
@@ -56,7 +57,7 @@ class UserContext(MondayContext):
         '''
 
         # Create the user domain object.
-        user = User.model_validate(data)
+        user = UserMondayObject.model_validate(data).map()
 
         # Return the user context.
         return UserContext(user=user, api_key=api_key, **kwargs)

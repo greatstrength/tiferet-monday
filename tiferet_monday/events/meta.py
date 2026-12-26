@@ -9,6 +9,7 @@ from typing import List
 from .core import MondayEvent
 from ..interfaces.meta import MetaService
 from ..domain.meta import Complexity, ApiVersion, AsyncJobStatus
+from ..mappers.meta import ApiVersionMondayObject, AsyncJobStatusMondayObject, ComplexityMondayObject
 
 
 # *** events
@@ -47,7 +48,7 @@ class GetComplexity(MondayEvent):
         data = self.meta_service.get_complexity()
 
         # Return the complexity domain object.
-        return Complexity.model_validate(data or {})
+        return ComplexityMondayObject.model_validate(data or {}).map()
 
 
 # ** event: get_api_version
@@ -84,7 +85,7 @@ class GetApiVersion(MondayEvent):
         data = self.meta_service.get_version()
 
         # Return the API version domain object.
-        return ApiVersion.model_validate(data or {})
+        return ApiVersionMondayObject.model_validate(data or {}).map()
 
 
 # ** event: get_api_versions
@@ -121,7 +122,7 @@ class GetApiVersions(MondayEvent):
         data = self.meta_service.get_versions()
 
         # Return API version domain objects.
-        return [ApiVersion.model_validate(v) for v in (data or [])]
+        return [ApiVersionMondayObject.model_validate(v).map() for v in (data or [])]
 
 
 # ** event: get_job_status
@@ -160,4 +161,4 @@ class GetJobStatus(MondayEvent):
         data = self.meta_service.get_job_status(job_id=job_id)
 
         # Return the async job status domain object.
-        return AsyncJobStatus.model_validate(data or {})
+        return AsyncJobStatusMondayObject.model_validate(data or {}).map()

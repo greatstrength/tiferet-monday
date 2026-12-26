@@ -4,6 +4,7 @@
 
 # ** infra
 import pytest
+from pydantic import ValidationError
 
 # ** app
 from tiferet_monday.domain.board import Board, Column, Group
@@ -106,12 +107,12 @@ def test_webhook():
     assert wh.event == 'change_column_value'
 
 
-# ** test: domain_objects_ignore_extra_fields
-def test_domain_objects_ignore_extra_fields():
-    '''All domain objects use extra=ignore and should silently drop unknown fields.'''
-    board = Board.model_validate({'id': '1', 'name': 'B', 'unknown_field': 'xyz'})
-    assert board.id == '1'
-    assert not hasattr(board, 'unknown_field')
+# ** test: domain_objects_forbid_extra_fields
+def test_domain_objects_forbid_extra_fields():
+    '''Domain objects reject undeclared fields; raw API payloads go through the mappers.'''
+    with pytest.raises(ValidationError) as exc_info:
+        Board.model_validate({'id': '1', 'name': 'B', 'unknown_field': 'xyz'})
+    assert exc_info.value.errors()[0]['type'] == 'extra_forbidden'
 
 
 # ** test: column_accepts_api_title

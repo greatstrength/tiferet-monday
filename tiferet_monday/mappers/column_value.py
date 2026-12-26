@@ -3,10 +3,10 @@
 # *** imports
 
 # ** core
-from typing import Annotated, Any, ClassVar, Dict, Optional, Union
+from typing import Annotated, Any, ClassVar, Dict, List, Optional, Union
 
 # ** infra
-from pydantic import Discriminator, Tag, Field
+from pydantic import Discriminator, Field, Tag, TypeAdapter
 
 # ** app
 from .core import MondayObject
@@ -588,3 +588,40 @@ def get_column_value_fragments() -> list[str]:
             fragments.append(fragment)
 
     return fragments
+
+
+# ** function: map_column_values
+def map_column_values(data: List[Dict[str, Any]]) -> List[ColumnValue]:
+    '''
+    Map raw column value payloads to typed domain objects.
+
+    :param data: The raw column value payloads.
+    :type data: List[Dict[str, Any]]
+    :return: The typed column value domain objects.
+    :rtype: List[ColumnValue]
+    '''
+
+    # Flatten the nested column and country objects of each payload.
+    flattened = []
+    for payload in data:
+        entry = dict(payload)
+
+        # Move the column metadata into the domain fields.
+        if isinstance(entry.get('column'), dict):
+            column = entry.pop('column')
+            entry.setdefault('name', column.get('title', ''))
+            entry.setdefault('description', column.get('description'))
+            entry.setdefault('settings_str', column.get('settings_str'))
+
+        # Move the country details into the domain fields.
+        if isinstance(entry.get('country'), dict):
+            country = entry.pop('country')
+            entry.setdefault('country_code', country.get('code'))
+            entry.setdefault('country_name', country.get('name'))
+
+        # Keep the flattened payload.
+        flattened.append(entry)
+
+    # Dispatch each payload to its typed mapper, then map it to the domain.
+    mappers = TypeAdapter(List[ColumnValueType]).validate_python(flattened)
+    return [mapper.map() for mapper in mappers]

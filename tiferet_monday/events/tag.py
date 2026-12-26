@@ -9,6 +9,7 @@ from typing import List
 from .core import MondayEvent
 from ..interfaces.tag import TagService
 from ..domain.tag import Tag
+from ..mappers.tag import TagMondayObject
 
 
 # *** events
@@ -41,7 +42,7 @@ class GetTags(MondayEvent):
         data = self.tag_service.get_tags(ids=ids)
 
         # Return tag domain objects.
-        return [Tag.model_validate(t) for t in data]
+        return [TagMondayObject.model_validate(t).map() for t in data]
 
 
 # ** event: create_or_get_tag
@@ -74,4 +75,4 @@ class CreateOrGetTag(MondayEvent):
         data = self.tag_service.create_or_get_tag(tag_name=tag_name, board_id=board_id)
 
         # Return the tag domain object.
-        return Tag.model_validate(data)
+        return TagMondayObject.model_validate(data).map()

@@ -15,6 +15,13 @@ from ..domain.doc import (
     DocBlocksFromMarkdownResult,
     ImportDocFromHtmlResult,
 )
+from ..mappers.doc import (
+    DocBlocksFromMarkdownResultMondayObject,
+    DocumentBlockMondayObject,
+    DocumentMondayObject,
+    ExportMarkdownResultMondayObject,
+    ImportDocFromHtmlResultMondayObject,
+)
 
 
 # *** events
@@ -79,7 +86,7 @@ class QueryDocs(MondayEvent):
         )
 
         # Return document domain objects.
-        return [Document.model_validate(doc) for doc in data]
+        return [DocumentMondayObject.model_validate(doc).map() for doc in data]
 
 
 # ** event: get_doc
@@ -122,7 +129,7 @@ class GetDoc(MondayEvent):
             return None
 
         # Return the document domain object.
-        return Document.model_validate(docs[0])
+        return DocumentMondayObject.model_validate(docs[0]).map()
 
 
 # ** event: query_doc_blocks
@@ -165,7 +172,7 @@ class QueryDocBlocks(MondayEvent):
         data = self.doc_service.query_doc_blocks(doc_id=doc_id, limit=limit, page=page)
 
         # Return document block domain objects.
-        return [DocumentBlock.model_validate(block) for block in data]
+        return [DocumentBlockMondayObject.model_validate(block).map() for block in data]
 
 
 # *** helpers
@@ -267,7 +274,7 @@ class CreateDoc(MondayEvent):
         data = self.doc_service.create_doc(location=location, doc_owner_ids=doc_owner_ids)
 
         # Return the document domain object.
-        return Document.model_validate(data)
+        return DocumentMondayObject.model_validate(data).map()
 
 
 # ** event: update_doc_name
@@ -312,13 +319,13 @@ class UpdateDocName(MondayEvent):
         # Use the JSON payload when it already describes a document.
         candidate = document_from_json_payload(data)
         if candidate is not None:
-            return Document.model_validate(candidate)
+            return DocumentMondayObject.model_validate(candidate).map()
 
         # Re-read the doc when the JSON payload is only a confirmation.
         docs = self.doc_service.query_docs(ids=[doc_id], limit=1)
         if not docs:
             raise ValueError(f'Doc {doc_id} was not found after update.')
-        return Document.model_validate(docs[0])
+        return DocumentMondayObject.model_validate(docs[0]).map()
 
 
 # ** event: duplicate_doc
@@ -363,7 +370,7 @@ class DuplicateDoc(MondayEvent):
         # Use the JSON payload when it already describes a document.
         candidate = document_from_json_payload(data)
         if candidate is not None:
-            return Document.model_validate(candidate)
+            return DocumentMondayObject.model_validate(candidate).map()
 
         # Read the duplicated doc by the ID carried in the payload.
         new_id = document_id_from_json_payload(data)
@@ -372,7 +379,7 @@ class DuplicateDoc(MondayEvent):
         docs = self.doc_service.query_docs(ids=[new_id], limit=1)
         if not docs:
             raise ValueError(f'Duplicated doc {new_id} was not found.')
-        return Document.model_validate(docs[0])
+        return DocumentMondayObject.model_validate(docs[0]).map()
 
 
 # ** event: delete_doc
@@ -415,7 +422,7 @@ class DeleteDoc(MondayEvent):
         # Return the deleted document when the JSON payload describes it.
         candidate = document_from_json_payload(data)
         if candidate is not None:
-            return Document.model_validate(candidate)
+            return DocumentMondayObject.model_validate(candidate).map()
         return None
 
 
@@ -477,7 +484,7 @@ class CreateDocBlock(MondayEvent):
         )
 
         # Return the document block domain object.
-        return DocumentBlock.model_validate(data)
+        return DocumentBlockMondayObject.model_validate(data).map()
 
 
 # ** event: create_doc_blocks
@@ -524,7 +531,7 @@ class CreateDocBlocks(MondayEvent):
         )
 
         # Return document block domain objects.
-        return [DocumentBlock.model_validate(block) for block in data]
+        return [DocumentBlockMondayObject.model_validate(block).map() for block in data]
 
 
 # ** event: update_doc_block
@@ -565,7 +572,7 @@ class UpdateDocBlock(MondayEvent):
         data = self.doc_service.update_doc_block(block_id=block_id, content=content)
 
         # Return the document block domain object.
-        return DocumentBlock.model_validate(data)
+        return DocumentBlockMondayObject.model_validate(data).map()
 
 
 # ** event: delete_doc_block
@@ -680,7 +687,7 @@ class ExportMarkdownFromDoc(MondayEvent):
         data = self.doc_service.export_markdown_from_doc(doc_id=doc_id, block_ids=block_ids)
 
         # Return the export markdown result domain object.
-        return ExportMarkdownResult.model_validate(data)
+        return ExportMarkdownResultMondayObject.model_validate(data).map()
 
 
 # ** event: add_content_to_doc_from_markdown
@@ -727,7 +734,7 @@ class AddContentToDocFromMarkdown(MondayEvent):
         )
 
         # Return the doc blocks from markdown result domain object.
-        return DocBlocksFromMarkdownResult.model_validate(data)
+        return DocBlocksFromMarkdownResultMondayObject.model_validate(data).map()
 
 
 # ** event: import_doc_from_html
@@ -786,4 +793,4 @@ class ImportDocFromHtml(MondayEvent):
         )
 
         # Return the import doc from HTML result domain object.
-        return ImportDocFromHtmlResult.model_validate(data)
+        return ImportDocFromHtmlResultMondayObject.model_validate(data).map()

@@ -16,6 +16,14 @@ from ..domain.search import (
     SearchUserResults,
     SearchWorkspaceResults,
 )
+from ..mappers.search import (
+    SearchBoardResultsMondayObject,
+    SearchDocResultsMondayObject,
+    SearchItemResultsMondayObject,
+    SearchUpdateResultsMondayObject,
+    SearchUserResultsMondayObject,
+    SearchWorkspaceResultsMondayObject,
+)
 
 
 # *** events
@@ -78,7 +86,7 @@ class SearchItems(MondayEvent):
         )
 
         # Return the search results domain object.
-        return SearchItemResults.model_validate(data or {})
+        return SearchItemResultsMondayObject.model_validate(data or {}).map()
 
 # ** event: search_boards
 class SearchBoards(MondayEvent):
@@ -138,7 +146,7 @@ class SearchBoards(MondayEvent):
         )
 
         # Return the search results domain object.
-        return SearchBoardResults.model_validate(data or {})
+        return SearchBoardResultsMondayObject.model_validate(data or {}).map()
 
 # ** event: search_docs
 class SearchDocs(MondayEvent):
@@ -198,7 +206,7 @@ class SearchDocs(MondayEvent):
         )
 
         # Return the search results domain object.
-        return SearchDocResults.model_validate(data or {})
+        return SearchDocResultsMondayObject.model_validate(data or {}).map()
 
 # ** event: search_updates
 class SearchUpdates(MondayEvent):
@@ -261,7 +269,7 @@ class SearchUpdates(MondayEvent):
         )
 
         # Return the search results domain object.
-        return SearchUpdateResults.model_validate(data or {})
+        return SearchUpdateResultsMondayObject.model_validate(data or {}).map()
 
 # ** event: search_users
 class SearchUsers(MondayEvent):
@@ -315,7 +323,7 @@ class SearchUsers(MondayEvent):
         )
 
         # Return the search results domain object.
-        return SearchUserResults.model_validate(data or {})
+        return SearchUserResultsMondayObject.model_validate(data or {}).map()
 
 # ** event: search_workspaces
 class SearchWorkspaces(MondayEvent):
@@ -375,4 +383,4 @@ class SearchWorkspaces(MondayEvent):
         )
 
         # Return the search results domain object.
-        return SearchWorkspaceResults.model_validate(data or {})
+        return SearchWorkspaceResultsMondayObject.model_validate(data or {}).map()

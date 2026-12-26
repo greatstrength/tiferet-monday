@@ -10,7 +10,8 @@ from typing import Any, Dict, List, Optional
 from .core import MondayApiV2Repository
 from ..interfaces.board import BoardService
 from ..mappers.column_value import get_column_value_fragments
-from ..domain.item import Item, ItemPage
+from ..mappers.item import ItemPageMondayObject
+from ..domain.item import ItemPage
 
 
 # *** repos
@@ -724,7 +725,7 @@ class BoardV2Repository(BoardService, MondayApiV2Repository):
     def _build_item_page(page: dict) -> ItemPage:
         '''
         Build an ItemPage from a raw items_page / next_items_page payload.
-        Normalizes nested board/group structures into flat fields.
+        The item mapper flattens nested board/group structures into flat fields.
 
         :param page: The raw page payload dict.
         :type page: dict
@@ -732,18 +733,11 @@ class BoardV2Repository(BoardService, MondayApiV2Repository):
         :rtype: ItemPage
         '''
 
-        # Normalize each item.
-        items = []
-        for data in (page or {}).get('items') or []:
-            normalized = dict(data)
-            if isinstance(normalized.get('board'), dict):
-                normalized['board_id'] = str(normalized.pop('board').get('id', ''))
-            if isinstance(normalized.get('group'), dict):
-                normalized['group_id'] = str(normalized.pop('group').get('id', ''))
-            items.append(Item.model_validate(normalized))
-
-        # Return the item page.
-        return ItemPage(items=items, cursor=(page or {}).get('cursor') or None)
+        # Map the page payload, treating missing items and blank cursors as empty.
+        return ItemPageMondayObject.model_validate({
+            'items': (page or {}).get('items') or [],
+            'cursor': (page or {}).get('cursor') or None,
+        }).map()
 
     # * method: query_items_page
     def query_items_page(self, board_id: str, limit: int = 25, cursor: str = None, query_params: Dict[str, Any] = None) -> ItemPage:

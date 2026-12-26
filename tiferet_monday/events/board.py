@@ -11,6 +11,19 @@ from ..interfaces.board import BoardService
 from ..domain.board import Board, Column, Group, RequiredColumns, BoardDependencies, DependencyColumnConfigResult, AutomationsPage, BoardAutomationDeleteResult, ExportResult, ExportJobStatusInfo
 from ..domain.item import ItemPage
 from ..domain.analytics import AggregateQueryResult, ItemsHistoryResultSet, AggregateHistoryResultSet
+from ..mappers.board import (
+    AutomationsPageMondayObject,
+    BoardAutomationDeleteResultMondayObject,
+    BoardDependenciesMondayObject,
+    BoardMondayObject,
+    ColumnMondayObject,
+    DependencyColumnConfigResultMondayObject,
+    ExportJobStatusInfoMondayObject,
+    ExportResultMondayObject,
+    GroupMondayObject,
+    RequiredColumnsMondayObject,
+)
+from ..mappers.analytics import AggregateHistoryResultSetMondayObject, AggregateQueryResultMondayObject, ItemsHistoryResultSetMondayObject
 
 
 
@@ -85,7 +98,7 @@ class GetBoard(MondayEvent):
             return None
 
         # Return the board domain object.
-        return Board.model_validate(boards[0])
+        return BoardMondayObject.model_validate(boards[0]).map()
 
 
 # ** event: get_boards
@@ -128,7 +141,7 @@ class GetBoards(MondayEvent):
         data = self.board_service.get_boards(ids=ids, limit=limit, page=page)
 
         # Return board domain objects.
-        return [Board.model_validate(b) for b in data]
+        return [BoardMondayObject.model_validate(b).map() for b in data]
 
 
 # ** event: create_board
@@ -175,7 +188,7 @@ class CreateBoard(MondayEvent):
         )
 
         # Return the board domain object.
-        return Board.model_validate(data)
+        return BoardMondayObject.model_validate(data).map()
 
 
 # ** event: query_board_columns
@@ -214,7 +227,7 @@ class QueryBoardColumns(MondayEvent):
         data = self.board_service.query_columns(board_id=board_id)
 
         # Return column domain objects.
-        return [Column.model_validate(c) for c in data]
+        return [ColumnMondayObject.model_validate(c).map() for c in data]
 
 
 # ** event: query_board_groups
@@ -253,7 +266,7 @@ class QueryBoardGroups(MondayEvent):
         data = self.board_service.query_groups(board_id=board_id)
 
         # Return group domain objects.
-        return [Group.model_validate(g) for g in data]
+        return [GroupMondayObject.model_validate(g).map() for g in data]
 
 
 # ** event: query_board_items
@@ -445,7 +458,7 @@ class ArchiveBoard(MondayEvent):
         data = self.board_service.archive_board(board_id=board_id)
 
         # Return the board domain object.
-        return Board.model_validate(data)
+        return BoardMondayObject.model_validate(data).map()
 
 
 # ** event: update_board
@@ -496,13 +509,13 @@ class UpdateBoard(MondayEvent):
         # Use the JSON payload when it already describes a board.
         candidate = data.get('board') if isinstance(data, dict) and isinstance(data.get('board'), dict) else data
         if isinstance(candidate, dict) and candidate.get('id') is not None and candidate.get('name') is not None:
-            return Board.model_validate(candidate)
+            return BoardMondayObject.model_validate(candidate).map()
 
         # Re-read the board when the JSON payload is only a confirmation.
         boards = self.board_service.get_boards(ids=[board_id], limit=1)
         if not boards:
             raise ValueError(f'Board {board_id} was not found after update.')
-        return Board.model_validate(boards[0])
+        return BoardMondayObject.model_validate(boards[0]).map()
 
 
 # ** event: duplicate_board
@@ -566,7 +579,7 @@ class DuplicateBoard(MondayEvent):
 
         # Unwrap the nested board from the BoardDuplication payload.
         board_data = (payload or {}).get('board') or {}
-        return Board.model_validate(board_data)
+        return BoardMondayObject.model_validate(board_data).map()
 
 
 # ** event: delete_board
@@ -605,7 +618,7 @@ class DeleteBoard(MondayEvent):
         data = self.board_service.delete_board(board_id=board_id)
 
         # Return the board domain object.
-        return Board.model_validate(data)
+        return BoardMondayObject.model_validate(data).map()
 
 # ** event: create_board_group
 class CreateBoardGroup(MondayEvent):
@@ -657,7 +670,7 @@ class CreateBoardGroup(MondayEvent):
         )
 
         # Return the group domain object.
-        return Group.model_validate(data)
+        return GroupMondayObject.model_validate(data).map()
 
 
 # ** event: update_board_group
@@ -707,7 +720,7 @@ class UpdateBoardGroup(MondayEvent):
         )
 
         # Return the group domain object.
-        return Group.model_validate(data)
+        return GroupMondayObject.model_validate(data).map()
 
 
 # ** event: duplicate_board_group
@@ -757,7 +770,7 @@ class DuplicateBoardGroup(MondayEvent):
         )
 
         # Return the group domain object.
-        return Group.model_validate(data)
+        return GroupMondayObject.model_validate(data).map()
 
 
 # ** event: archive_board_group
@@ -798,7 +811,7 @@ class ArchiveBoardGroup(MondayEvent):
         data = self.board_service.archive_group(board_id=board_id, group_id=group_id)
 
         # Return the group domain object.
-        return Group.model_validate(data)
+        return GroupMondayObject.model_validate(data).map()
 
 
 # ** event: delete_board_group
@@ -839,7 +852,7 @@ class DeleteBoardGroup(MondayEvent):
         data = self.board_service.delete_group(board_id=board_id, group_id=group_id)
 
         # Return the group domain object.
-        return Group.model_validate(data)
+        return GroupMondayObject.model_validate(data).map()
 
 # ** event: create_board_column
 class CreateBoardColumn(MondayEvent):
@@ -896,7 +909,7 @@ class CreateBoardColumn(MondayEvent):
         )
 
         # Return the column domain object.
-        return Column.model_validate(data)
+        return ColumnMondayObject.model_validate(data).map()
 
 
 # ** event: change_column_title
@@ -943,7 +956,7 @@ class ChangeColumnTitle(MondayEvent):
         )
 
         # Return the column domain object.
-        return Column.model_validate(data)
+        return ColumnMondayObject.model_validate(data).map()
 
 
 # ** event: change_column_metadata
@@ -993,7 +1006,7 @@ class ChangeColumnMetadata(MondayEvent):
         )
 
         # Return the column domain object.
-        return Column.model_validate(data)
+        return ColumnMondayObject.model_validate(data).map()
 
 
 # ** event: delete_board_column
@@ -1034,7 +1047,7 @@ class DeleteBoardColumn(MondayEvent):
         data = self.board_service.delete_column(board_id=board_id, column_id=column_id)
 
         # Return the column domain object.
-        return Column.model_validate(data)
+        return ColumnMondayObject.model_validate(data).map()
 
 
 # ** event: aggregate_board_items
@@ -1073,7 +1086,7 @@ class AggregateBoardItems(MondayEvent):
         data = self.board_service.aggregate(query=query)
 
         # Return the aggregate query result domain object.
-        return AggregateQueryResult.model_validate(_drop_nulls(data, ('results', 'entries')))
+        return AggregateQueryResultMondayObject.model_validate(_drop_nulls(data, ('results', 'entries'))).map()
 
 
 # ** event: query_items_history
@@ -1112,7 +1125,7 @@ class QueryItemsHistory(MondayEvent):
         data = self.board_service.query_items_history(query=query)
 
         # Return the items history result set domain object.
-        return ItemsHistoryResultSet.model_validate(_drop_nulls(data, ('results', 'entries')))
+        return ItemsHistoryResultSetMondayObject.model_validate(_drop_nulls(data, ('results', 'entries'))).map()
 
 
 # ** event: aggregate_items_history
@@ -1151,7 +1164,7 @@ class AggregateItemsHistory(MondayEvent):
         data = self.board_service.aggregate_history(query=query)
 
         # Return the aggregate history result set domain object.
-        return AggregateHistoryResultSet.model_validate(_drop_nulls(data, ('results', 'entries', 'source_boards')))
+        return AggregateHistoryResultSetMondayObject.model_validate(_drop_nulls(data, ('results', 'entries', 'source_boards'))).map()
 
 
 # ** event: update_board_column
@@ -1216,7 +1229,7 @@ class UpdateBoardColumn(MondayEvent):
         )
 
         # Return the column domain object.
-        return Column.model_validate(data)
+        return ColumnMondayObject.model_validate(data).map()
 
 
 # ** event: get_column_type_schema
@@ -1311,7 +1324,7 @@ class CreateStatusColumn(MondayEvent):
         )
 
         # Return the column domain object.
-        return Column.model_validate(data)
+        return ColumnMondayObject.model_validate(data).map()
 
 
 # ** event: update_status_column
@@ -1373,7 +1386,7 @@ class UpdateStatusColumn(MondayEvent):
         )
 
         # Return the column domain object.
-        return Column.model_validate(data)
+        return ColumnMondayObject.model_validate(data).map()
 
 
 # ** event: create_dropdown_column
@@ -1429,7 +1442,7 @@ class CreateDropdownColumn(MondayEvent):
         )
 
         # Return the column domain object.
-        return Column.model_validate(data)
+        return ColumnMondayObject.model_validate(data).map()
 
 
 # ** event: update_dropdown_column
@@ -1488,7 +1501,7 @@ class UpdateDropdownColumn(MondayEvent):
         )
 
         # Return the column domain object.
-        return Column.model_validate(data)
+        return ColumnMondayObject.model_validate(data).map()
 
 
 # ** event: add_required_column
@@ -1535,7 +1548,7 @@ class AddRequiredColumn(MondayEvent):
         )
 
         # Return the required columns domain object.
-        return RequiredColumns.model_validate(data or {})
+        return RequiredColumnsMondayObject.model_validate(data or {}).map()
 
 
 # ** event: remove_required_column
@@ -1582,7 +1595,7 @@ class RemoveRequiredColumn(MondayEvent):
         )
 
         # Return the required columns domain object.
-        return RequiredColumns.model_validate(data or {})
+        return RequiredColumnsMondayObject.model_validate(data or {}).map()
 
 
 # ** event: get_board_dependencies
@@ -1633,7 +1646,7 @@ class GetBoardDependencies(MondayEvent):
 
         # Drop null items and predecessor edges, then return the domain object.
         cleaned = _drop_nulls(data, ('items', 'predecessors'))
-        return BoardDependencies.model_validate(cleaned)
+        return BoardDependenciesMondayObject.model_validate(cleaned).map()
 
 
 # ** event: get_dependency_column_config
@@ -1681,7 +1694,7 @@ class GetDependencyColumnConfig(MondayEvent):
 
         # Drop null configuration records and return the domain object.
         cleaned = _drop_nulls(data, ('dependency_columns',))
-        return DependencyColumnConfigResult.model_validate(cleaned)
+        return DependencyColumnConfigResultMondayObject.model_validate(cleaned).map()
 
 
 # ** event: query_board_automations
@@ -1732,7 +1745,7 @@ class QueryBoardAutomations(MondayEvent):
 
         # Drop null automation items and return the domain object.
         cleaned = _drop_nulls(data, ('items',))
-        return AutomationsPage.model_validate(cleaned)
+        return AutomationsPageMondayObject.model_validate(cleaned).map()
 
 
 # ** event: delete_board_automation
@@ -1776,7 +1789,7 @@ class DeleteBoardAutomation(MondayEvent):
         )
 
         # Return the delete result domain object.
-        return BoardAutomationDeleteResult.model_validate(data or {})
+        return BoardAutomationDeleteResultMondayObject.model_validate(data or {}).map()
 
 
 # ** event: create_board_export
@@ -1827,7 +1840,7 @@ class CreateBoardExport(MondayEvent):
             return None
 
         # Return the export result domain object.
-        return ExportResult.model_validate(data)
+        return ExportResultMondayObject.model_validate(data).map()
 
 
 # ** event: get_export_job_status
@@ -1870,4 +1883,4 @@ class GetExportJobStatus(MondayEvent):
             return None
 
         # Return the export job status domain object.
-        return ExportJobStatusInfo.model_validate(data)
+        return ExportJobStatusInfoMondayObject.model_validate(data).map()

@@ -9,6 +9,7 @@ from typing import List, Optional
 from .core import MondayEvent
 from ..interfaces.user import UserService
 from ..domain.user import User, Team, Account
+from ..mappers.user import AccountMondayObject, TeamMondayObject
 
 
 # *** events
@@ -139,7 +140,7 @@ class GetTeams(MondayEvent):
         data = self.user_service.get_teams(ids=ids)
 
         # Return team domain objects.
-        return [Team.model_validate(t) for t in data]
+        return [TeamMondayObject.model_validate(t).map() for t in data]
 
 
 # ** event: get_account
@@ -180,4 +181,4 @@ class GetAccount(MondayEvent):
             return None
 
         # Return the account domain object.
-        return Account.model_validate(data)
+        return AccountMondayObject.model_validate(data).map()

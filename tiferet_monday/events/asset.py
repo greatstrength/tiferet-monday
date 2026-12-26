@@ -10,6 +10,8 @@ from .core import MondayEvent
 from ..interfaces.asset import AssetService
 from ..domain.asset import Asset
 from ..domain.item import Item
+from ..mappers.asset import AssetMondayObject
+from ..mappers.item import ItemMondayObject
 
 
 # *** events
@@ -66,7 +68,7 @@ class AddFileToColumn(MondayEvent):
         )
 
         # Return the asset domain object.
-        return Asset.model_validate(data)
+        return AssetMondayObject.model_validate(data).map()
 
 
 # ** event: add_file_to_update
@@ -117,7 +119,7 @@ class AddFileToUpdate(MondayEvent):
         )
 
         # Return the asset domain object.
-        return Asset.model_validate(data)
+        return AssetMondayObject.model_validate(data).map()
 
 
 # ** event: query_assets
@@ -156,7 +158,7 @@ class QueryAssets(MondayEvent):
         data = self.asset_service.get_assets(ids=ids)
 
         # Return the asset domain objects.
-        return [Asset.model_validate(asset) for asset in data]
+        return [AssetMondayObject.model_validate(asset).map() for asset in data]
 
 
 # ** event: query_item_assets
@@ -207,7 +209,7 @@ class QueryItemAssets(MondayEvent):
         )
 
         # Return the asset domain objects.
-        return [Asset.model_validate(asset) for asset in data]
+        return [AssetMondayObject.model_validate(asset).map() for asset in data]
 
 
 # ** event: query_update_assets
@@ -246,7 +248,7 @@ class QueryUpdateAssets(MondayEvent):
         data = self.asset_service.get_update_assets(update_id=update_id)
 
         # Return the asset domain objects.
-        return [Asset.model_validate(asset) for asset in data]
+        return [AssetMondayObject.model_validate(asset).map() for asset in data]
 
 
 # ** event: update_assets_on_item
@@ -300,12 +302,5 @@ class UpdateAssetsOnItem(MondayEvent):
             files=files,
         )
 
-        # Normalize nested board/group into flat fields.
-        normalized = dict(data)
-        if 'board' in normalized and isinstance(normalized['board'], dict):
-            normalized['board_id'] = str(normalized.pop('board', {}).get('id', ''))
-        if 'group' in normalized and isinstance(normalized['group'], dict):
-            normalized['group_id'] = str(normalized.pop('group', {}).get('id', ''))
-
         # Return the item domain object.
-        return Item.model_validate(normalized)
+        return ItemMondayObject.model_validate(data).map()

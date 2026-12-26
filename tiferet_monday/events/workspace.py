@@ -9,6 +9,7 @@ from typing import Any, Dict, List, Optional
 from .core import MondayEvent
 from ..interfaces.workspace import WorkspaceService
 from ..domain.workspace import Workspace, Folder
+from ..mappers.workspace import FolderMondayObject, WorkspaceMondayObject
 
 
 # *** events
@@ -73,7 +74,7 @@ class GetWorkspaces(MondayEvent):
         )
 
         # Return workspace domain objects.
-        return [Workspace.model_validate(w) for w in data]
+        return [WorkspaceMondayObject.model_validate(w).map() for w in data]
 
 
 # ** event: get_workspace
@@ -116,7 +117,7 @@ class GetWorkspace(MondayEvent):
             return None
 
         # Return the workspace domain object.
-        return Workspace.model_validate(workspaces[0])
+        return WorkspaceMondayObject.model_validate(workspaces[0]).map()
 
 
 # ** event: create_workspace
@@ -158,7 +159,7 @@ class CreateWorkspace(MondayEvent):
         )
 
         # Return the workspace domain object.
-        return Workspace.model_validate(data)
+        return WorkspaceMondayObject.model_validate(data).map()
 
 
 # ** event: update_workspace
@@ -199,7 +200,7 @@ class UpdateWorkspace(MondayEvent):
         data = self.workspace_service.update_workspace(workspace_id=workspace_id, attributes=attributes)
 
         # Return the workspace domain object.
-        return Workspace.model_validate(data)
+        return WorkspaceMondayObject.model_validate(data).map()
 
 
 # ** event: delete_workspace
@@ -282,7 +283,7 @@ class QueryFolders(MondayEvent):
         )
 
         # Return folder domain objects.
-        return [Folder.model_validate(f) for f in data]
+        return [FolderMondayObject.model_validate(f).map() for f in data]
 
 
 # ** event: create_folder
@@ -345,7 +346,7 @@ class CreateFolder(MondayEvent):
         )
 
         # Return the folder domain object.
-        return Folder.model_validate(data)
+        return FolderMondayObject.model_validate(data).map()
 
 
 # ** event: update_folder
@@ -420,7 +421,7 @@ class UpdateFolder(MondayEvent):
         )
 
         # Return the folder domain object.
-        return Folder.model_validate(data)
+        return FolderMondayObject.model_validate(data).map()
 
 
 # ** event: delete_folder
@@ -459,4 +460,4 @@ class DeleteFolder(MondayEvent):
         data = self.workspace_service.delete_folder(folder_id=folder_id)
 
         # Return the folder domain object.
-        return Folder.model_validate(data)
+        return FolderMondayObject.model_validate(data).map()
