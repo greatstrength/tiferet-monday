@@ -191,6 +191,7 @@ Reading the subitems of a parent item is not offered to a caller.
 ### 5.4 Files and assets
 
 *Attaching files to items and updates, and reading them back.*
+
 A file is uploaded to a file column on an item, or attached to an update, and the answer is the asset. Assets are read by their identities, for an item, optionally from a chosen source or chosen columns, and for an update. A file column on an item is updated by linking existing assets, outside file addresses, or docs, each given as a file input.
 
 **Agnostic or variable:** agnostic.
@@ -198,6 +199,7 @@ A file is uploaded to a file column on an item, or attached to an update, and th
 ### 5.5 Docs: documents and blocks
 
 *Keeping and shaping monday.com docs.*
+
 Docs are listed, optionally by document identity, object identity, or workspace, with a limit, page, and ordering. One doc is read by its identity. A doc is created in a workspace or on a board item column, optionally with owners. A doc is renamed, duplicated, or deleted. A doc's blocks are read, with a limit and page.
 
 A block is created with a kind and content, optionally after another block or under a parent block. Several blocks are created at once. A block's content is changed. One block or several blocks are deleted.
@@ -251,6 +253,7 @@ A user carries a photo address with several sizes, a kind, and a status, and the
 ### 5.10 Search across entities
 
 *Finding work by words.*
+
 Items, boards, docs, updates, users, and workspaces are searched by a query. A search may set a limit, a strategy of speed, balance, or quality, and a window of creation and last-update times. Item, board, and update searches may be narrowed to boards and workspaces. Doc searches may be narrowed to workspaces or identities, and doc results may carry highlighted snippets of the name and content. Update searches may be narrowed to creators. Workspace searches may be narrowed to workspaces or a kind.
 
 Each result carries the indexed data and, when it can be resolved, the live object.
@@ -260,6 +263,7 @@ Each result carries the indexed data and, when it can be resolved, the live obje
 ### 5.11 API information, background jobs, analytics, and history
 
 *Knowing the API's limits and versions, following background work, and looking back.*
+
 The complexity budget of a request is read. The API version used by the request, and the available API versions, are read. The status of a background job is read, with its result totals when it has finished.
 
 Board items are summarized by an aggregate query. Item snapshots are read at chosen times, and summaries of items are read at chosen times. From a board context, these queries are given the board as their source when the query does not name one.
