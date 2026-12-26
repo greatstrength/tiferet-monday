@@ -1456,3 +1456,88 @@ class BoardV2Repository(BoardService, MondayApiV2Repository):
             variables=variables,
             start_node=lambda data: data.get('remove_required_column', {}),
         )
+
+
+    # * method: get_board_dependencies
+    def get_board_dependencies(self, board_id: str, limit: int = None, page: int = None, include_items_without_predecessors: bool = None) -> Optional[dict]:
+        '''
+        Query the items on a board with their dependency predecessor edges.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param limit: Optional maximum number of items per page.
+        :type limit: int
+        :param page: Optional page number.
+        :type page: int
+        :param include_items_without_predecessors: Optional flag to include items that have no predecessors.
+        :type include_items_without_predecessors: bool
+        :return: The board dependencies data dict, or None.
+        :rtype: Optional[dict]
+        '''
+
+        # Build variables, omitting unset optional arguments.
+        variables = {'boardId': str(board_id)}
+        if limit is not None:
+            variables['limit'] = limit
+        if page is not None:
+            variables['page'] = page
+        if include_items_without_predecessors is not None:
+            variables['includeItemsWithoutPredecessors'] = include_items_without_predecessors
+
+        # Execute the query.
+        return self.execute_query(
+            query="""
+                query ($boardId: ID!, $limit: Int, $page: Int, $includeItemsWithoutPredecessors: Boolean) {
+                    board_dependencies (board_id: $boardId, limit: $limit, page: $page, include_items_without_predecessors: $includeItemsWithoutPredecessors) {
+                        items {
+                            item_id
+                            predecessors {
+                                source_item_id
+                                dependency_type
+                                lag
+                            }
+                        }
+                        total_count
+                    }
+                }
+            """,
+            variables=variables,
+            start_node=lambda data: data.get('board_dependencies'),
+        )
+
+    # * method: get_dependency_column_config
+    def get_dependency_column_config(self, board_id: str, account_id: str, user_id: str) -> Optional[dict]:
+        '''
+        Query the dependency column configurations for a board.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param account_id: The account ID.
+        :type account_id: str
+        :param user_id: The user ID.
+        :type user_id: str
+        :return: The dependency column config result data dict, or None.
+        :rtype: Optional[dict]
+        '''
+
+        # Execute the query.
+        return self.execute_query(
+            query="""
+                query ($boardId: ID!, $accountId: ID!, $userId: ID!) {
+                    dependency_column_config (board_id: $boardId, account_id: $accountId, user_id: $userId) {
+                        board_id
+                        dependency_columns {
+                            id
+                            account_id
+                            board_id
+                            data
+                            created_at
+                            updated_at
+                            config_type
+                        }
+                    }
+                }
+            """,
+            variables={'boardId': str(board_id), 'accountId': str(account_id), 'userId': str(user_id)},
+            start_node=lambda data: data.get('dependency_column_config'),
+        )

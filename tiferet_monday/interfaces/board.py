@@ -584,3 +584,40 @@ class BoardService(MondayService):
         :rtype: dict
         '''
         raise NotImplementedError()
+
+
+    # * method: get_board_dependencies
+    @abstractmethod
+    def get_board_dependencies(self, board_id: str, limit: int = None, page: int = None, include_items_without_predecessors: bool = None) -> Optional[dict]:
+        '''
+        Query the items on a board with their dependency predecessor edges.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param limit: Optional maximum number of items per page.
+        :type limit: int
+        :param page: Optional page number.
+        :type page: int
+        :param include_items_without_predecessors: Optional flag to include items that have no predecessors.
+        :type include_items_without_predecessors: bool
+        :return: The board dependencies data dict, or None.
+        :rtype: Optional[dict]
+        '''
+        raise NotImplementedError()
+
+    # * method: get_dependency_column_config
+    @abstractmethod
+    def get_dependency_column_config(self, board_id: str, account_id: str, user_id: str) -> Optional[dict]:
+        '''
+        Query the dependency column configurations for a board.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param account_id: The account ID.
+        :type account_id: str
+        :param user_id: The user ID.
+        :type user_id: str
+        :return: The dependency column config result data dict, or None.
+        :rtype: Optional[dict]
+        '''
+        raise NotImplementedError()

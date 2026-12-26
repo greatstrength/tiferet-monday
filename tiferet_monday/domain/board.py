@@ -10,6 +10,7 @@ from pydantic import AliasChoices, Field
 
 # ** app
 from .settings import MondayDomainObject
+from .item import ItemDependency
 
 
 # *** models
@@ -161,4 +162,91 @@ class RequiredColumns(MondayDomainObject):
     required_column_ids: List[str] = Field(
         default_factory=list,
         description='The IDs of the columns required on the board.'
+    )
+
+
+# ** model: board_dependencies
+class BoardDependencies(MondayDomainObject):
+    '''
+    Represents a paginated list of items with their dependency predecessor edges for a board.
+    '''
+
+    # * attribute: items
+    items: List[ItemDependency] = Field(
+        default_factory=list,
+        description='The items with their predecessor edges for the current page.'
+    )
+
+    # * attribute: total_count
+    total_count: Optional[int] = Field(
+        default=None,
+        description='The total number of items across all pages.'
+    )
+
+
+# ** model: dependency_column_config
+class DependencyColumnConfig(MondayDomainObject):
+    '''
+    Represents a configuration record for a dependency column.
+    '''
+
+    # * attribute: id
+    id: Optional[str] = Field(
+        default=None,
+        description='The ID of the configuration record.'
+    )
+
+    # * attribute: account_id
+    account_id: Optional[str] = Field(
+        default=None,
+        description='The account ID.'
+    )
+
+    # * attribute: board_id
+    board_id: Optional[str] = Field(
+        default=None,
+        description='The board ID.'
+    )
+
+    # * attribute: data
+    data: Optional[Any] = Field(
+        default=None,
+        description='The configuration data containing mode and is_new_dependency.'
+    )
+
+    # * attribute: created_at
+    created_at: Optional[str] = Field(
+        default=None,
+        description='The creation timestamp.'
+    )
+
+    # * attribute: updated_at
+    updated_at: Optional[str] = Field(
+        default=None,
+        description='The last update timestamp.'
+    )
+
+    # * attribute: config_type
+    config_type: Optional[str] = Field(
+        default=None,
+        description='The type of configuration (always dependency).'
+    )
+
+
+# ** model: dependency_column_config_result
+class DependencyColumnConfigResult(MondayDomainObject):
+    '''
+    Represents the dependency column configurations for a board.
+    '''
+
+    # * attribute: board_id
+    board_id: Optional[str] = Field(
+        default=None,
+        description='The ID of the board.'
+    )
+
+    # * attribute: dependency_columns
+    dependency_columns: List[DependencyColumnConfig] = Field(
+        default_factory=list,
+        description='The dependency column configurations.'
     )

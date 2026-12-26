@@ -8,7 +8,7 @@ from typing import Any, Dict, List, Optional
 # ** app
 from .settings import MondayEvent
 from ..interfaces.board import BoardService
-from ..domain.board import Board, Column, Group, RequiredColumns
+from ..domain.board import Board, Column, Group, RequiredColumns, BoardDependencies, DependencyColumnConfigResult
 from ..domain.item import ItemPage
 from ..domain.analytics import AggregateQueryResult, ItemsHistoryResultSet, AggregateHistoryResultSet
 
@@ -1583,3 +1583,102 @@ class RemoveRequiredColumn(MondayEvent):
 
         # Return the required columns domain object.
         return RequiredColumns.model_validate(data or {})
+
+
+# ** event: get_board_dependencies
+class GetBoardDependencies(MondayEvent):
+    '''
+    Event to retrieve the items on a board with their dependency predecessor edges.
+    '''
+
+    # * attribute: board_service
+    board_service: BoardService
+
+    # * init
+    def __init__(self, board_service: BoardService):
+        '''
+        Initialize the GetBoardDependencies event.
+
+        :param board_service: The board service.
+        :type board_service: BoardService
+        '''
+
+        # Set the board service dependency.
+        self.board_service = board_service
+
+    # * method: execute
+    def execute(self, board_id: str, limit: int = None, page: int = None, include_items_without_predecessors: bool = None, **kwargs) -> BoardDependencies:
+        '''
+        Retrieve the items on a board with their dependency predecessor edges.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param limit: Optional maximum number of items per page.
+        :type limit: int
+        :param page: Optional page number.
+        :type page: int
+        :param include_items_without_predecessors: Optional flag to include items that have no predecessors.
+        :type include_items_without_predecessors: bool
+        :return: The BoardDependencies domain object.
+        :rtype: BoardDependencies
+        '''
+
+        # Query the board dependencies via the service.
+        data = self.board_service.get_board_dependencies(
+            board_id=board_id,
+            limit=limit,
+            page=page,
+            include_items_without_predecessors=include_items_without_predecessors,
+        )
+
+        # Drop null items and predecessor edges, then return the domain object.
+        cleaned = _drop_nulls(data, ('items', 'predecessors'))
+        return BoardDependencies.model_validate(cleaned)
+
+
+# ** event: get_dependency_column_config
+class GetDependencyColumnConfig(MondayEvent):
+    '''
+    Event to retrieve the dependency column configurations for a board.
+    '''
+
+    # * attribute: board_service
+    board_service: BoardService
+
+    # * init
+    def __init__(self, board_service: BoardService):
+        '''
+        Initialize the GetDependencyColumnConfig event.
+
+        :param board_service: The board service.
+        :type board_service: BoardService
+        '''
+
+        # Set the board service dependency.
+        self.board_service = board_service
+
+    # * method: execute
+    def execute(self, board_id: str, account_id: str, user_id: str, **kwargs) -> DependencyColumnConfigResult:
+        '''
+        Retrieve the dependency column configurations for a board.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param account_id: The account ID.
+        :type account_id: str
+        :param user_id: The user ID.
+        :type user_id: str
+        :return: The DependencyColumnConfigResult domain object.
+        :rtype: DependencyColumnConfigResult
+        '''
+
+        # Query the dependency column config via the service.
+        data = self.board_service.get_dependency_column_config(
+            board_id=board_id,
+            account_id=account_id,
+            user_id=user_id,
+        )
+
+        # Drop null configuration records and return the domain object.
+        cleaned = _drop_nulls(data, ('dependency_columns',))
+        return DependencyColumnConfigResult.model_validate(cleaned)

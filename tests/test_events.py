@@ -1849,3 +1849,51 @@ def test_required_column_events_exported():
     for name in ('AddRequiredColumn', 'RemoveRequiredColumn'):
         assert hasattr(events, name)
     assert hasattr(domain, 'RequiredColumns')
+
+# *** tests: board dependency events
+
+# ** test: get_board_dependencies_event
+def test_get_board_dependencies_event():
+    from tiferet_monday.events.board import GetBoardDependencies
+    from tiferet_monday.domain.board import BoardDependencies
+    svc = Mock()
+    svc.get_board_dependencies.return_value = {'items': [{'item_id': '10', 'predecessors': [None, {'source_item_id': '9', 'dependency_type': 'FS', 'lag': 2}]}, None], 'total_count': 1}
+    result = GetBoardDependencies(board_service=svc).execute(board_id='1', limit=5)
+    assert isinstance(result, BoardDependencies)
+    assert result.total_count == 1
+    assert len(result.items) == 1
+    assert result.items[0].predecessors[0].source_item_id == '9'
+    svc.get_board_dependencies.assert_called_once_with(board_id='1', limit=5, page=None, include_items_without_predecessors=None)
+
+
+# ** test: get_board_dependencies_event null
+def test_get_board_dependencies_event_null():
+    from tiferet_monday.events.board import GetBoardDependencies
+    svc = Mock()
+    svc.get_board_dependencies.return_value = None
+    result = GetBoardDependencies(board_service=svc).execute(board_id='1')
+    assert result.items == []
+    assert result.total_count is None
+
+
+# ** test: get_dependency_column_config_event
+def test_get_dependency_column_config_event():
+    from tiferet_monday.events.board import GetDependencyColumnConfig
+    from tiferet_monday.domain.board import DependencyColumnConfigResult
+    svc = Mock()
+    svc.get_dependency_column_config.return_value = {'board_id': '1', 'dependency_columns': [None, {'id': '5', 'account_id': '2', 'data': {'mode': 'strict'}, 'config_type': 'dependency'}]}
+    result = GetDependencyColumnConfig(board_service=svc).execute(board_id='1', account_id='2', user_id='3')
+    assert isinstance(result, DependencyColumnConfigResult)
+    assert result.board_id == '1'
+    assert len(result.dependency_columns) == 1
+    assert result.dependency_columns[0].data == {'mode': 'strict'}
+    svc.get_dependency_column_config.assert_called_once_with(board_id='1', account_id='2', user_id='3')
+
+
+# ** test: board dependency events exported
+def test_board_dependency_events_exported():
+    from tiferet_monday import events, domain
+    for name in ('GetBoardDependencies', 'GetDependencyColumnConfig'):
+        assert hasattr(events, name)
+    for name in ('BoardDependencies', 'DependencyColumnConfig', 'DependencyColumnConfigResult'):
+        assert hasattr(domain, name)

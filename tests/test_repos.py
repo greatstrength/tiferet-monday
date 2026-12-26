@@ -2754,3 +2754,40 @@ def test_board_remove_required_column_omits_entity_type(mock_post):
     payload = mock_post.call_args.kwargs['json']
     assert 'remove_required_column (id: $id, column_id: $columnId, type: $type)' in payload['query']
     assert payload['variables'] == {'id': 1, 'columnId': 'status'}
+
+# *** tests: board dependency queries
+
+# ** test: board_dependencies repo
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_board_get_board_dependencies(mock_post):
+    mock_post.return_value = _mock_response({'board_dependencies': {'items': [{'item_id': '10', 'predecessors': [{'source_item_id': '9', 'dependency_type': 'FS', 'lag': 0}]}], 'total_count': 1}})
+    repo = BoardV2Repository('test_key')
+    result = repo.get_board_dependencies(board_id='1', limit=10, page=1, include_items_without_predecessors=True)
+    assert result['total_count'] == 1
+    payload = mock_post.call_args.kwargs['json']
+    assert 'board_dependencies (board_id: $boardId, limit: $limit, page: $page, include_items_without_predecessors: $includeItemsWithoutPredecessors)' in payload['query']
+    assert 'predecessors {' in payload['query']
+    assert payload['variables'] == {'boardId': '1', 'limit': 10, 'page': 1, 'includeItemsWithoutPredecessors': True}
+
+
+# ** test: board_dependencies repo omits optional args
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_board_get_board_dependencies_omits_optional(mock_post):
+    mock_post.return_value = _mock_response({'board_dependencies': None})
+    repo = BoardV2Repository('test_key')
+    assert repo.get_board_dependencies(board_id='1') is None
+    payload = mock_post.call_args.kwargs['json']
+    assert payload['variables'] == {'boardId': '1'}
+
+
+# ** test: dependency_column_config repo
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_board_get_dependency_column_config(mock_post):
+    mock_post.return_value = _mock_response({'dependency_column_config': {'board_id': '1', 'dependency_columns': [{'id': '5', 'config_type': 'dependency'}]}})
+    repo = BoardV2Repository('test_key')
+    result = repo.get_dependency_column_config(board_id='1', account_id='2', user_id='3')
+    assert result['dependency_columns'][0]['id'] == '5'
+    payload = mock_post.call_args.kwargs['json']
+    assert 'dependency_column_config (board_id: $boardId, account_id: $accountId, user_id: $userId)' in payload['query']
+    assert 'config_type' in payload['query']
+    assert payload['variables'] == {'boardId': '1', 'accountId': '2', 'userId': '3'}

@@ -86,6 +86,8 @@ from .board import (
     UpdateDropdownColumn,
     AddRequiredColumn,
     RemoveRequiredColumn,
+    GetBoardDependencies,
+    GetDependencyColumnConfig,
 )
 
 from .search import (

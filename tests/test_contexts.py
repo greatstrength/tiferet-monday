@@ -2153,3 +2153,37 @@ def test_monday_app_required_columns():
     removed = app.remove_required_column('1', 'status')
     assert removed.required_column_ids == []
     app._board_service.remove_required_column.assert_called_once_with(board_id='1', column_id='status', entity_type=None)
+
+# *** tests: board dependency contexts
+
+# ** test: board context dependencies
+def test_board_context_dependencies():
+    from tiferet_monday.domain.board import BoardDependencies, DependencyColumnConfigResult
+    svc = Mock()
+    svc.get_board_dependencies.return_value = {'items': [], 'total_count': 0}
+    svc.get_dependency_column_config.return_value = {'board_id': '1', 'dependency_columns': []}
+    ctx = _board_context(svc)
+    deps = ctx.get_dependencies(limit=3, page=2, include_items_without_predecessors=False)
+    assert isinstance(deps, BoardDependencies)
+    svc.get_board_dependencies.assert_called_once_with(board_id='1', limit=3, page=2, include_items_without_predecessors=False)
+    config = ctx.get_dependency_column_config('2', '3')
+    assert isinstance(config, DependencyColumnConfigResult)
+    svc.get_dependency_column_config.assert_called_once_with(board_id='1', account_id='2', user_id='3')
+
+
+# ** test: monday app board dependencies
+def test_monday_app_board_dependencies():
+    from tiferet_monday.contexts.app import MondayApp
+    from tiferet_monday.domain.board import BoardDependencies, DependencyColumnConfigResult
+    app = MondayApp(api_key='test_key')
+    app._board_service = Mock()
+    app._board_service.get_board_dependencies.return_value = {'items': [{'item_id': '10', 'predecessors': []}], 'total_count': 1}
+    app._board_service.get_dependency_column_config.return_value = None
+    deps = app.get_board_dependencies('1')
+    assert isinstance(deps, BoardDependencies)
+    assert deps.items[0].item_id == '10'
+    app._board_service.get_board_dependencies.assert_called_once_with(board_id='1', limit=None, page=None, include_items_without_predecessors=None)
+    config = app.get_dependency_column_config('1', '2', '3')
+    assert isinstance(config, DependencyColumnConfigResult)
+    assert config.dependency_columns == []
+    app._board_service.get_dependency_column_config.assert_called_once_with(board_id='1', account_id='2', user_id='3')

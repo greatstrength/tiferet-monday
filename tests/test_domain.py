@@ -689,3 +689,17 @@ def test_required_columns():
     required = RequiredColumns.model_validate({'required_column_ids': ['status', 'text']})
     assert required.required_column_ids == ['status', 'text']
     assert RequiredColumns.model_validate({}).required_column_ids == []
+
+# ** test: board dependencies and dependency column config
+def test_board_dependencies_and_dependency_column_config():
+    from tiferet_monday.domain.board import BoardDependencies, DependencyColumnConfigResult
+    from tiferet_monday.domain.item import ItemDependency
+    deps = BoardDependencies.model_validate({'items': [{'item_id': 10, 'predecessors': [{'source_item_id': 9, 'dependency_type': 'SS', 'lag': -1}]}], 'total_count': 1})
+    assert isinstance(deps.items[0], ItemDependency)
+    assert deps.items[0].item_id == '10'
+    assert deps.items[0].predecessors[0].lag == -1
+    assert BoardDependencies.model_validate({}).items == []
+    config = DependencyColumnConfigResult.model_validate({'board_id': 1, 'dependency_columns': [{'id': 5, 'data': {'mode': 'flexible'}, 'config_type': 'dependency'}]})
+    assert config.board_id == '1'
+    assert config.dependency_columns[0].id == '5'
+    assert DependencyColumnConfigResult.model_validate({}).dependency_columns == []

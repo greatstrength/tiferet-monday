@@ -10,7 +10,7 @@ from pydantic import Field
 
 # ** app
 from .settings import MondayContext
-from ..domain.board import Board, Column, Group, RequiredColumns
+from ..domain.board import Board, Column, Group, RequiredColumns, BoardDependencies, DependencyColumnConfigResult
 from ..domain.analytics import AggregateQueryResult, ItemsHistoryResultSet, AggregateHistoryResultSet
 from ..domain.item import ItemPage, BulkItemOperationResult, ItemDependency
 from ..domain.settings import MondayDomainObject
@@ -40,6 +40,8 @@ from ..events.board import (
     UpdateDropdownColumn,
     AddRequiredColumn,
     RemoveRequiredColumn,
+    GetBoardDependencies,
+    GetDependencyColumnConfig,
     ChangeColumnTitle,
     ChangeColumnMetadata,
     DeleteBoardColumn,
@@ -1111,6 +1113,48 @@ class BoardContext(MondayContext):
         # Execute the remove required column event.
         event = RemoveRequiredColumn(board_service=self._board_service)
         return event.execute(board_id=self.id, column_id=column_id, entity_type=entity_type)
+
+    # * method: get_dependencies
+    def get_dependencies(self, limit: int = None, page: int = None, include_items_without_predecessors: bool = None) -> BoardDependencies:
+        '''
+        Retrieve the items on this board with their dependency predecessor edges.
+
+        :param limit: Optional maximum number of items per page.
+        :type limit: int
+        :param page: Optional page number.
+        :type page: int
+        :param include_items_without_predecessors: Optional flag to include items that have no predecessors.
+        :type include_items_without_predecessors: bool
+        :return: The BoardDependencies domain object.
+        :rtype: BoardDependencies
+        '''
+
+        # Execute the get board dependencies event for this board.
+        event = GetBoardDependencies(board_service=self._board_service)
+        return event.execute(
+            board_id=self.id,
+            limit=limit,
+            page=page,
+            include_items_without_predecessors=include_items_without_predecessors,
+        )
+
+    # * method: get_dependency_column_config
+    def get_dependency_column_config(self, account_id: str, user_id: str) -> DependencyColumnConfigResult:
+        '''
+        Retrieve the dependency column configurations for this board.
+
+        :param account_id: The account ID.
+        :type account_id: str
+        :param user_id: The user ID.
+        :type user_id: str
+        :return: The DependencyColumnConfigResult domain object.
+        :rtype: DependencyColumnConfigResult
+        '''
+
+        # Execute the get dependency column config event for this board.
+        event = GetDependencyColumnConfig(board_service=self._board_service)
+        return event.execute(board_id=self.id, account_id=account_id, user_id=user_id)
+
 
     # * method: __repr__
     def __repr__(self) -> str:
