@@ -752,3 +752,196 @@ class DeleteBoardGroup(MondayEvent):
 
         # Return the group domain object.
         return Group.model_validate(data)
+
+# ** event: create_board_column
+class CreateBoardColumn(MondayEvent):
+    '''
+    Event to create a column on a board.
+    '''
+
+    # * attribute: board_service
+    board_service: BoardService
+
+    # * init
+    def __init__(self, board_service: BoardService):
+        '''
+        Initialize the CreateBoardColumn event.
+
+        :param board_service: The board service.
+        :type board_service: BoardService
+        '''
+
+        # Set the board service dependency.
+        self.board_service = board_service
+
+    # * method: execute
+    def execute(self, board_id: str, title: str, column_type: str, description: str = None, defaults: Any = None, after_column_id: str = None, **kwargs) -> Column:
+        '''
+        Create a column on a board.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param title: The column title.
+        :type title: str
+        :param column_type: The column type.
+        :type column_type: str
+        :param description: Optional description.
+        :type description: str
+        :param defaults: Optional type-specific column defaults.
+        :type defaults: Any
+        :param after_column_id: Optional column ID after which the new column is inserted.
+        :type after_column_id: str
+        :return: The created column.
+        :rtype: Column
+        '''
+
+        # Create the column via the service.
+        data = self.board_service.add_column(
+            board_id=board_id,
+            title=title,
+            column_type=column_type,
+            description=description,
+            defaults=defaults,
+            after_column_id=after_column_id,
+        )
+
+        # Return the column domain object.
+        return Column.model_validate(data)
+
+
+# ** event: change_column_title
+class ChangeColumnTitle(MondayEvent):
+    '''
+    Event to change a column title.
+    '''
+
+    # * attribute: board_service
+    board_service: BoardService
+
+    # * init
+    def __init__(self, board_service: BoardService):
+        '''
+        Initialize the ChangeColumnTitle event.
+
+        :param board_service: The board service.
+        :type board_service: BoardService
+        '''
+
+        # Set the board service dependency.
+        self.board_service = board_service
+
+    # * method: execute
+    def execute(self, board_id: str, column_id: str, title: str, **kwargs) -> Column:
+        '''
+        Change a column title.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param column_id: The column ID.
+        :type column_id: str
+        :param title: The new column title.
+        :type title: str
+        :return: The updated column.
+        :rtype: Column
+        '''
+
+        # Change the column title via the service.
+        data = self.board_service.change_column_title(
+            board_id=board_id,
+            column_id=column_id,
+            title=title,
+        )
+
+        # Return the column domain object.
+        return Column.model_validate(data)
+
+
+# ** event: change_column_metadata
+class ChangeColumnMetadata(MondayEvent):
+    '''
+    Event to change a column metadata property.
+    '''
+
+    # * attribute: board_service
+    board_service: BoardService
+
+    # * init
+    def __init__(self, board_service: BoardService):
+        '''
+        Initialize the ChangeColumnMetadata event.
+
+        :param board_service: The board service.
+        :type board_service: BoardService
+        '''
+
+        # Set the board service dependency.
+        self.board_service = board_service
+
+    # * method: execute
+    def execute(self, board_id: str, column_id: str, column_property: str, value: str, **kwargs) -> Column:
+        '''
+        Change a column metadata property.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param column_id: The column ID.
+        :type column_id: str
+        :param column_property: The column property to change (title / description).
+        :type column_property: str
+        :param value: The new property value.
+        :type value: str
+        :return: The updated column.
+        :rtype: Column
+        '''
+
+        # Change the column metadata via the service.
+        data = self.board_service.change_column_metadata(
+            board_id=board_id,
+            column_id=column_id,
+            column_property=column_property,
+            value=value,
+        )
+
+        # Return the column domain object.
+        return Column.model_validate(data)
+
+
+# ** event: delete_board_column
+class DeleteBoardColumn(MondayEvent):
+    '''
+    Event to delete a column from a board.
+    '''
+
+    # * attribute: board_service
+    board_service: BoardService
+
+    # * init
+    def __init__(self, board_service: BoardService):
+        '''
+        Initialize the DeleteBoardColumn event.
+
+        :param board_service: The board service.
+        :type board_service: BoardService
+        '''
+
+        # Set the board service dependency.
+        self.board_service = board_service
+
+    # * method: execute
+    def execute(self, board_id: str, column_id: str, **kwargs) -> Column:
+        '''
+        Delete a column from a board.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param column_id: The column ID.
+        :type column_id: str
+        :return: The deleted column.
+        :rtype: Column
+        '''
+
+        # Delete the column via the service.
+        data = self.board_service.delete_column(board_id=board_id, column_id=column_id)
+
+        # Return the column domain object.
+        return Column.model_validate(data)

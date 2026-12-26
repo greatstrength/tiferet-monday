@@ -140,7 +140,7 @@ class BoardService(MondayService):
 
     # * method: add_column
     @abstractmethod
-    def add_column(self, board_id: str, title: str, column_type: str, description: str = None) -> dict:
+    def add_column(self, board_id: str, title: str, column_type: str, description: str = None, defaults: Any = None, after_column_id: str = None) -> dict:
         '''
         Add a column to a board.
 
@@ -153,6 +153,57 @@ class BoardService(MondayService):
         :param description: Optional description.
         :type description: str
         :return: The created column data.
+        :rtype: dict
+        '''
+        raise NotImplementedError()
+
+    # * method: change_column_title
+    @abstractmethod
+    def change_column_title(self, board_id: str, column_id: str, title: str) -> dict:
+        '''
+        Change a column title.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param column_id: The column ID.
+        :type column_id: str
+        :param title: The new column title.
+        :type title: str
+        :return: The updated column data.
+        :rtype: dict
+        '''
+        raise NotImplementedError()
+
+    # * method: change_column_metadata
+    @abstractmethod
+    def change_column_metadata(self, board_id: str, column_id: str, column_property: str, value: str) -> dict:
+        '''
+        Change a column metadata property.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param column_id: The column ID.
+        :type column_id: str
+        :param column_property: The column property to change (title / description).
+        :type column_property: str
+        :param value: The new property value.
+        :type value: str
+        :return: The updated column data.
+        :rtype: dict
+        '''
+        raise NotImplementedError()
+
+    # * method: delete_column
+    @abstractmethod
+    def delete_column(self, board_id: str, column_id: str) -> dict:
+        '''
+        Delete a column from a board.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param column_id: The column ID.
+        :type column_id: str
+        :return: The deleted column data.
         :rtype: dict
         '''
         raise NotImplementedError()

@@ -28,6 +28,10 @@ from ..events.board import (
     DuplicateBoardGroup,
     ArchiveBoardGroup,
     DeleteBoardGroup,
+    CreateBoardColumn,
+    ChangeColumnTitle,
+    ChangeColumnMetadata,
+    DeleteBoardColumn,
 )
 
 
@@ -490,6 +494,93 @@ class BoardContext(MondayContext):
         # Execute the delete board group event.
         event = DeleteBoardGroup(board_service=self._board_service)
         return event.execute(board_id=self.id, group_id=group_id)
+
+
+    # * method: create_column
+    def create_column(self, title: str, column_type: str, description: str = None, defaults: Any = None, after_column_id: str = None) -> Column:
+        '''
+        Create a column on this board.
+
+        :param title: The column title.
+        :type title: str
+        :param column_type: The column type.
+        :type column_type: str
+        :param description: Optional description.
+        :type description: str
+        :param defaults: Optional type-specific column defaults.
+        :type defaults: Any
+        :param after_column_id: Optional column ID after which the new column is inserted.
+        :type after_column_id: str
+        :return: The created column.
+        :rtype: Column
+        '''
+
+        # Execute the create board column event.
+        event = CreateBoardColumn(board_service=self._board_service)
+        return event.execute(
+            board_id=self.id,
+            title=title,
+            column_type=column_type,
+            description=description,
+            defaults=defaults,
+            after_column_id=after_column_id,
+        )
+
+    # * method: change_column_title
+    def change_column_title(self, column_id: str, title: str) -> Column:
+        '''
+        Change a column title on this board.
+
+        :param column_id: The column ID.
+        :type column_id: str
+        :param title: The new column title.
+        :type title: str
+        :return: The updated column.
+        :rtype: Column
+        '''
+
+        # Execute the change column title event.
+        event = ChangeColumnTitle(board_service=self._board_service)
+        return event.execute(board_id=self.id, column_id=column_id, title=title)
+
+    # * method: change_column_metadata
+    def change_column_metadata(self, column_id: str, column_property: str, value: str) -> Column:
+        '''
+        Change a column metadata property on this board.
+
+        :param column_id: The column ID.
+        :type column_id: str
+        :param column_property: The column property to change (title / description).
+        :type column_property: str
+        :param value: The new property value.
+        :type value: str
+        :return: The updated column.
+        :rtype: Column
+        '''
+
+        # Execute the change column metadata event.
+        event = ChangeColumnMetadata(board_service=self._board_service)
+        return event.execute(
+            board_id=self.id,
+            column_id=column_id,
+            column_property=column_property,
+            value=value,
+        )
+
+    # * method: delete_column
+    def delete_column(self, column_id: str) -> Column:
+        '''
+        Delete a column from this board.
+
+        :param column_id: The column ID.
+        :type column_id: str
+        :return: The deleted column.
+        :rtype: Column
+        '''
+
+        # Execute the delete board column event.
+        event = DeleteBoardColumn(board_service=self._board_service)
+        return event.execute(board_id=self.id, column_id=column_id)
 
     # * method: __repr__
     def __repr__(self) -> str:

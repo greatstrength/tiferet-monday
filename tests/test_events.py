@@ -508,3 +508,81 @@ def test_delete_board_group_event():
     result = DeleteBoardGroup(board_service=svc).execute(board_id='1', group_id='topics')
     assert isinstance(result, Group)
     svc.delete_group.assert_called_once_with(board_id='1', group_id='topics')
+
+
+# *** tests: board column events
+
+COLUMN_PAYLOAD = {
+    'id': 'status',
+    'title': 'Status',
+    'type': 'status',
+    'description': 'State',
+    'settings_str': '{}',
+}
+
+
+# ** test: create_board_column_event
+def test_create_board_column_event():
+    from tiferet_monday.events.board import CreateBoardColumn
+    svc = Mock()
+    svc.add_column.return_value = COLUMN_PAYLOAD
+    result = CreateBoardColumn(board_service=svc).execute(
+        board_id='1',
+        title='Status',
+        column_type='status',
+        description='State',
+    )
+    assert isinstance(result, Column)
+    assert result.name == 'Status'
+    assert result.settings_str == '{}'
+    svc.add_column.assert_called_once_with(
+        board_id='1',
+        title='Status',
+        column_type='status',
+        description='State',
+        defaults=None,
+        after_column_id=None,
+    )
+
+
+# ** test: change_column_title_event
+def test_change_column_title_event():
+    from tiferet_monday.events.board import ChangeColumnTitle
+    svc = Mock()
+    svc.change_column_title.return_value = dict(COLUMN_PAYLOAD, title='State')
+    result = ChangeColumnTitle(board_service=svc).execute(board_id='1', column_id='status', title='State')
+    assert isinstance(result, Column)
+    assert result.name == 'State'
+    svc.change_column_title.assert_called_once_with(board_id='1', column_id='status', title='State')
+
+
+# ** test: change_column_metadata_event
+def test_change_column_metadata_event():
+    from tiferet_monday.events.board import ChangeColumnMetadata
+    svc = Mock()
+    svc.change_column_metadata.return_value = dict(COLUMN_PAYLOAD, description='Updated')
+    result = ChangeColumnMetadata(board_service=svc).execute(
+        board_id='1',
+        column_id='status',
+        column_property='description',
+        value='Updated',
+    )
+    assert isinstance(result, Column)
+    assert result.description == 'Updated'
+    svc.change_column_metadata.assert_called_once_with(
+        board_id='1',
+        column_id='status',
+        column_property='description',
+        value='Updated',
+    )
+
+
+# ** test: delete_board_column_event
+def test_delete_board_column_event():
+    from tiferet_monday.events.board import DeleteBoardColumn
+    svc = Mock()
+    svc.delete_column.return_value = COLUMN_PAYLOAD
+    result = DeleteBoardColumn(board_service=svc).execute(board_id='1', column_id='status')
+    assert isinstance(result, Column)
+    assert result.id == 'status'
+    svc.delete_column.assert_called_once_with(board_id='1', column_id='status')

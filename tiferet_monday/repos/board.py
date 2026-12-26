@@ -326,7 +326,7 @@ class BoardV2Repository(BoardService, MondayApiV2Repository):
         )
 
     # * method: add_column
-    def add_column(self, board_id: str, title: str, column_type: str, description: str = None) -> dict:
+    def add_column(self, board_id: str, title: str, column_type: str, description: str = None, defaults: Any = None, after_column_id: str = None) -> dict:
         '''
         Add a column to a board.
 
@@ -342,25 +342,142 @@ class BoardV2Repository(BoardService, MondayApiV2Repository):
         :rtype: dict
         '''
 
+        # Build variables, omitting unset optional arguments.
+        variables = {
+            'boardId': int(board_id),
+            'title': title,
+            'columnType': column_type,
+        }
+        if description is not None:
+            variables['description'] = description
+        if defaults is not None:
+            variables['defaults'] = json.dumps(defaults) if isinstance(defaults, (dict, list)) else defaults
+        if after_column_id is not None:
+            variables['afterColumnId'] = after_column_id
+
         # Execute the mutation.
         return self.execute_query(
             query="""
-                mutation ($boardId: ID!, $title: String!, $columnType: ColumnType!, $description: String) {
-                    create_column (board_id: $boardId, title: $title, column_type: $columnType, description: $description) {
+                mutation ($boardId: ID!, $title: String!, $columnType: ColumnType!, $description: String, $defaults: JSON, $afterColumnId: ID) {
+                    create_column (board_id: $boardId, title: $title, column_type: $columnType, description: $description, defaults: $defaults, after_column_id: $afterColumnId) {
                         id
                         title
                         type
                         description
+                        settings_str
+                    }
+                }
+            """,
+            variables=variables,
+            start_node=lambda data: data.get('create_column', {}),
+        )
+
+    # * method: change_column_title
+    def change_column_title(self, board_id: str, column_id: str, title: str) -> dict:
+        '''
+        Change a column title.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param column_id: The column ID.
+        :type column_id: str
+        :param title: The new column title.
+        :type title: str
+        :return: The updated column data.
+        :rtype: dict
+        '''
+
+        # Execute the mutation.
+        return self.execute_query(
+            query="""
+                mutation ($boardId: ID!, $columnId: String!, $title: String!) {
+                    change_column_title (board_id: $boardId, column_id: $columnId, title: $title) {
+                        id
+                        title
+                        type
+                        description
+                        settings_str
                     }
                 }
             """,
             variables={
                 'boardId': int(board_id),
+                'columnId': column_id,
                 'title': title,
-                'columnType': column_type,
-                'description': description,
             },
-            start_node=lambda data: data.get('create_column', {}),
+            start_node=lambda data: data.get('change_column_title', {}),
+        )
+
+    # * method: change_column_metadata
+    def change_column_metadata(self, board_id: str, column_id: str, column_property: str, value: str) -> dict:
+        '''
+        Change a column metadata property.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param column_id: The column ID.
+        :type column_id: str
+        :param column_property: The column property to change (title / description).
+        :type column_property: str
+        :param value: The new property value.
+        :type value: str
+        :return: The updated column data.
+        :rtype: dict
+        '''
+
+        # Execute the mutation.
+        return self.execute_query(
+            query="""
+                mutation ($boardId: ID!, $columnId: String!, $columnProperty: ColumnProperty, $value: String) {
+                    change_column_metadata (board_id: $boardId, column_id: $columnId, column_property: $columnProperty, value: $value) {
+                        id
+                        title
+                        type
+                        description
+                        settings_str
+                    }
+                }
+            """,
+            variables={
+                'boardId': int(board_id),
+                'columnId': column_id,
+                'columnProperty': column_property,
+                'value': value,
+            },
+            start_node=lambda data: data.get('change_column_metadata', {}),
+        )
+
+    # * method: delete_column
+    def delete_column(self, board_id: str, column_id: str) -> dict:
+        '''
+        Delete a column from a board.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param column_id: The column ID.
+        :type column_id: str
+        :return: The deleted column data.
+        :rtype: dict
+        '''
+
+        # Execute the mutation.
+        return self.execute_query(
+            query="""
+                mutation ($boardId: ID!, $columnId: String!) {
+                    delete_column (board_id: $boardId, column_id: $columnId) {
+                        id
+                        title
+                        type
+                        description
+                        settings_str
+                    }
+                }
+            """,
+            variables={
+                'boardId': int(board_id),
+                'columnId': column_id,
+            },
+            start_node=lambda data: data.get('delete_column', {}),
         )
 
     # * method: query_groups

@@ -549,3 +549,102 @@ def test_board_delete_group(mock_post):
     payload = mock_post.call_args.kwargs['json']
     assert 'delete_group (board_id: $boardId, group_id: $groupId)' in payload['query']
     assert payload['variables'] == {'boardId': 1, 'groupId': 'topics'}
+
+
+# *** tests: board column mutations
+
+COLUMN_FIELDS = {
+    'id': 'status',
+    'title': 'Status',
+    'type': 'status',
+    'description': 'State',
+    'settings_str': '{}',
+}
+
+
+# ** test: add_column
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_board_add_column(mock_post):
+    mock_post.return_value = _mock_response({'create_column': COLUMN_FIELDS})
+    repo = BoardV2Repository('test_key')
+    result = repo.add_column(
+        board_id='1',
+        title='Status',
+        column_type='status',
+        description='State',
+        defaults={'labels': {'0': 'Working'}},
+        after_column_id='name',
+    )
+    assert result['title'] == 'Status'
+    assert result['settings_str'] == '{}'
+    payload = mock_post.call_args.kwargs['json']
+    assert 'create_column (' in payload['query']
+    assert '$columnType: ColumnType!' in payload['query']
+    assert '$defaults: JSON' in payload['query']
+    for field in ('id', 'title', 'type', 'description', 'settings_str'):
+        assert field in payload['query']
+    assert payload['variables']['boardId'] == 1
+    assert payload['variables']['title'] == 'Status'
+    assert payload['variables']['columnType'] == 'status'
+    assert payload['variables']['description'] == 'State'
+    assert payload['variables']['defaults'] == '{"labels": {"0": "Working"}}'
+    assert payload['variables']['afterColumnId'] == 'name'
+
+
+# ** test: add_column_defaults_omitted
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_board_add_column_omits_optional_arguments(mock_post):
+    mock_post.return_value = _mock_response({'create_column': COLUMN_FIELDS})
+    repo = BoardV2Repository('test_key')
+    repo.add_column(board_id='1', title='Status', column_type='status')
+    payload = mock_post.call_args.kwargs['json']
+    assert payload['variables'] == {'boardId': 1, 'title': 'Status', 'columnType': 'status'}
+
+
+# ** test: change_column_title
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_board_change_column_title(mock_post):
+    mock_post.return_value = _mock_response({'change_column_title': dict(COLUMN_FIELDS, title='State')})
+    repo = BoardV2Repository('test_key')
+    result = repo.change_column_title(board_id='1', column_id='status', title='State')
+    assert result['title'] == 'State'
+    payload = mock_post.call_args.kwargs['json']
+    assert 'change_column_title (board_id: $boardId, column_id: $columnId, title: $title)' in payload['query']
+    assert '$columnId: String!' in payload['query']
+    assert payload['variables'] == {'boardId': 1, 'columnId': 'status', 'title': 'State'}
+
+
+# ** test: change_column_metadata
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_board_change_column_metadata(mock_post):
+    mock_post.return_value = _mock_response({'change_column_metadata': dict(COLUMN_FIELDS, description='Updated')})
+    repo = BoardV2Repository('test_key')
+    result = repo.change_column_metadata(
+        board_id='1',
+        column_id='status',
+        column_property='description',
+        value='Updated',
+    )
+    assert result['description'] == 'Updated'
+    payload = mock_post.call_args.kwargs['json']
+    assert 'change_column_metadata (board_id: $boardId, column_id: $columnId, column_property: $columnProperty, value: $value)' in payload['query']
+    assert '$columnProperty: ColumnProperty' in payload['query']
+    assert payload['variables'] == {
+        'boardId': 1,
+        'columnId': 'status',
+        'columnProperty': 'description',
+        'value': 'Updated',
+    }
+
+
+# ** test: delete_column
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_board_delete_column(mock_post):
+    mock_post.return_value = _mock_response({'delete_column': COLUMN_FIELDS})
+    repo = BoardV2Repository('test_key')
+    result = repo.delete_column(board_id='1', column_id='status')
+    assert result['id'] == 'status'
+    payload = mock_post.call_args.kwargs['json']
+    assert 'delete_column (board_id: $boardId, column_id: $columnId)' in payload['query']
+    assert 'settings_str' in payload['query']
+    assert payload['variables'] == {'boardId': 1, 'columnId': 'status'}

@@ -425,3 +425,70 @@ def test_board_context_delete_group():
     result = ctx.delete_group('topics')
     assert isinstance(result, Group)
     svc.delete_group.assert_called_once_with(board_id='1', group_id='topics')
+
+
+# *** tests: board context columns
+
+# ** test: create_column
+def test_board_context_create_column():
+    from tiferet_monday.domain.board import Column
+    svc = Mock()
+    svc.add_column.return_value = {'id': 'status', 'title': 'Status', 'type': 'status'}
+    ctx = _board_context(svc)
+    result = ctx.create_column('Status', 'status', description='State')
+    assert isinstance(result, Column)
+    assert result.name == 'Status'
+    svc.add_column.assert_called_once_with(
+        board_id='1',
+        title='Status',
+        column_type='status',
+        description='State',
+        defaults=None,
+        after_column_id=None,
+    )
+
+
+# ** test: change_column_title
+def test_board_context_change_column_title():
+    from tiferet_monday.domain.board import Column
+    svc = Mock()
+    svc.change_column_title.return_value = {'id': 'status', 'title': 'State', 'type': 'status'}
+    ctx = _board_context(svc)
+    result = ctx.change_column_title('status', 'State')
+    assert isinstance(result, Column)
+    assert result.name == 'State'
+    svc.change_column_title.assert_called_once_with(board_id='1', column_id='status', title='State')
+
+
+# ** test: change_column_metadata
+def test_board_context_change_column_metadata():
+    from tiferet_monday.domain.board import Column
+    svc = Mock()
+    svc.change_column_metadata.return_value = {
+        'id': 'status',
+        'title': 'Status',
+        'type': 'status',
+        'description': 'Updated',
+    }
+    ctx = _board_context(svc)
+    result = ctx.change_column_metadata('status', 'description', 'Updated')
+    assert isinstance(result, Column)
+    assert result.description == 'Updated'
+    svc.change_column_metadata.assert_called_once_with(
+        board_id='1',
+        column_id='status',
+        column_property='description',
+        value='Updated',
+    )
+
+
+# ** test: delete_column
+def test_board_context_delete_column():
+    from tiferet_monday.domain.board import Column
+    svc = Mock()
+    svc.delete_column.return_value = {'id': 'status', 'title': 'Status', 'type': 'status'}
+    ctx = _board_context(svc)
+    result = ctx.delete_column('status')
+    assert isinstance(result, Column)
+    assert result.id == 'status'
+    svc.delete_column.assert_called_once_with(board_id='1', column_id='status')
