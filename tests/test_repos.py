@@ -217,6 +217,42 @@ def test_webhook_delete(mock_post):
     assert result['id'] == '1'
 
 
+# ** test: get_webhooks
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_webhook_get_webhooks(mock_post):
+    mock_post.return_value = _mock_response({'webhooks': [{'id': '1', 'board_id': '100', 'event': 'create_item', 'config': None}]})
+    repo = WebhookV2Repository('test_key')
+    result = repo.get_webhooks(board_id='100')
+    assert result[0]['id'] == '1'
+    payload = mock_post.call_args.kwargs['json']
+    assert 'webhooks (board_id: $boardId)' in ' '.join(payload['query'].split())
+    assert 'app_webhooks_only' not in payload['query']
+    assert payload['variables'] == {'boardId': 100}
+    for field in ('id', 'board_id', 'event', 'config'):
+        assert field in payload['query']
+
+
+# ** test: get_webhooks_app_webhooks_only
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_webhook_get_webhooks_app_webhooks_only(mock_post):
+    mock_post.return_value = _mock_response({'webhooks': []})
+    repo = WebhookV2Repository('test_key')
+    result = repo.get_webhooks(board_id='100', app_webhooks_only=True)
+    assert result == []
+    payload = mock_post.call_args.kwargs['json']
+    assert 'app_webhooks_only: $appWebhooksOnly' in payload['query']
+    assert payload['variables'] == {'boardId': 100, 'appWebhooksOnly': True}
+
+
+# ** test: get_webhooks_null
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_webhook_get_webhooks_null(mock_post):
+    mock_post.return_value = _mock_response({'webhooks': None})
+    repo = WebhookV2Repository('test_key')
+    assert repo.get_webhooks(board_id='100', app_webhooks_only=False) == []
+    assert mock_post.call_args.kwargs['json']['variables']['appWebhooksOnly'] is False
+
+
 # *** tests: error handling
 
 # ** test: api_error_on_errors

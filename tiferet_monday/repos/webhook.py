@@ -3,7 +3,7 @@
 # *** imports
 
 # ** core
-from typing import Optional
+from typing import List, Optional
 
 # ** app
 from .settings import MondayApiV2Repository
@@ -21,6 +21,41 @@ class WebhookV2Repository(WebhookService, MondayApiV2Repository):
     # * init
     def __init__(self, monday_api_key: str):
         MondayApiV2Repository.__init__(self, monday_api_key)
+
+    # * method: get_webhooks
+    def get_webhooks(self, board_id: str, app_webhooks_only: Optional[bool] = None) -> List[dict]:
+        '''
+        Query the webhooks on a board.
+        '''
+
+        # Build variables and dynamic params.
+        variables = {'boardId': int(board_id)}
+        params = ['$boardId: ID!']
+        args = ['board_id: $boardId']
+
+        # Include the app filter only when provided.
+        if app_webhooks_only is not None:
+            variables['appWebhooksOnly'] = app_webhooks_only
+            params.append('$appWebhooksOnly: Boolean')
+            args.append('app_webhooks_only: $appWebhooksOnly')
+
+        params_str = ', '.join(params)
+        args_str = ', '.join(args)
+
+        return self.execute_query(
+            query=f"""
+                query ({params_str}) {{
+                    webhooks ({args_str}) {{
+                        id
+                        board_id
+                        event
+                        config
+                    }}
+                }}
+            """,
+            variables=variables,
+            start_node=lambda data: [w for w in (data.get('webhooks') or []) if w],
+        )
 
     # * method: create_webhook
     def create_webhook(self, board_id: str, url: str, event: str, config: str = None) -> dict:

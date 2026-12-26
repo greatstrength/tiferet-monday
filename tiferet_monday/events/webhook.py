@@ -3,7 +3,7 @@
 # *** imports
 
 # ** core
-from typing import Optional
+from typing import List, Optional
 
 # ** app
 from .settings import MondayEvent
@@ -12,6 +12,48 @@ from ..domain.webhook import Webhook
 
 
 # *** events
+
+# ** event: query_webhooks
+class QueryWebhooks(MondayEvent):
+    '''
+    Event to query the webhooks on a board.
+    '''
+
+    # * attribute: webhook_service
+    webhook_service: WebhookService
+
+    # * init
+    def __init__(self, webhook_service: WebhookService):
+        '''
+        Initialize the QueryWebhooks event.
+
+        :param webhook_service: The webhook service.
+        :type webhook_service: WebhookService
+        '''
+
+        # Set the webhook service dependency.
+        self.webhook_service = webhook_service
+
+    # * method: execute
+    def execute(self, board_id: str, app_webhooks_only: Optional[bool] = None, **kwargs) -> List[Webhook]:
+        '''
+        Query the webhooks on a board.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param app_webhooks_only: Optional flag to return only webhooks created by the calling app.
+        :type app_webhooks_only: Optional[bool]
+        :return: List of Webhook domain objects.
+        :rtype: List[Webhook]
+        '''
+
+        # Query webhooks from the service.
+        data = self.webhook_service.get_webhooks(board_id=board_id, app_webhooks_only=app_webhooks_only)
+
+        # Return webhook domain objects.
+        return [Webhook.model_validate(w) for w in data]
+
+
 
 # ** event: create_webhook
 class CreateWebhook(MondayEvent):

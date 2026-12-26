@@ -14,7 +14,7 @@ from tiferet_monday.events.user import GetUsers, GetMe, GetTeams, GetAccount
 from tiferet_monday.events.update import QueryUpdates, CreateUpdate, CreateNotification, DeleteUpdate
 from tiferet_monday.events.workspace import GetWorkspaces, CreateWorkspace, DeleteWorkspace
 from tiferet_monday.events.tag import GetTags, CreateOrGetTag
-from tiferet_monday.events.webhook import CreateWebhook, DeleteWebhook
+from tiferet_monday.events.webhook import CreateWebhook, DeleteWebhook, QueryWebhooks
 from tiferet_monday.domain.board import Board, Column, Group
 from tiferet_monday.domain.user import User, Team, Account
 from tiferet_monday.domain.workspace import Workspace
@@ -273,6 +273,37 @@ def test_create_or_get_tag():
 
 
 # *** tests: webhook events
+
+# ** test: query_webhooks
+def test_query_webhooks():
+    svc = Mock()
+    svc.get_webhooks.return_value = [{'id': '1', 'board_id': '100', 'event': 'create_item', 'config': '{"x": 1}'}]
+    event = QueryWebhooks(webhook_service=svc)
+    result = event.execute(board_id='100')
+    assert len(result) == 1
+    assert isinstance(result[0], Webhook)
+    assert result[0].event == 'create_item'
+    assert result[0].config == '{"x": 1}'
+    svc.get_webhooks.assert_called_once_with(board_id='100', app_webhooks_only=None)
+
+
+# ** test: query_webhooks_app_webhooks_only
+def test_query_webhooks_app_webhooks_only():
+    svc = Mock()
+    svc.get_webhooks.return_value = []
+    event = QueryWebhooks(webhook_service=svc)
+    result = event.execute(board_id='100', app_webhooks_only=True)
+    assert result == []
+    svc.get_webhooks.assert_called_once_with(board_id='100', app_webhooks_only=True)
+
+
+# ** test: webhook_events_exported
+def test_webhook_events_exported():
+    from tiferet_monday import events
+    assert events.QueryWebhooks is QueryWebhooks
+    assert events.CreateWebhook is CreateWebhook
+    assert events.DeleteWebhook is DeleteWebhook
+
 
 # ** test: create_webhook
 def test_create_webhook():

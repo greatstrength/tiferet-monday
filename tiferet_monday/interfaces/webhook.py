@@ -4,7 +4,7 @@
 
 # ** core
 from abc import abstractmethod
-from typing import List
+from typing import List, Optional
 
 # ** app
 from .settings import MondayService
@@ -17,6 +17,21 @@ class WebhookService(MondayService):
     '''
     Service interface for webhook-related Monday.com API operations.
     '''
+
+    # * method: get_webhooks
+    @abstractmethod
+    def get_webhooks(self, board_id: str, app_webhooks_only: Optional[bool] = None) -> List[dict]:
+        '''
+        Query the webhooks on a board.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param app_webhooks_only: Optional flag to return only webhooks created by the calling app.
+        :type app_webhooks_only: Optional[bool]
+        :return: The webhook data list.
+        :rtype: List[dict]
+        '''
+        raise NotImplementedError()
 
     # * method: create_webhook
     @abstractmethod
