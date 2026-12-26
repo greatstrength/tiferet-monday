@@ -11,6 +11,7 @@ from pydantic import Field
 # ** app
 from .settings import MondayContext
 from ..domain.board import Board, Column, Group
+from ..domain.item import ItemPage
 from ..domain.settings import MondayDomainObject
 from ..events.board import (
     GetBoard,
@@ -18,6 +19,7 @@ from ..events.board import (
     QueryBoardColumns,
     QueryBoardGroups,
     QueryBoardItems,
+    QueryBoardItemsByColumnValues,
     CreateBoardItem,
     ArchiveBoard,
     UpdateBoard,
@@ -122,7 +124,7 @@ class BoardContext(MondayContext):
         return self._board.state
 
     # * method: get_items_page
-    def get_items_page(self, limit: int = 25, cursor: str = None) -> BoardItemPage:
+    def get_items_page(self, limit: int = 25, cursor: str = None, query_params: Dict[str, Any] = None) -> BoardItemPage:
         '''
         Query a single page of items from this board using cursor pagination.
         Returns a BoardItemPage holding ItemContext objects, the next cursor, and has_more.
@@ -131,6 +133,8 @@ class BoardContext(MondayContext):
         :type limit: int
         :param cursor: Optional cursor from a previous page. When None, the first page is queried.
         :type cursor: str
+        :param query_params: Optional ItemsQuery filter (rules, operator, order_by, ids). Applied to the first page only.
+        :type query_params: Dict[str, Any]
         :return: The board item page.
         :rtype: BoardItemPage
         '''
@@ -140,7 +144,10 @@ class BoardContext(MondayContext):
 
         # Execute the query board items event for a single page.
         event = QueryBoardItems(board_service=self._board_service)
-        page = event.execute(board_id=self.id, limit=limit, cursor=cursor)
+        if query_params is None:
+            page = event.execute(board_id=self.id, limit=limit, cursor=cursor)
+        else:
+            page = event.execute(board_id=self.id, limit=limit, cursor=cursor, query_params=query_params)
 
         # Wrap each item in an ItemContext.
         return BoardItemPage(
@@ -173,12 +180,115 @@ class BoardContext(MondayContext):
         return self.get_items_page(limit=limit, cursor=cursor).items
 
     # * method: iter_items
-    def iter_items(self, page_size: int = 25, max_items: int = None) -> Iterator['ItemContext']:
+    def iter_items(self, page_size: int = 25, max_items: int = None, query_params: Dict[str, Any] = None) -> Iterator['ItemContext']:
         '''
         Lazily iterate items from this board across cursor-paginated pages.
         Fetches one page at a time via QueryBoardItems and stops when the cursor
         is exhausted, a page returns no items, or max_items items have been yielded.
 
+        :param page_size: Number of items requested per page.
+        :type page_size: int
+        :param max_items: Optional maximum number of items to yield.
+        :type max_items: int
+        :param query_params: Optional ItemsQuery filter (rules, operator, order_by, ids). Applied to the first page only.
+        :type query_params: Dict[str, Any]
+        :return: Iterator of ItemContext objects.
+        :rtype: Iterator[ItemContext]
+        '''
+
+        # Yield nothing when the cap is zero or negative.
+        if max_items is not None and max_items <= 0:
+            return
+
+        # Walk pages until the cursor is exhausted or the cap is reached.
+        yielded = 0
+        cursor = None
+        seen_cursors = set()
+        while True:
+
+            # Request only as many items as are still needed.
+            limit = page_size
+            if max_items is not None:
+                limit = min(page_size, max_items - yielded)
+
+            # Fetch a single page.
+            if cursor is None and query_params is not None:
+                page = self.get_items_page(limit=limit, cursor=cursor, query_params=query_params)
+            else:
+                page = self.get_items_page(limit=limit, cursor=cursor)
+
+            # Yield items from the page, stopping at the cap.
+            for item in page.items:
+                yield item
+                yielded += 1
+                if max_items is not None and yielded >= max_items:
+                    return
+
+            # Stop when there is no next page, the page was empty, or the cursor repeated.
+            if not page.items or not page.has_more or page.cursor in seen_cursors:
+                return
+            seen_cursors.add(page.cursor)
+            cursor = page.cursor
+
+    # * method: _wrap_item_page
+    def _wrap_item_page(self, page: ItemPage) -> BoardItemPage:
+        '''
+        Wrap an ItemPage of Item domain objects in a BoardItemPage of ItemContext objects.
+
+        :param page: The item page.
+        :type page: ItemPage
+        :return: The board item page.
+        :rtype: BoardItemPage
+        '''
+
+        # Import here to avoid circular dependency.
+        from .item import ItemContext
+
+        # Wrap each item in an ItemContext.
+        return BoardItemPage(
+            items=[
+                ItemContext(
+                    item=item,
+                    api_key=self._api_key,
+                    board_service=self._board_service,
+                    item_service=self._item_service,
+                )
+                for item in page.items
+            ],
+            cursor=page.cursor,
+        )
+
+    # * method: get_items_page_by_column_values
+    def get_items_page_by_column_values(self, columns: List[Dict[str, Any]] = None, limit: int = 25, cursor: str = None) -> BoardItemPage:
+        '''
+        Query a single page of items on this board matching one or more column values.
+        Pass columns for the first page, then pass the returned cursor (without columns) for later pages.
+
+        :param columns: Column filters, each with column_id and column_values. Required for the first page.
+        :type columns: List[Dict[str, Any]]
+        :param limit: Number of items per page.
+        :type limit: int
+        :param cursor: Optional cursor from a previous page.
+        :type cursor: str
+        :return: The board item page.
+        :rtype: BoardItemPage
+        '''
+
+        # Execute the query board items by column values event for a single page.
+        event = QueryBoardItemsByColumnValues(board_service=self._board_service)
+        page = event.execute(board_id=self.id, columns=columns, limit=limit, cursor=cursor)
+
+        # Wrap each item in an ItemContext.
+        return self._wrap_item_page(page)
+
+    # * method: iter_items_by_column_values
+    def iter_items_by_column_values(self, columns: List[Dict[str, Any]], page_size: int = 25, max_items: int = None) -> Iterator['ItemContext']:
+        '''
+        Lazily iterate items on this board matching one or more column values across cursor-paginated pages.
+        Stops when the cursor is exhausted, a page returns no items, or max_items items have been yielded.
+
+        :param columns: Column filters, each with column_id and column_values.
+        :type columns: List[Dict[str, Any]]
         :param page_size: Number of items requested per page.
         :type page_size: int
         :param max_items: Optional maximum number of items to yield.
@@ -202,8 +312,11 @@ class BoardContext(MondayContext):
             if max_items is not None:
                 limit = min(page_size, max_items - yielded)
 
-            # Fetch a single page.
-            page = self.get_items_page(limit=limit, cursor=cursor)
+            # Fetch a single page, passing columns only on the first page.
+            if cursor is None:
+                page = self.get_items_page_by_column_values(columns=columns, limit=limit)
+            else:
+                page = self.get_items_page_by_column_values(limit=limit, cursor=cursor)
 
             # Yield items from the page, stopping at the cap.
             for item in page.items:

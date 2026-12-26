@@ -732,11 +732,13 @@ class BoardV2Repository(BoardService, MondayApiV2Repository):
         return ItemPage(items=items, cursor=(page or {}).get('cursor') or None)
 
     # * method: query_items_page
-    def query_items_page(self, board_id: str, limit: int = 25, cursor: str = None) -> ItemPage:
+    def query_items_page(self, board_id: str, limit: int = 25, cursor: str = None, query_params: Dict[str, Any] = None) -> ItemPage:
         '''
         Query a page of items from a board using cursor pagination.
         Queries boards { items_page } for the first page, and the root
         next_items_page field when a cursor is provided.
+        query_params is applied to the first page only, because next_items_page
+        accepts only cursor and limit (the cursor carries the filter forward).
 
         :param board_id: The board ID (used for the first page only).
         :type board_id: str
@@ -744,6 +746,8 @@ class BoardV2Repository(BoardService, MondayApiV2Repository):
         :type limit: int
         :param cursor: Optional cursor from a previous page.
         :type cursor: str
+        :param query_params: Optional ItemsQuery filter (rules, operator, order_by, ids). Applied to the first page only.
+        :type query_params: Dict[str, Any]
         :return: The item page (items and next cursor).
         :rtype: ItemPage
         '''
@@ -772,12 +776,65 @@ class BoardV2Repository(BoardService, MondayApiV2Repository):
                 start_node=lambda data: self._build_item_page(data.get('next_items_page', {})),
             )
 
+        # Build variables, adding the filter only when provided.
+        variables = {
+            'boardId': int(board_id),
+            'limit': limit,
+        }
+        query_params_decl = ''
+        query_params_arg = ''
+        if query_params is not None:
+            variables['queryParams'] = query_params
+            query_params_decl = ', $queryParams: ItemsQuery'
+            query_params_arg = ', query_params: $queryParams'
+
         # Query the first page of the board.
         return self.execute_query(
-            query="""
-                query ($boardId: [ID!], $limit: Int!) {
-                    boards (ids: $boardId) {
-                        items_page (limit: $limit) {
+            query=f"""
+                query ($boardId: [ID!], $limit: Int!{query_params_decl}) {{
+                    boards (ids: $boardId) {{
+                        items_page (limit: $limit{query_params_arg}) {{
+                            cursor
+                            items {{
+                                id
+                                name
+                                state
+                                group {{ id }}
+                                board {{ id }}
+                            }}
+                        }}
+                    }}
+                }}
+            """,
+            variables=variables,
+            start_node=lambda data: self._build_item_page((data.get('boards') or [{}])[0].get('items_page', {})),
+        )
+
+    # * method: query_items_page_by_column_values
+    def query_items_page_by_column_values(self, board_id: str, columns: List[Dict[str, Any]] = None, limit: int = 25, cursor: str = None) -> ItemPage:
+        '''
+        Query a page of board items matching one or more column values.
+        Monday requires either columns (first page) or cursor (later pages), but not both,
+        and board_id is always required.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param columns: Column filters, each with column_id and column_values. Required for the first page.
+        :type columns: List[Dict[str, Any]]
+        :param limit: Number of items per page.
+        :type limit: int
+        :param cursor: Optional cursor from a previous page. When provided, columns are omitted.
+        :type cursor: str
+        :return: The item page (items and next cursor).
+        :rtype: ItemPage
+        '''
+
+        # Continue from the cursor when one is provided, omitting columns.
+        if cursor:
+            return self.execute_query(
+                query="""
+                    query ($boardId: ID!, $limit: Int!, $cursor: String) {
+                        items_page_by_column_values (board_id: $boardId, limit: $limit, cursor: $cursor) {
                             cursor
                             items {
                                 id
@@ -788,13 +845,37 @@ class BoardV2Repository(BoardService, MondayApiV2Repository):
                             }
                         }
                     }
+                """,
+                variables={
+                    'boardId': int(board_id),
+                    'limit': limit,
+                    'cursor': cursor,
+                },
+                start_node=lambda data: self._build_item_page(data.get('items_page_by_column_values', {})),
+            )
+
+        # Query the first page by column values.
+        return self.execute_query(
+            query="""
+                query ($boardId: ID!, $columns: [ItemsPageByColumnValuesQuery!], $limit: Int!) {
+                    items_page_by_column_values (board_id: $boardId, columns: $columns, limit: $limit) {
+                        cursor
+                        items {
+                            id
+                            name
+                            state
+                            group { id }
+                            board { id }
+                        }
+                    }
                 }
             """,
             variables={
                 'boardId': int(board_id),
+                'columns': columns,
                 'limit': limit,
             },
-            start_node=lambda data: self._build_item_page((data.get('boards') or [{}])[0].get('items_page', {})),
+            start_node=lambda data: self._build_item_page(data.get('items_page_by_column_values', {})),
         )
 
     # * method: create_item

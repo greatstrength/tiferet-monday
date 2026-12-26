@@ -306,7 +306,7 @@ class BoardService(MondayService):
 
     # * method: query_items_page
     @abstractmethod
-    def query_items_page(self, board_id: str, limit: int = 25, cursor: str = None) -> ItemPage:
+    def query_items_page(self, board_id: str, limit: int = 25, cursor: str = None, query_params: Dict[str, Any] = None) -> ItemPage:
         '''
         Query a page of items from a board using cursor pagination.
 
@@ -315,6 +315,27 @@ class BoardService(MondayService):
         :param limit: Number of items per page.
         :type limit: int
         :param cursor: Optional cursor from a previous page. When None, the first page is queried.
+        :type cursor: str
+        :param query_params: Optional ItemsQuery filter (rules, operator, order_by, ids). Applied to the first page only.
+        :type query_params: Dict[str, Any]
+        :return: The item page (items and next cursor).
+        :rtype: ItemPage
+        '''
+        raise NotImplementedError()
+
+    # * method: query_items_page_by_column_values
+    @abstractmethod
+    def query_items_page_by_column_values(self, board_id: str, columns: List[Dict[str, Any]] = None, limit: int = 25, cursor: str = None) -> ItemPage:
+        '''
+        Query a page of board items matching one or more column values.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param columns: Column filters, each with column_id and column_values. Required for the first page and omitted when a cursor is provided.
+        :type columns: List[Dict[str, Any]]
+        :param limit: Number of items per page.
+        :type limit: int
+        :param cursor: Optional cursor from a previous page. When provided, columns must be omitted.
         :type cursor: str
         :return: The item page (items and next cursor).
         :rtype: ItemPage

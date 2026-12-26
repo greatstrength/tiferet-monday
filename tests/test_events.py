@@ -710,3 +710,36 @@ def test_update_assets_on_item_event():
         column_id='files',
         files=files,
     )
+
+
+# *** tests: filtered item query events
+
+# ** test: query_board_items_with_query_params
+def test_query_board_items_with_query_params():
+    svc = Mock()
+    svc.query_items_page.return_value = ItemPage(items=[Item(id='10', name='tiferet')])
+    query_params = {'rules': [{'column_id': 'name', 'compare_value': ['tiferet'], 'operator': 'contains_text'}]}
+    result = QueryBoardItems(board_service=svc).execute(board_id='1', limit=5, query_params=query_params)
+    assert isinstance(result, ItemPage)
+    svc.query_items_page.assert_called_once_with(board_id='1', limit=5, cursor=None, query_params=query_params)
+
+
+# ** test: query_board_items_by_column_values
+def test_query_board_items_by_column_values():
+    from tiferet_monday.events.board import QueryBoardItemsByColumnValues
+    svc = Mock()
+    svc.query_items_page_by_column_values.return_value = ItemPage(items=[Item(id='10', name='tiferet')], cursor='cur1')
+    columns = [{'column_id': 'name', 'column_values': ['tiferet']}]
+    result = QueryBoardItemsByColumnValues(board_service=svc).execute(board_id='1', columns=columns, limit=5)
+    assert isinstance(result, ItemPage)
+    assert result.cursor == 'cur1'
+    svc.query_items_page_by_column_values.assert_called_once_with(board_id='1', columns=columns, limit=5, cursor=None)
+
+
+# ** test: query_board_items_by_column_values_with_cursor
+def test_query_board_items_by_column_values_with_cursor():
+    from tiferet_monday.events.board import QueryBoardItemsByColumnValues
+    svc = Mock()
+    svc.query_items_page_by_column_values.return_value = ItemPage(items=[Item(id='12', name='tiferet-kb')])
+    QueryBoardItemsByColumnValues(board_service=svc).execute(board_id='1', limit=5, cursor='cur1')
+    svc.query_items_page_by_column_values.assert_called_once_with(board_id='1', columns=None, limit=5, cursor='cur1')

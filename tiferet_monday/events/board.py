@@ -247,7 +247,7 @@ class QueryBoardItems(MondayEvent):
         self.board_service = board_service
 
     # * method: execute
-    def execute(self, board_id: str, limit: int = 25, cursor: str = None, **kwargs) -> ItemPage:
+    def execute(self, board_id: str, limit: int = 25, cursor: str = None, query_params: Dict[str, Any] = None, **kwargs) -> ItemPage:
         '''
         Query a single page of items from a board using cursor pagination.
         Returns an ItemPage of Item domain objects for context wrapping.
@@ -258,12 +258,65 @@ class QueryBoardItems(MondayEvent):
         :type limit: int
         :param cursor: Optional cursor from a previous page. When None, the first page is queried.
         :type cursor: str
+        :param query_params: Optional ItemsQuery filter (rules, operator, order_by, ids). Applied to the first page only.
+        :type query_params: Dict[str, Any]
         :return: The item page (items and next cursor).
         :rtype: ItemPage
         '''
 
         # Query a single page of items from the service.
-        return self.board_service.query_items_page(board_id=board_id, limit=limit, cursor=cursor)
+        kwargs = {'board_id': board_id, 'limit': limit, 'cursor': cursor}
+        if query_params is not None:
+            kwargs['query_params'] = query_params
+        return self.board_service.query_items_page(**kwargs)
+
+
+# ** event: query_board_items_by_column_values
+class QueryBoardItemsByColumnValues(MondayEvent):
+    '''
+    Event to query board items matching one or more column values.
+    '''
+
+    # * attribute: board_service
+    board_service: BoardService
+
+    # * init
+    def __init__(self, board_service: BoardService):
+        '''
+        Initialize the QueryBoardItemsByColumnValues event.
+
+        :param board_service: The board service.
+        :type board_service: BoardService
+        '''
+
+        # Set the board service dependency.
+        self.board_service = board_service
+
+    # * method: execute
+    def execute(self, board_id: str, columns: List[Dict[str, Any]] = None, limit: int = 25, cursor: str = None, **kwargs) -> ItemPage:
+        '''
+        Query a single page of board items matching column values.
+        Returns an ItemPage of Item domain objects for context wrapping.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param columns: Column filters, each with column_id and column_values. Required for the first page.
+        :type columns: List[Dict[str, Any]]
+        :param limit: Number of items per page.
+        :type limit: int
+        :param cursor: Optional cursor from a previous page.
+        :type cursor: str
+        :return: The item page (items and next cursor).
+        :rtype: ItemPage
+        '''
+
+        # Query a single page of matching items from the service.
+        return self.board_service.query_items_page_by_column_values(
+            board_id=board_id,
+            columns=columns,
+            limit=limit,
+            cursor=cursor,
+        )
 
 
 # ** event: create_board_item

@@ -966,3 +966,79 @@ def test_asset_update_assets_on_item(mock_post):
             {'name': 'Doc', 'fileType': 'doc', 'objectId': '555'},
         ],
     }
+
+
+# *** tests: filtered item queries
+
+# ** test: query_items_page_with_query_params
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_query_items_page_with_query_params(mock_post):
+    mock_post.return_value = _mock_response({'boards': [{'items_page': {'cursor': None, 'items': [{'id': '10', 'name': 'tiferet', 'state': 'active', 'group': {'id': 'topics'}, 'board': {'id': '1'}}]}}]})
+    repo = BoardV2Repository('test_key')
+    query_params = {'rules': [{'column_id': 'name', 'compare_value': ['tiferet'], 'operator': 'contains_text'}]}
+    result = repo.query_items_page(board_id='1', limit=5, query_params=query_params)
+    assert isinstance(result, ItemPage)
+    assert [i.name for i in result.items] == ['tiferet']
+    payload = mock_post.call_args.kwargs['json']
+    assert '$queryParams: ItemsQuery' in payload['query']
+    assert 'query_params: $queryParams' in payload['query']
+    assert payload['variables'] == {'boardId': 1, 'limit': 5, 'queryParams': query_params}
+
+
+# ** test: query_items_page_with_cursor_ignores_query_params
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_query_items_page_with_cursor_ignores_query_params(mock_post):
+    mock_post.return_value = _mock_response({'next_items_page': {'cursor': None, 'items': [{'id': '11', 'name': 'Next', 'state': 'active'}]}})
+    repo = BoardV2Repository('test_key')
+    repo.query_items_page(board_id='1', limit=5, cursor='abc', query_params={'rules': []})
+    payload = mock_post.call_args.kwargs['json']
+    assert 'next_items_page (limit: $limit, cursor: $cursor)' in payload['query']
+    assert 'query_params' not in payload['query']
+    assert payload['variables'] == {'limit': 5, 'cursor': 'abc'}
+
+
+# ** test: query_items_page_by_column_values_first_page
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_query_items_page_by_column_values_first_page(mock_post):
+    mock_post.return_value = _mock_response({'items_page_by_column_values': {'cursor': 'cur1', 'items': [{'id': '10', 'name': 'tiferet', 'state': 'active', 'group': {'id': 'topics'}, 'board': {'id': '1'}}]}})
+    repo = BoardV2Repository('test_key')
+    columns = [{'column_id': 'name', 'column_values': ['tiferet']}]
+    result = repo.query_items_page_by_column_values(board_id='1', columns=columns, limit=5)
+    assert isinstance(result, ItemPage)
+    assert result.items[0].id == '10'
+    assert result.items[0].group_id == 'topics'
+    assert result.items[0].board_id == '1'
+    assert result.cursor == 'cur1'
+    payload = mock_post.call_args.kwargs['json']
+    assert 'items_page_by_column_values (board_id: $boardId, columns: $columns, limit: $limit)' in payload['query']
+    assert '$columns: [ItemsPageByColumnValuesQuery!]' in payload['query']
+    assert payload['variables'] == {'boardId': 1, 'columns': columns, 'limit': 5}
+
+
+# ** test: query_items_page_by_column_values_with_cursor_omits_columns
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_query_items_page_by_column_values_with_cursor_omits_columns(mock_post):
+    mock_post.return_value = _mock_response({'items_page_by_column_values': {'cursor': None, 'items': [{'id': '12', 'name': 'tiferet-kb', 'state': 'active'}]}})
+    repo = BoardV2Repository('test_key')
+    result = repo.query_items_page_by_column_values(
+        board_id='1',
+        columns=[{'column_id': 'name', 'column_values': ['tiferet']}],
+        limit=5,
+        cursor='cur1',
+    )
+    assert result.items[0].id == '12'
+    assert result.has_more is False
+    payload = mock_post.call_args.kwargs['json']
+    assert 'items_page_by_column_values (board_id: $boardId, limit: $limit, cursor: $cursor)' in payload['query']
+    assert 'columns' not in payload['query']
+    assert payload['variables'] == {'boardId': 1, 'limit': 5, 'cursor': 'cur1'}
+
+
+# ** test: query_items_page_by_column_values_empty
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_query_items_page_by_column_values_empty(mock_post):
+    mock_post.return_value = _mock_response({'items_page_by_column_values': None})
+    repo = BoardV2Repository('test_key')
+    result = repo.query_items_page_by_column_values(board_id='1', columns=[])
+    assert result.items == []
+    assert result.has_more is False

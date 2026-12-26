@@ -682,3 +682,89 @@ def test_monday_app_update_assets_on_item():
         column_id='files',
         files=files,
     )
+
+
+# *** tests: filtered item queries on board context and app
+
+# ** test: get_items_page_with_query_params
+def test_board_context_get_items_page_with_query_params():
+    svc = Mock()
+    svc.query_items_page.return_value = _raw_page(['10'])
+    ctx = _board_context(svc)
+    query_params = {'rules': [{'column_id': 'name', 'compare_value': ['tiferet'], 'operator': 'contains_text'}]}
+    page = ctx.get_items_page(limit=5, query_params=query_params)
+    assert [i.id for i in page.items] == ['10']
+    assert isinstance(page.items[0], ItemContext)
+    svc.query_items_page.assert_called_once_with(board_id='1', limit=5, cursor=None, query_params=query_params)
+
+
+# ** test: iter_items_with_query_params_first_page_only
+def test_board_context_iter_items_with_query_params_first_page_only():
+    svc = Mock()
+    svc.query_items_page.side_effect = [_raw_page(['10', '11'], cursor='abc'), _raw_page(['12'])]
+    ctx = _board_context(svc)
+    query_params = {'operator': 'or', 'rules': [{'column_id': 'name', 'compare_value': ['tiferet'], 'operator': 'contains_text'}]}
+    items = list(ctx.iter_items(page_size=2, query_params=query_params))
+    assert [i.id for i in items] == ['10', '11', '12']
+    calls = svc.query_items_page.call_args_list
+    assert calls[0].kwargs == {'board_id': '1', 'limit': 2, 'cursor': None, 'query_params': query_params}
+    assert calls[1].kwargs == {'board_id': '1', 'limit': 2, 'cursor': 'abc'}
+
+
+# ** test: get_items_page_by_column_values
+def test_board_context_get_items_page_by_column_values():
+    from tiferet_monday.contexts.board import BoardItemPage
+    svc = Mock()
+    svc.query_items_page_by_column_values.return_value = _raw_page(['10'], cursor='cur1')
+    ctx = _board_context(svc)
+    columns = [{'column_id': 'name', 'column_values': ['tiferet']}]
+    page = ctx.get_items_page_by_column_values(columns=columns, limit=5)
+    assert isinstance(page, BoardItemPage)
+    assert isinstance(page.items[0], ItemContext)
+    assert page.cursor == 'cur1'
+    assert page.has_more is True
+    svc.query_items_page_by_column_values.assert_called_once_with(board_id='1', columns=columns, limit=5, cursor=None)
+
+
+# ** test: iter_items_by_column_values_multi_page
+def test_board_context_iter_items_by_column_values_multi_page():
+    svc = Mock()
+    svc.query_items_page_by_column_values.side_effect = [_raw_page(['10', '11'], cursor='cur1'), _raw_page(['12'])]
+    ctx = _board_context(svc)
+    columns = [{'column_id': 'dropdown', 'column_values': ['Python']}]
+    items = list(ctx.iter_items_by_column_values(columns=columns, page_size=2))
+    assert [i.id for i in items] == ['10', '11', '12']
+    calls = svc.query_items_page_by_column_values.call_args_list
+    assert calls[0].kwargs == {'board_id': '1', 'columns': columns, 'limit': 2, 'cursor': None}
+    assert calls[1].kwargs == {'board_id': '1', 'columns': None, 'limit': 2, 'cursor': 'cur1'}
+
+
+# ** test: iter_items_by_column_values_max_items_zero
+def test_board_context_iter_items_by_column_values_max_items_zero():
+    svc = Mock()
+    ctx = _board_context(svc)
+    assert list(ctx.iter_items_by_column_values(columns=[], max_items=0)) == []
+    svc.query_items_page_by_column_values.assert_not_called()
+
+
+# ** test: monday_app_filtered_item_queries
+def test_monday_app_filtered_item_queries():
+    from tiferet_monday.contexts.app import MondayApp
+    from tiferet_monday.contexts.board import BoardItemPage
+    board_svc = Mock()
+    board_svc.query_items_page.return_value = _raw_page(['10'])
+    board_svc.query_items_page_by_column_values.return_value = _raw_page(['11'], cursor='cur1')
+    app = MondayApp.__new__(MondayApp)
+    app._api_key = 'test_key'
+    app._board_service = board_svc
+    app._item_service = Mock()
+    query_params = {'rules': [{'column_id': 'name', 'compare_value': ['tiferet'], 'operator': 'contains_text'}]}
+    page = app.get_items_page(board_id='1', limit=5, query_params=query_params)
+    assert isinstance(page, BoardItemPage)
+    assert [i.id for i in page.items] == ['10']
+    board_svc.query_items_page.assert_called_once_with(board_id='1', limit=5, cursor=None, query_params=query_params)
+    columns = [{'column_id': 'name', 'column_values': ['tiferet']}]
+    page = app.get_items_page_by_column_values(board_id='1', columns=columns, limit=5)
+    assert [i.id for i in page.items] == ['11']
+    assert isinstance(page.items[0], ItemContext)
+    board_svc.query_items_page_by_column_values.assert_called_once_with(board_id='1', columns=columns, limit=5, cursor=None)

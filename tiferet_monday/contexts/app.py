@@ -3,11 +3,11 @@
 # *** imports
 
 # ** core
-from typing import Any, List, Optional
+from typing import Any, Dict, List, Optional
 
 # ** app
 from .settings import MondayContext
-from .board import BoardContext
+from .board import BoardContext, BoardItemPage
 from .item import ItemContext
 from ..domain.board import Board
 from ..domain.item import Item
@@ -16,7 +16,7 @@ from ..domain.workspace import Workspace
 from ..domain.tag import Tag
 from ..domain.webhook import Webhook
 from ..domain.asset import Asset
-from ..events.board import GetBoard, GetBoards, CreateBoard
+from ..events.board import GetBoard, GetBoards, CreateBoard, QueryBoardItems, QueryBoardItemsByColumnValues
 from ..events.item import GetItems
 from ..events.user import GetUsers, GetMe, GetTeams, GetAccount
 from ..events.update import CreateNotification
@@ -177,6 +177,83 @@ class MondayApp(MondayContext):
             )
             for data in items_data
         ]
+
+    # * method: get_items_page
+    def get_items_page(self, board_id: str, limit: int = 25, cursor: str = None, query_params: Dict[str, Any] = None) -> BoardItemPage:
+        '''
+        Query a single page of items from a board using cursor pagination, optionally filtered by ItemsQuery.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param limit: Number of items per page.
+        :type limit: int
+        :param cursor: Optional cursor from a previous page.
+        :type cursor: str
+        :param query_params: Optional ItemsQuery filter (rules, operator, order_by, ids). Applied to the first page only.
+        :type query_params: Dict[str, Any]
+        :return: The board item page.
+        :rtype: BoardItemPage
+        '''
+
+        # Import here to avoid circular dependency.
+        from .item import ItemContext
+
+        # Execute the query board items event for a single page.
+        event = QueryBoardItems(board_service=self._board_service)
+        page = event.execute(board_id=board_id, limit=limit, cursor=cursor, query_params=query_params)
+
+        # Wrap each item in an ItemContext.
+        return BoardItemPage(
+            items=[
+                ItemContext(
+                    item=item,
+                    api_key=self._api_key,
+                    board_service=self._board_service,
+                    item_service=self._item_service,
+                )
+                for item in page.items
+            ],
+            cursor=page.cursor,
+        )
+
+    # * method: get_items_page_by_column_values
+    def get_items_page_by_column_values(self, board_id: str, columns: List[Dict[str, Any]] = None, limit: int = 25, cursor: str = None) -> BoardItemPage:
+        '''
+        Query a single page of board items matching one or more column values.
+        Pass columns for the first page, then pass the returned cursor (without columns) for later pages.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param columns: Column filters, each with column_id and column_values. Required for the first page.
+        :type columns: List[Dict[str, Any]]
+        :param limit: Number of items per page.
+        :type limit: int
+        :param cursor: Optional cursor from a previous page.
+        :type cursor: str
+        :return: The board item page.
+        :rtype: BoardItemPage
+        '''
+
+        # Import here to avoid circular dependency.
+        from .item import ItemContext
+
+        # Execute the query board items by column values event for a single page.
+        event = QueryBoardItemsByColumnValues(board_service=self._board_service)
+        page = event.execute(board_id=board_id, columns=columns, limit=limit, cursor=cursor)
+
+        # Wrap each item in an ItemContext.
+        return BoardItemPage(
+            items=[
+                ItemContext(
+                    item=item,
+                    api_key=self._api_key,
+                    board_service=self._board_service,
+                    item_service=self._item_service,
+                )
+                for item in page.items
+            ],
+            cursor=page.cursor,
+        )
 
     # * method: get_users
     def get_users(self, ids: List[str] = None, limit: int = 50) -> list:
