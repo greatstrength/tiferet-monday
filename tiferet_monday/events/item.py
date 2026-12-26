@@ -6,7 +6,7 @@
 from typing import Any, Dict, List, Optional
 
 # ** app
-from .settings import MondayEvent
+from .core import MondayEvent
 from ..interfaces.item import ItemService
 from ..domain.item import Item, BulkItemOperationResult, ItemDependency
 from ..domain.doc import DocBlocksFromMarkdownResult

@@ -1,4 +1,4 @@
-"""Tiferet Monday Contexts Settings"""
+"""Tiferet Monday Contexts Core"""
 
 # *** imports
 
@@ -6,7 +6,7 @@
 from typing import Any
 
 # ** app
-from ..repos.settings import MondayApiV2Repository
+from ..repos.core import MondayApiV2Repository
 from ..repos.board import BoardV2Repository
 from ..repos.item import ItemV2Repository
 from ..repos.user import UserV2Repository

@@ -6,7 +6,7 @@
 from typing import List
 
 # ** app
-from .settings import MondayEvent
+from .core import MondayEvent
 from ..interfaces.tag import TagService
 from ..domain.tag import Tag
 

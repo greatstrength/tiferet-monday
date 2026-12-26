@@ -6,7 +6,7 @@
 from typing import Any, Dict, List, Optional
 
 # ** app
-from .settings import MondayContext
+from .core import MondayContext
 from .board import BoardContext, BoardItemPage
 from .item import ItemContext
 from .doc import DocContext

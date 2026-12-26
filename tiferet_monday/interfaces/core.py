@@ -1,16 +1,14 @@
-"""Tiferet Monday Interfaces Settings"""
+"""Tiferet Monday Interfaces Core"""
 
 # *** imports
 
-# ** core
-from abc import ABC, abstractmethod
-from typing import Any, Dict, Optional
-
+# ** infra
+from tiferet.interfaces import Service
 
 # *** interfaces
 
 # ** interface: monday_service
-class MondayService(ABC):
+class MondayService(Service):
     '''
     Base service interface for Monday.com API operations.
     All domain-specific services extend this contract.

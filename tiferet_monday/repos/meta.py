@@ -6,7 +6,7 @@
 from typing import List
 
 # ** app
-from .settings import MondayApiV2Repository
+from .core import MondayApiV2Repository
 from ..interfaces.meta import MetaService
 
 

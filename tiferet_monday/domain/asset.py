@@ -9,7 +9,7 @@ from typing import Optional
 from pydantic import AliasChoices, Field
 
 # ** app
-from .settings import MondayDomainObject
+from .core import MondayDomainObject
 from .user import User
 
 

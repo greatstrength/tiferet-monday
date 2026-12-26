@@ -6,7 +6,7 @@
 from typing import Any, Dict, List, Optional
 
 # ** app
-from .settings import MondayContext
+from .core import MondayContext
 from ..domain.doc import Document, DocumentBlock, ExportMarkdownResult, DocBlocksFromMarkdownResult
 from ..events.doc import (
     QueryDocBlocks,

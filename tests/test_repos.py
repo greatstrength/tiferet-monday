@@ -18,7 +18,7 @@ from tiferet_monday.repos.update import UpdateV2Repository
 from tiferet_monday.repos.workspace import WorkspaceV2Repository
 from tiferet_monday.repos.tag import TagV2Repository
 from tiferet_monday.repos.webhook import WebhookV2Repository
-from tiferet_monday.repos.settings import MondayApiError
+from tiferet_monday.repos.core import MondayApiError
 from tiferet_monday.assets import const
 from tiferet_monday.domain.item import ItemPage
 
@@ -42,7 +42,7 @@ def _mock_error_response(errors: list):
 # *** tests: board_v2_repository
 
 # ** test: get_boards
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_board_get_boards(mock_post):
     mock_post.return_value = _mock_response({'boards': [{'id': '1', 'name': 'Board 1'}]})
     repo = BoardV2Repository('test_key')
@@ -53,7 +53,7 @@ def test_board_get_boards(mock_post):
 
 
 # ** test: create_board
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_board_create(mock_post):
     mock_post.return_value = _mock_response({'create_board': {'id': '2', 'name': 'New'}})
     repo = BoardV2Repository('test_key')
@@ -62,7 +62,7 @@ def test_board_create(mock_post):
 
 
 # ** test: query_columns
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_board_query_columns(mock_post):
     mock_post.return_value = _mock_response({'boards': [{'columns': [{'id': 'c1', 'title': 'Status', 'type': 'status'}]}]})
     repo = BoardV2Repository('test_key')
@@ -73,7 +73,7 @@ def test_board_query_columns(mock_post):
 # *** tests: item_v2_repository
 
 # ** test: query_items_by_ids
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_item_query_by_ids(mock_post):
     mock_post.return_value = _mock_response({'items': [{'id': '10', 'name': 'Task'}]})
     repo = ItemV2Repository('test_key')
@@ -82,7 +82,7 @@ def test_item_query_by_ids(mock_post):
 
 
 # ** test: archive_item
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_item_archive(mock_post):
     mock_post.return_value = _mock_response({'archive_item': {'id': '10'}})
     repo = ItemV2Repository('test_key')
@@ -93,7 +93,7 @@ def test_item_archive(mock_post):
 # *** tests: user_v2_repository
 
 # ** test: get_users
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_user_get_users(mock_post):
     mock_post.return_value = _mock_response({'users': [{'id': '1', 'name': 'Alice'}]})
     repo = UserV2Repository('test_key')
@@ -102,7 +102,7 @@ def test_user_get_users(mock_post):
 
 
 # ** test: get_me
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_user_get_me(mock_post):
     mock_post.return_value = _mock_response({'me': {'id': '1', 'name': 'Me'}})
     repo = UserV2Repository('test_key')
@@ -111,7 +111,7 @@ def test_user_get_me(mock_post):
 
 
 # ** test: get_teams
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_user_get_teams(mock_post):
     mock_post.return_value = _mock_response({'teams': [{'id': '1', 'name': 'Eng'}]})
     repo = UserV2Repository('test_key')
@@ -120,7 +120,7 @@ def test_user_get_teams(mock_post):
 
 
 # ** test: get_account
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_user_get_account(mock_post):
     mock_post.return_value = _mock_response({'account': {'id': '1', 'name': 'Acme'}})
     repo = UserV2Repository('test_key')
@@ -136,7 +136,7 @@ def test_user_get_account(mock_post):
 # *** tests: update_v2_repository
 
 # ** test: query_updates_global
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_update_query_global(mock_post):
     mock_post.return_value = _mock_response({'updates': [{'id': '1', 'body': 'Hi'}]})
     repo = UpdateV2Repository('test_key')
@@ -145,7 +145,7 @@ def test_update_query_global(mock_post):
 
 
 # ** test: query_updates_by_item
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_update_query_by_item(mock_post):
     mock_post.return_value = _mock_response({'items': [{'updates': [{'id': '2', 'body': 'Comment'}]}]})
     repo = UpdateV2Repository('test_key')
@@ -154,7 +154,7 @@ def test_update_query_by_item(mock_post):
 
 
 # ** test: create_notification
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_update_create_notification(mock_post):
     mock_post.return_value = _mock_response({'create_notification': {'text': 'Notified'}})
     repo = UpdateV2Repository('test_key')
@@ -165,7 +165,7 @@ def test_update_create_notification(mock_post):
 # *** tests: workspace_v2_repository
 
 # ** test: get_workspaces
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_workspace_get(mock_post):
     mock_post.return_value = _mock_response({'workspaces': [{'id': '1', 'name': 'WS'}]})
     repo = WorkspaceV2Repository('test_key')
@@ -174,7 +174,7 @@ def test_workspace_get(mock_post):
 
 
 # ** test: create_workspace
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_workspace_create(mock_post):
     mock_post.return_value = _mock_response({'create_workspace': {'id': '2', 'name': 'New'}})
     repo = WorkspaceV2Repository('test_key')
@@ -185,7 +185,7 @@ def test_workspace_create(mock_post):
 # *** tests: tag_v2_repository
 
 # ** test: get_tags
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_tag_get(mock_post):
     mock_post.return_value = _mock_response({'tags': [{'id': '1', 'name': 'urgent'}]})
     repo = TagV2Repository('test_key')
@@ -194,7 +194,7 @@ def test_tag_get(mock_post):
 
 
 # ** test: create_or_get_tag
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_tag_create_or_get(mock_post):
     mock_post.return_value = _mock_response({'create_or_get_tag': {'id': '2', 'name': 'bug'}})
     repo = TagV2Repository('test_key')
@@ -205,7 +205,7 @@ def test_tag_create_or_get(mock_post):
 # *** tests: webhook_v2_repository
 
 # ** test: create_webhook
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_webhook_create(mock_post):
     mock_post.return_value = _mock_response({'create_webhook': {'id': '1', 'board_id': '100'}})
     repo = WebhookV2Repository('test_key')
@@ -214,7 +214,7 @@ def test_webhook_create(mock_post):
 
 
 # ** test: delete_webhook
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_webhook_delete(mock_post):
     mock_post.return_value = _mock_response({'delete_webhook': {'id': '1'}})
     repo = WebhookV2Repository('test_key')
@@ -223,7 +223,7 @@ def test_webhook_delete(mock_post):
 
 
 # ** test: get_webhooks
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_webhook_get_webhooks(mock_post):
     mock_post.return_value = _mock_response({'webhooks': [{'id': '1', 'board_id': '100', 'event': 'create_item', 'config': None}]})
     repo = WebhookV2Repository('test_key')
@@ -238,7 +238,7 @@ def test_webhook_get_webhooks(mock_post):
 
 
 # ** test: get_webhooks_app_webhooks_only
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_webhook_get_webhooks_app_webhooks_only(mock_post):
     mock_post.return_value = _mock_response({'webhooks': []})
     repo = WebhookV2Repository('test_key')
@@ -250,7 +250,7 @@ def test_webhook_get_webhooks_app_webhooks_only(mock_post):
 
 
 # ** test: get_webhooks_null
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_webhook_get_webhooks_null(mock_post):
     mock_post.return_value = _mock_response({'webhooks': None})
     repo = WebhookV2Repository('test_key')
@@ -259,7 +259,7 @@ def test_webhook_get_webhooks_null(mock_post):
 
 
 # ** test: create_webhook_string_config
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_webhook_create_string_config(mock_post):
     mock_post.return_value = _mock_response({'create_webhook': {'id': '1', 'board_id': '100', 'event': 'change_specific_column_value', 'config': '{"columnId": "status"}'}})
     repo = WebhookV2Repository('test_key')
@@ -273,7 +273,7 @@ def test_webhook_create_string_config(mock_post):
 
 
 # ** test: create_webhook_dict_config
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_webhook_create_dict_config(mock_post):
     mock_post.return_value = _mock_response({'create_webhook': {'id': '1', 'board_id': '100', 'event': 'change_specific_column_value', 'config': '{"columnId": "status"}'}})
     repo = WebhookV2Repository('test_key')
@@ -285,7 +285,7 @@ def test_webhook_create_dict_config(mock_post):
 
 
 # ** test: delete_webhook_full_fields
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_webhook_delete_full_fields(mock_post):
     mock_post.return_value = _mock_response({'delete_webhook': {'id': '1', 'board_id': '100', 'event': 'create_item', 'config': None}})
     repo = WebhookV2Repository('test_key')
@@ -299,7 +299,7 @@ def test_webhook_delete_full_fields(mock_post):
 # *** tests: error handling
 
 # ** test: api_error_on_errors
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_api_error_raised(mock_post):
     mock_post.return_value = _mock_error_response([{'message': 'Something went wrong'}])
     repo = BoardV2Repository('test_key')
@@ -309,7 +309,7 @@ def test_api_error_raised(mock_post):
 
 
 # ** test: complexity_budget_error
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_complexity_budget_error(mock_post):
     mock_post.return_value = _mock_error_response([{
         'message': 'Budget exhausted',
@@ -322,7 +322,7 @@ def test_complexity_budget_error(mock_post):
 
 
 # ** test: query_items_page_includes_state
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_query_items_page_includes_state(mock_post):
     mock_post.return_value = _mock_response({'boards': [{'items_page': {'items': [{'id': '10', 'name': 'Task', 'state': 'active'}]}}]})
     repo = BoardV2Repository('test_key')
@@ -334,7 +334,7 @@ def test_query_items_page_includes_state(mock_post):
 
 
 # ** test: delete_item_returns_identity_fields
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_delete_item_returns_identity_fields(mock_post):
     mock_post.return_value = _mock_response({'delete_item': {'id': '10', 'name': 'Task', 'state': 'deleted'}})
     repo = ItemV2Repository('test_key')
@@ -346,7 +346,7 @@ def test_delete_item_returns_identity_fields(mock_post):
 
 
 # ** test: default_api_version_header
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_default_api_version_header(mock_post):
     mock_post.return_value = _mock_response({'boards': [{'id': '1', 'name': 'Board 1'}]})
     repo = BoardV2Repository('test_key')
@@ -357,7 +357,7 @@ def test_default_api_version_header(mock_post):
 
 # ** test: api_version_override
 def test_api_version_override():
-    with patch('tiferet_monday.repos.settings.requests.post') as mock_post:
+    with patch('tiferet_monday.repos.core.requests.post') as mock_post:
         mock_post.return_value = _mock_response({'boards': []})
         repo = BoardV2Repository('test_key')
         repo.execute_query(query='query { boards { id } }', api_version='2026-10')
@@ -366,7 +366,7 @@ def test_api_version_override():
 
 
 # ** test: query_items_page_first_page_returns_cursor
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_query_items_page_first_page_returns_cursor(mock_post):
     mock_post.return_value = _mock_response({'boards': [{'items_page': {'cursor': 'abc', 'items': [{'id': '10', 'name': 'Task', 'state': 'active', 'group': {'id': 'topics'}, 'board': {'id': '1'}}]}}]})
     repo = BoardV2Repository('test_key')
@@ -385,7 +385,7 @@ def test_query_items_page_first_page_returns_cursor(mock_post):
 
 
 # ** test: query_items_page_with_cursor_uses_next_items_page
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_query_items_page_with_cursor_uses_next_items_page(mock_post):
     mock_post.return_value = _mock_response({'next_items_page': {'cursor': None, 'items': [{'id': '11', 'name': 'Next', 'state': 'active'}]}})
     repo = BoardV2Repository('test_key')
@@ -401,7 +401,7 @@ def test_query_items_page_with_cursor_uses_next_items_page(mock_post):
 
 
 # ** test: query_items_page_empty_board
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_query_items_page_empty_board(mock_post):
     mock_post.return_value = _mock_response({'boards': []})
     repo = BoardV2Repository('test_key')
@@ -425,7 +425,7 @@ BOARD_FIELDS = {
 
 
 # ** test: archive_board_returns_board_fields
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_board_archive_returns_board_fields(mock_post):
     archived = dict(BOARD_FIELDS, state='archived')
     mock_post.return_value = _mock_response({'archive_board': archived})
@@ -441,7 +441,7 @@ def test_board_archive_returns_board_fields(mock_post):
 
 
 # ** test: update_board_parses_json_string
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_board_update_parses_json_string(mock_post):
     mock_post.return_value = _mock_response({'update_board': '{"success": true}'})
     repo = BoardV2Repository('test_key')
@@ -455,7 +455,7 @@ def test_board_update_parses_json_string(mock_post):
 
 
 # ** test: update_board_accepts_decoded_json
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_board_update_accepts_decoded_json(mock_post):
     mock_post.return_value = _mock_response({'update_board': {'success': True, 'name': 'Board'}})
     repo = BoardV2Repository('test_key')
@@ -464,7 +464,7 @@ def test_board_update_accepts_decoded_json(mock_post):
 
 
 # ** test: duplicate_board
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_board_duplicate(mock_post):
     mock_post.return_value = _mock_response({
         'duplicate_board': {
@@ -499,7 +499,7 @@ def test_board_duplicate(mock_post):
 
 
 # ** test: duplicate_board_omits_optional_arguments
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_board_duplicate_omits_optional_arguments(mock_post):
     mock_post.return_value = _mock_response({'duplicate_board': {'is_async': True, 'board': BOARD_FIELDS}})
     repo = BoardV2Repository('test_key')
@@ -510,7 +510,7 @@ def test_board_duplicate_omits_optional_arguments(mock_post):
 
 
 # ** test: delete_board
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_board_delete(mock_post):
     deleted = dict(BOARD_FIELDS, state='deleted')
     mock_post.return_value = _mock_response({'delete_board': deleted})
@@ -537,7 +537,7 @@ GROUP_FIELDS = {
 
 
 # ** test: create_group
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_board_create_group(mock_post):
     mock_post.return_value = _mock_response({'create_group': GROUP_FIELDS})
     repo = BoardV2Repository('test_key')
@@ -565,7 +565,7 @@ def test_board_create_group(mock_post):
 
 
 # ** test: create_group_defaults
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_board_create_group_defaults(mock_post):
     mock_post.return_value = _mock_response({'create_group': GROUP_FIELDS})
     repo = BoardV2Repository('test_key')
@@ -575,7 +575,7 @@ def test_board_create_group_defaults(mock_post):
 
 
 # ** test: update_group
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_board_update_group(mock_post):
     mock_post.return_value = _mock_response({'update_group': dict(GROUP_FIELDS, title='Renamed')})
     repo = BoardV2Repository('test_key')
@@ -594,7 +594,7 @@ def test_board_update_group(mock_post):
 
 
 # ** test: duplicate_group
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_board_duplicate_group(mock_post):
     mock_post.return_value = _mock_response({'duplicate_group': dict(GROUP_FIELDS, id='copy', title='Copy')})
     repo = BoardV2Repository('test_key')
@@ -611,7 +611,7 @@ def test_board_duplicate_group(mock_post):
 
 
 # ** test: archive_group
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_board_archive_group(mock_post):
     mock_post.return_value = _mock_response({'archive_group': dict(GROUP_FIELDS, archived=True)})
     repo = BoardV2Repository('test_key')
@@ -623,7 +623,7 @@ def test_board_archive_group(mock_post):
 
 
 # ** test: delete_group
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_board_delete_group(mock_post):
     mock_post.return_value = _mock_response({'delete_group': dict(GROUP_FIELDS, deleted=True)})
     repo = BoardV2Repository('test_key')
@@ -646,7 +646,7 @@ COLUMN_FIELDS = {
 
 
 # ** test: add_column
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_board_add_column(mock_post):
     mock_post.return_value = _mock_response({'create_column': COLUMN_FIELDS})
     repo = BoardV2Repository('test_key')
@@ -675,7 +675,7 @@ def test_board_add_column(mock_post):
 
 
 # ** test: add_column_defaults_omitted
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_board_add_column_omits_optional_arguments(mock_post):
     mock_post.return_value = _mock_response({'create_column': COLUMN_FIELDS})
     repo = BoardV2Repository('test_key')
@@ -685,7 +685,7 @@ def test_board_add_column_omits_optional_arguments(mock_post):
 
 
 # ** test: change_column_title
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_board_change_column_title(mock_post):
     mock_post.return_value = _mock_response({'change_column_title': dict(COLUMN_FIELDS, title='State')})
     repo = BoardV2Repository('test_key')
@@ -698,7 +698,7 @@ def test_board_change_column_title(mock_post):
 
 
 # ** test: change_column_metadata
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_board_change_column_metadata(mock_post):
     mock_post.return_value = _mock_response({'change_column_metadata': dict(COLUMN_FIELDS, description='Updated')})
     repo = BoardV2Repository('test_key')
@@ -721,7 +721,7 @@ def test_board_change_column_metadata(mock_post):
 
 
 # ** test: delete_column
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_board_delete_column(mock_post):
     mock_post.return_value = _mock_response({'delete_column': COLUMN_FIELDS})
     repo = BoardV2Repository('test_key')
@@ -755,9 +755,9 @@ def _assert_upload_request(mock_post, expected_name):
 
 
 # ** test: upload_from_path
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_execute_file_upload_from_path(mock_post, tmp_path):
-    from tiferet_monday.repos.settings import MondayApiV2Repository
+    from tiferet_monday.repos.core import MondayApiV2Repository
     path = tmp_path / 'report.txt'
     path.write_bytes(b'hello path')
     seen = {}
@@ -784,9 +784,9 @@ def test_execute_file_upload_from_path(mock_post, tmp_path):
 
 
 # ** test: upload_from_pathlib_path
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_execute_file_upload_from_pathlib_path(mock_post, tmp_path):
-    from tiferet_monday.repos.settings import MondayApiV2Repository
+    from tiferet_monday.repos.core import MondayApiV2Repository
     path = tmp_path / 'image.png'
     path.write_bytes(b'png')
     mock_post.return_value = _mock_response({'ok': True})
@@ -796,9 +796,9 @@ def test_execute_file_upload_from_pathlib_path(mock_post, tmp_path):
 
 
 # ** test: upload_from_bytes
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_execute_file_upload_from_bytes(mock_post):
-    from tiferet_monday.repos.settings import MondayApiV2Repository
+    from tiferet_monday.repos.core import MondayApiV2Repository
     mock_post.return_value = _mock_response({'ok': True})
     repo = MondayApiV2Repository('test_key')
     repo.execute_file_upload(query=UPLOAD_QUERY, file=b'raw bytes', filename='data.bin', variables={'itemId': 10})
@@ -814,10 +814,10 @@ def _assert_upload_request_with_variables(mock_post):
 
 
 # ** test: upload_from_stream
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_execute_file_upload_from_stream_keeps_caller_stream_open(mock_post):
     import io
-    from tiferet_monday.repos.settings import MondayApiV2Repository
+    from tiferet_monday.repos.core import MondayApiV2Repository
     stream = io.BytesIO(b'stream bytes')
     stream.name = '/tmp/stream.txt'
     mock_post.return_value = _mock_response({'ok': True})
@@ -829,10 +829,10 @@ def test_execute_file_upload_from_stream_keeps_caller_stream_open(mock_post):
 
 
 # ** test: upload_stream_without_name
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_execute_file_upload_stream_without_name_defaults_filename(mock_post):
     import io
-    from tiferet_monday.repos.settings import MondayApiV2Repository
+    from tiferet_monday.repos.core import MondayApiV2Repository
     stream = io.BytesIO(b'x')
     mock_post.return_value = _mock_response({'ok': True})
     repo = MondayApiV2Repository('test_key')
@@ -841,9 +841,9 @@ def test_execute_file_upload_stream_without_name_defaults_filename(mock_post):
 
 
 # ** test: upload_api_error
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_execute_file_upload_raises_api_error(mock_post):
-    from tiferet_monday.repos.settings import MondayApiV2Repository
+    from tiferet_monday.repos.core import MondayApiV2Repository
     mock_post.return_value = _mock_error_response([{'message': 'File is too large'}])
     repo = MondayApiV2Repository('test_key')
     with pytest.raises(MondayApiError) as exc:
@@ -852,9 +852,9 @@ def test_execute_file_upload_raises_api_error(mock_post):
 
 
 # ** test: upload_closes_path_handle_on_error
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_execute_file_upload_closes_opened_handle_when_request_fails(mock_post, tmp_path):
-    from tiferet_monday.repos.settings import MondayApiV2Repository
+    from tiferet_monday.repos.core import MondayApiV2Repository
     path = tmp_path / 'fail.txt'
     path.write_bytes(b'x')
     seen = {}
@@ -887,7 +887,7 @@ ASSET_FIELDS_PAYLOAD = {
 
 
 # ** test: add_file_to_column
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_asset_add_file_to_column(mock_post):
     from tiferet_monday.repos.asset import AssetV2Repository
     mock_post.return_value = _mock_response({'add_file_to_column': ASSET_FIELDS_PAYLOAD})
@@ -906,7 +906,7 @@ def test_asset_add_file_to_column(mock_post):
 
 
 # ** test: add_file_to_column_null_payload
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_asset_add_file_to_column_null_payload_returns_empty_dict(mock_post):
     from tiferet_monday.repos.asset import AssetV2Repository
     mock_post.return_value = _mock_response({'add_file_to_column': None})
@@ -915,7 +915,7 @@ def test_asset_add_file_to_column_null_payload_returns_empty_dict(mock_post):
 
 
 # ** test: add_file_to_update
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_asset_add_file_to_update(mock_post):
     from tiferet_monday.repos.asset import AssetV2Repository
     mock_post.return_value = _mock_response({'add_file_to_update': ASSET_FIELDS_PAYLOAD})
@@ -934,7 +934,7 @@ def test_asset_add_file_to_update(mock_post):
 # *** tests: asset reads
 
 # ** test: get_assets
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_asset_get_assets(mock_post):
     from tiferet_monday.repos.asset import AssetV2Repository
     mock_post.return_value = _mock_response({'assets': [ASSET_FIELDS_PAYLOAD, None]})
@@ -951,7 +951,7 @@ def test_asset_get_assets(mock_post):
 
 
 # ** test: get_item_assets
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_asset_get_item_assets_with_filters(mock_post):
     from tiferet_monday.repos.asset import AssetV2Repository
     mock_post.return_value = _mock_response({'items': [{'assets': [ASSET_FIELDS_PAYLOAD]}]})
@@ -967,7 +967,7 @@ def test_asset_get_item_assets_with_filters(mock_post):
 
 
 # ** test: get_item_assets_without_filters
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_asset_get_item_assets_without_filters(mock_post):
     from tiferet_monday.repos.asset import AssetV2Repository
     mock_post.return_value = _mock_response({'items': []})
@@ -980,7 +980,7 @@ def test_asset_get_item_assets_without_filters(mock_post):
 
 
 # ** test: get_update_assets
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_asset_get_update_assets(mock_post):
     from tiferet_monday.repos.asset import AssetV2Repository
     mock_post.return_value = _mock_response({'updates': [{'id': '200', 'assets': [ASSET_FIELDS_PAYLOAD]}]})
@@ -995,7 +995,7 @@ def test_asset_get_update_assets(mock_post):
 
 
 # ** test: get_update_assets_missing_update
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_asset_get_update_assets_missing_update_returns_empty(mock_post):
     from tiferet_monday.repos.asset import AssetV2Repository
     mock_post.return_value = _mock_response({'updates': []})
@@ -1015,7 +1015,7 @@ ITEM_PAYLOAD = {
 
 
 # ** test: update_assets_on_item
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_asset_update_assets_on_item(mock_post):
     from tiferet_monday.repos.asset import AssetV2Repository
     from tiferet_monday.domain.asset import FileInput
@@ -1050,7 +1050,7 @@ def test_asset_update_assets_on_item(mock_post):
 # *** tests: filtered item queries
 
 # ** test: query_items_page_with_query_params
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_query_items_page_with_query_params(mock_post):
     mock_post.return_value = _mock_response({'boards': [{'items_page': {'cursor': None, 'items': [{'id': '10', 'name': 'tiferet', 'state': 'active', 'group': {'id': 'topics'}, 'board': {'id': '1'}}]}}]})
     repo = BoardV2Repository('test_key')
@@ -1065,7 +1065,7 @@ def test_query_items_page_with_query_params(mock_post):
 
 
 # ** test: query_items_page_with_cursor_ignores_query_params
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_query_items_page_with_cursor_ignores_query_params(mock_post):
     mock_post.return_value = _mock_response({'next_items_page': {'cursor': None, 'items': [{'id': '11', 'name': 'Next', 'state': 'active'}]}})
     repo = BoardV2Repository('test_key')
@@ -1077,7 +1077,7 @@ def test_query_items_page_with_cursor_ignores_query_params(mock_post):
 
 
 # ** test: query_items_page_by_column_values_first_page
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_query_items_page_by_column_values_first_page(mock_post):
     mock_post.return_value = _mock_response({'items_page_by_column_values': {'cursor': 'cur1', 'items': [{'id': '10', 'name': 'tiferet', 'state': 'active', 'group': {'id': 'topics'}, 'board': {'id': '1'}}]}})
     repo = BoardV2Repository('test_key')
@@ -1095,7 +1095,7 @@ def test_query_items_page_by_column_values_first_page(mock_post):
 
 
 # ** test: query_items_page_by_column_values_with_cursor_omits_columns
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_query_items_page_by_column_values_with_cursor_omits_columns(mock_post):
     mock_post.return_value = _mock_response({'items_page_by_column_values': {'cursor': None, 'items': [{'id': '12', 'name': 'tiferet-kb', 'state': 'active'}]}})
     repo = BoardV2Repository('test_key')
@@ -1114,7 +1114,7 @@ def test_query_items_page_by_column_values_with_cursor_omits_columns(mock_post):
 
 
 # ** test: query_items_page_by_column_values_empty
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_query_items_page_by_column_values_empty(mock_post):
     mock_post.return_value = _mock_response({'items_page_by_column_values': None})
     repo = BoardV2Repository('test_key')
@@ -1135,7 +1135,7 @@ ITEM_FIELDS = {
 
 
 # ** test: duplicate_item
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_item_duplicate(mock_post):
     mock_post.return_value = _mock_response({'duplicate_item': dict(ITEM_FIELDS, id='20')})
     repo = ItemV2Repository('test_key')
@@ -1147,7 +1147,7 @@ def test_item_duplicate(mock_post):
 
 
 # ** test: duplicate_item_defaults
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_item_duplicate_defaults(mock_post):
     mock_post.return_value = _mock_response({'duplicate_item': ITEM_FIELDS})
     repo = ItemV2Repository('test_key')
@@ -1158,7 +1158,7 @@ def test_item_duplicate_defaults(mock_post):
 
 
 # ** test: move_item_to_board
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_item_move_to_board(mock_post):
     mock_post.return_value = _mock_response({'move_item_to_board': dict(ITEM_FIELDS, board={'id': '2'}, group={'id': 'done'})})
     repo = ItemV2Repository('test_key')
@@ -1180,7 +1180,7 @@ def test_item_move_to_board(mock_post):
 
 
 # ** test: move_item_to_board_defaults
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_item_move_to_board_defaults(mock_post):
     mock_post.return_value = _mock_response({'move_item_to_board': ITEM_FIELDS})
     repo = ItemV2Repository('test_key')
@@ -1191,7 +1191,7 @@ def test_item_move_to_board_defaults(mock_post):
 
 
 # ** test: change_item_position_relative
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_item_change_position_relative(mock_post):
     mock_post.return_value = _mock_response({'change_item_position': ITEM_FIELDS})
     repo = ItemV2Repository('test_key')
@@ -1203,7 +1203,7 @@ def test_item_change_position_relative(mock_post):
 
 
 # ** test: change_item_position_group
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_item_change_position_group(mock_post):
     mock_post.return_value = _mock_response({'change_item_position': ITEM_FIELDS})
     repo = ItemV2Repository('test_key')
@@ -1214,7 +1214,7 @@ def test_item_change_position_group(mock_post):
 
 
 # ** test: clear_item_updates
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_item_clear_updates(mock_post):
     mock_post.return_value = _mock_response({'clear_item_updates': ITEM_FIELDS})
     repo = ItemV2Repository('test_key')
@@ -1228,7 +1228,7 @@ def test_item_clear_updates(mock_post):
 # *** tests: json column value mutation and label options
 
 # ** test: change_column_value_serializes_dict
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_item_change_column_value_serializes_dict(mock_post):
     mock_post.return_value = _mock_response({'change_column_value': ITEM_FIELDS})
     repo = ItemV2Repository('test_key')
@@ -1242,7 +1242,7 @@ def test_item_change_column_value_serializes_dict(mock_post):
 
 
 # ** test: change_column_value_passes_string_and_labels
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_item_change_column_value_passes_string_and_labels(mock_post):
     mock_post.return_value = _mock_response({'change_column_value': ITEM_FIELDS})
     repo = ItemV2Repository('test_key')
@@ -1254,7 +1254,7 @@ def test_item_change_column_value_passes_string_and_labels(mock_post):
 
 
 # ** test: change_simple_column_value_create_labels
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_item_change_simple_column_value_create_labels(mock_post):
     mock_post.return_value = _mock_response({'change_simple_column_value': ITEM_FIELDS})
     repo = ItemV2Repository('test_key')
@@ -1266,7 +1266,7 @@ def test_item_change_simple_column_value_create_labels(mock_post):
 
 
 # ** test: change_simple_column_value_default_unchanged
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_item_change_simple_column_value_default_unchanged(mock_post):
     mock_post.return_value = _mock_response({'change_simple_column_value': ITEM_FIELDS})
     repo = ItemV2Repository('test_key')
@@ -1277,7 +1277,7 @@ def test_item_change_simple_column_value_default_unchanged(mock_post):
 
 
 # ** test: change_multiple_column_values_create_labels
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_item_change_multiple_column_values_create_labels(mock_post):
     mock_post.return_value = _mock_response({'change_multiple_column_values': ITEM_FIELDS})
     repo = ItemV2Repository('test_key')
@@ -1289,7 +1289,7 @@ def test_item_change_multiple_column_values_create_labels(mock_post):
 
 
 # ** test: create_subitem_create_labels
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_item_create_subitem_create_labels(mock_post):
     mock_post.return_value = _mock_response({'create_subitem': ITEM_FIELDS})
     repo = ItemV2Repository('test_key')
@@ -1301,7 +1301,7 @@ def test_item_create_subitem_create_labels(mock_post):
 
 
 # ** test: create_item_positioning
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_board_create_item_positioning(mock_post):
     mock_post.return_value = _mock_response({'create_item': ITEM_FIELDS})
     repo = BoardV2Repository('test_key')
@@ -1315,7 +1315,7 @@ def test_board_create_item_positioning(mock_post):
 
 
 # ** test: create_item_default_unchanged
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_board_create_item_default_unchanged(mock_post):
     mock_post.return_value = _mock_response({'create_item': ITEM_FIELDS})
     repo = BoardV2Repository('test_key')
@@ -1329,7 +1329,7 @@ def test_board_create_item_default_unchanged(mock_post):
 # *** tests: bulk item lifecycle
 
 # ** test: bulk_archive_items
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_item_bulk_archive(mock_post):
     mock_post.return_value = _mock_response({'bulk_archive_items': {'job_id': 'job-1'}})
     repo = ItemV2Repository('test_key')
@@ -1343,7 +1343,7 @@ def test_item_bulk_archive(mock_post):
 
 
 # ** test: bulk_delete_items
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_item_bulk_delete(mock_post):
     mock_post.return_value = _mock_response({'bulk_delete_items': {'job_id': 'job-2'}})
     repo = ItemV2Repository('test_key')
@@ -1355,7 +1355,7 @@ def test_item_bulk_delete(mock_post):
 
 
 # ** test: bulk_delete_items_null_payload
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_item_bulk_delete_null_payload_returns_empty_dict(mock_post):
     mock_post.return_value = _mock_response({'bulk_delete_items': None})
     repo = ItemV2Repository('test_key')
@@ -1394,7 +1394,7 @@ DOC_BLOCK_PAYLOAD = {
 
 
 # ** test: query_docs_without_filters
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_doc_query_docs_without_filters(mock_post):
     from tiferet_monday.repos.doc import DocV2Repository
     mock_post.return_value = _mock_response({'docs': [DOC_PAYLOAD, None]})
@@ -1410,7 +1410,7 @@ def test_doc_query_docs_without_filters(mock_post):
 
 
 # ** test: query_docs_with_filters
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_doc_query_docs_with_filters(mock_post):
     from tiferet_monday.repos.doc import DocV2Repository
     mock_post.return_value = _mock_response({'docs': [DOC_PAYLOAD]})
@@ -1424,7 +1424,7 @@ def test_doc_query_docs_with_filters(mock_post):
 
 
 # ** test: query_docs_null_payload
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_doc_query_docs_null_payload_returns_empty(mock_post):
     from tiferet_monday.repos.doc import DocV2Repository
     mock_post.return_value = _mock_response({'docs': None})
@@ -1433,7 +1433,7 @@ def test_doc_query_docs_null_payload_returns_empty(mock_post):
 
 
 # ** test: query_doc_blocks
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_doc_query_doc_blocks(mock_post):
     from tiferet_monday.repos.doc import DocV2Repository
     mock_post.return_value = _mock_response({'docs': [{'id': '123', 'blocks': [DOC_BLOCK_PAYLOAD, None]}]})
@@ -1448,7 +1448,7 @@ def test_doc_query_doc_blocks(mock_post):
 
 
 # ** test: query_doc_blocks_defaults_and_missing_doc
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_doc_query_doc_blocks_defaults_and_missing_doc(mock_post):
     from tiferet_monday.repos.doc import DocV2Repository
     mock_post.return_value = _mock_response({'docs': []})
@@ -1462,7 +1462,7 @@ def test_doc_query_doc_blocks_defaults_and_missing_doc(mock_post):
 # *** tests: doc lifecycle mutations
 
 # ** test: create_doc
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_doc_create_doc_in_workspace(mock_post):
     from tiferet_monday.repos.doc import DocV2Repository
     mock_post.return_value = _mock_response({'create_doc': DOC_PAYLOAD})
@@ -1478,7 +1478,7 @@ def test_doc_create_doc_in_workspace(mock_post):
 
 
 # ** test: create_doc_without_owners
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_doc_create_doc_without_owners(mock_post):
     from tiferet_monday.repos.doc import DocV2Repository
     mock_post.return_value = _mock_response({'create_doc': None})
@@ -1491,7 +1491,7 @@ def test_doc_create_doc_without_owners(mock_post):
 
 
 # ** test: update_doc_name
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_doc_update_doc_name_parses_json_string(mock_post):
     from tiferet_monday.repos.doc import DocV2Repository
     mock_post.return_value = _mock_response({'update_doc_name': '{"success": true}'})
@@ -1505,7 +1505,7 @@ def test_doc_update_doc_name_parses_json_string(mock_post):
 
 
 # ** test: duplicate_doc
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_doc_duplicate_doc_accepts_decoded_json(mock_post):
     from tiferet_monday.repos.doc import DocV2Repository
     mock_post.return_value = _mock_response({'duplicate_doc': {'id': '124'}})
@@ -1519,7 +1519,7 @@ def test_doc_duplicate_doc_accepts_decoded_json(mock_post):
 
 
 # ** test: duplicate_doc_without_type
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_doc_duplicate_doc_without_type(mock_post):
     from tiferet_monday.repos.doc import DocV2Repository
     mock_post.return_value = _mock_response({'duplicate_doc': '124'})
@@ -1531,7 +1531,7 @@ def test_doc_duplicate_doc_without_type(mock_post):
 
 
 # ** test: delete_doc
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_doc_delete_doc(mock_post):
     from tiferet_monday.repos.doc import DocV2Repository
     mock_post.return_value = _mock_response({'delete_doc': '{"id": "123", "name": "Spec"}'})
@@ -1546,7 +1546,7 @@ def test_doc_delete_doc(mock_post):
 # *** tests: doc block CRUD
 
 # ** test: create_doc_block
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_doc_create_doc_block_serializes_dict_content(mock_post):
     from tiferet_monday.repos.doc import DocV2Repository
     mock_post.return_value = _mock_response({'create_doc_block': DOC_BLOCK_PAYLOAD})
@@ -1567,7 +1567,7 @@ def test_doc_create_doc_block_serializes_dict_content(mock_post):
 
 
 # ** test: create_doc_block_string_content
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_doc_create_doc_block_passes_string_content(mock_post):
     from tiferet_monday.repos.doc import DocV2Repository
     mock_post.return_value = _mock_response({'create_doc_block': None})
@@ -1580,7 +1580,7 @@ def test_doc_create_doc_block_passes_string_content(mock_post):
 
 
 # ** test: create_doc_blocks
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_doc_create_doc_blocks(mock_post):
     from tiferet_monday.repos.doc import DocV2Repository
     mock_post.return_value = _mock_response({'create_doc_blocks': [{'id': 'b1', 'type': 'normal_text'}, None]})
@@ -1596,7 +1596,7 @@ def test_doc_create_doc_blocks(mock_post):
 
 
 # ** test: update_doc_block
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_doc_update_doc_block(mock_post):
     from tiferet_monday.repos.doc import DocV2Repository
     mock_post.return_value = _mock_response({'update_doc_block': DOC_BLOCK_PAYLOAD})
@@ -1611,7 +1611,7 @@ def test_doc_update_doc_block(mock_post):
 
 
 # ** test: delete_doc_block
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_doc_delete_doc_block(mock_post):
     from tiferet_monday.repos.doc import DocV2Repository
     mock_post.return_value = _mock_response({'delete_doc_block': {'id': 'b1'}})
@@ -1623,7 +1623,7 @@ def test_doc_delete_doc_block(mock_post):
 
 
 # ** test: delete_doc_blocks
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_doc_delete_doc_blocks(mock_post):
     from tiferet_monday.repos.doc import DocV2Repository
     mock_post.return_value = _mock_response({'delete_doc_blocks': [{'id': 'b1'}, {'id': 'b2'}]})
@@ -1638,7 +1638,7 @@ def test_doc_delete_doc_blocks(mock_post):
 # *** tests: doc markdown and html interop
 
 # ** test: export_markdown_from_doc
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_doc_export_markdown_from_doc(mock_post):
     from tiferet_monday.repos.doc import DocV2Repository
     mock_post.return_value = _mock_response({'export_markdown_from_doc': {'success': True, 'markdown': '# Title', 'error': None}})
@@ -1654,7 +1654,7 @@ def test_doc_export_markdown_from_doc(mock_post):
 
 
 # ** test: export_markdown_from_doc_whole_doc
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_doc_export_markdown_from_doc_whole_doc(mock_post):
     from tiferet_monday.repos.doc import DocV2Repository
     mock_post.return_value = _mock_response({'export_markdown_from_doc': None})
@@ -1666,7 +1666,7 @@ def test_doc_export_markdown_from_doc_whole_doc(mock_post):
 
 
 # ** test: add_content_to_doc_from_markdown
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_doc_add_content_to_doc_from_markdown(mock_post):
     from tiferet_monday.repos.doc import DocV2Repository
     mock_post.return_value = _mock_response({'add_content_to_doc_from_markdown': {'success': True, 'block_ids': ['b1'], 'error': None}})
@@ -1681,7 +1681,7 @@ def test_doc_add_content_to_doc_from_markdown(mock_post):
 
 
 # ** test: import_doc_from_html
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_doc_import_doc_from_html(mock_post):
     from tiferet_monday.repos.doc import DocV2Repository
     mock_post.return_value = _mock_response({'import_doc_from_html': {'success': True, 'doc_id': '123', 'error': None}})
@@ -1695,7 +1695,7 @@ def test_doc_import_doc_from_html(mock_post):
 
 
 # ** test: import_doc_from_html_required_only
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_doc_import_doc_from_html_required_only(mock_post):
     from tiferet_monday.repos.doc import DocV2Repository
     mock_post.return_value = _mock_response({'import_doc_from_html': {'success': False, 'doc_id': None, 'error': 'Invalid HTML'}})
@@ -1708,7 +1708,7 @@ def test_doc_import_doc_from_html_required_only(mock_post):
 
 
 # ** test: query_updates_filters
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_update_query_filters(mock_post):
     mock_post.return_value = _mock_response({'updates': [{'id': '1', 'body': 'Hi'}]})
     repo = UpdateV2Repository('test_key')
@@ -1727,7 +1727,7 @@ def test_update_query_filters(mock_post):
 
 
 # ** test: query_updates_global_omits_optional_filters
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_update_query_global_omits_optional_filters(mock_post):
     mock_post.return_value = _mock_response({'updates': []})
     repo = UpdateV2Repository('test_key')
@@ -1740,7 +1740,7 @@ def test_update_query_global_omits_optional_filters(mock_post):
 
 
 # ** test: query_updates_by_item_ids
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_update_query_by_item_ids(mock_post):
     mock_post.return_value = _mock_response({'items': [{'updates': [{'id': '2'}]}]})
     repo = UpdateV2Repository('test_key')
@@ -1753,7 +1753,7 @@ def test_update_query_by_item_ids(mock_post):
 
 
 # ** test: create_update_options
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_update_create_options(mock_post):
     mock_post.return_value = _mock_response({'create_update': {'id': '3', 'body': 'Hi'}})
     repo = UpdateV2Repository('test_key')
@@ -1779,7 +1779,7 @@ def test_update_create_options(mock_post):
 
 
 # ** test: create_update_omits_optional_options
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_update_create_omits_optional_options(mock_post):
     mock_post.return_value = _mock_response({'create_update': {'id': '3', 'body': 'Hi'}})
     repo = UpdateV2Repository('test_key')
@@ -1793,7 +1793,7 @@ def test_update_create_omits_optional_options(mock_post):
 
 
 # ** test: edit_update
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_update_edit_update(mock_post):
     mock_post.return_value = _mock_response({'edit_update': {'id': '1', 'body': 'Edited'}})
     repo = UpdateV2Repository('test_key')
@@ -1806,7 +1806,7 @@ def test_update_edit_update(mock_post):
 
 
 # ** test: like_update
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_update_like_update(mock_post):
     mock_post.return_value = _mock_response({'like_update': {'id': '1', 'likes': [{'id': '9'}]}})
     repo = UpdateV2Repository('test_key')
@@ -1818,7 +1818,7 @@ def test_update_like_update(mock_post):
 
 
 # ** test: like_update_without_reaction_type
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_update_like_update_without_reaction_type(mock_post):
     mock_post.return_value = _mock_response({'like_update': {'id': '1'}})
     repo = UpdateV2Repository('test_key')
@@ -1830,7 +1830,7 @@ def test_update_like_update_without_reaction_type(mock_post):
 
 
 # ** test: unlike_update
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_update_unlike_update(mock_post):
     mock_post.return_value = _mock_response({'unlike_update': {'id': '1'}})
     repo = UpdateV2Repository('test_key')
@@ -1842,7 +1842,7 @@ def test_update_unlike_update(mock_post):
 
 
 # ** test: pin_to_top
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_update_pin_to_top(mock_post):
     mock_post.return_value = _mock_response({'pin_to_top': {'id': '1', 'pinned_to_top': [{'item_id': '10'}]}})
     repo = UpdateV2Repository('test_key')
@@ -1854,7 +1854,7 @@ def test_update_pin_to_top(mock_post):
 
 
 # ** test: unpin_from_top_without_item
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_update_unpin_from_top_without_item(mock_post):
     mock_post.return_value = _mock_response({'unpin_from_top': {'id': '1'}})
     repo = UpdateV2Repository('test_key')
@@ -1872,7 +1872,7 @@ WS_FIELDS = ('id', 'name', 'kind', 'description', 'state', 'created_at', 'is_def
 
 
 # ** test: get_workspaces_default_query_unchanged
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_workspace_get_default_query_unchanged(mock_post):
     mock_post.return_value = _mock_response({'workspaces': [{'id': '1', 'name': 'WS'}]})
     repo = WorkspaceV2Repository('test_key')
@@ -1886,7 +1886,7 @@ def test_workspace_get_default_query_unchanged(mock_post):
 
 
 # ** test: get_workspaces_with_filters
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_workspace_get_with_filters(mock_post):
     mock_post.return_value = _mock_response({'workspaces': [{'id': '1', 'name': 'WS', 'is_default_workspace': True}]})
     repo = WorkspaceV2Repository('test_key')
@@ -1917,7 +1917,7 @@ def test_workspace_get_with_filters(mock_post):
 
 
 # ** test: get_workspaces_null_payload
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_workspace_get_null_payload_returns_empty(mock_post):
     mock_post.return_value = _mock_response({'workspaces': None})
     repo = WorkspaceV2Repository('test_key')
@@ -1925,7 +1925,7 @@ def test_workspace_get_null_payload_returns_empty(mock_post):
 
 
 # ** test: create_workspace_with_account_product
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_workspace_create_with_account_product(mock_post):
     mock_post.return_value = _mock_response({'create_workspace': {'id': '2', 'name': 'New'}})
     repo = WorkspaceV2Repository('test_key')
@@ -1937,7 +1937,7 @@ def test_workspace_create_with_account_product(mock_post):
 
 
 # ** test: create_workspace_default_omits_account_product
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_workspace_create_default_omits_account_product(mock_post):
     mock_post.return_value = _mock_response({'create_workspace': {'id': '2', 'name': 'New'}})
     repo = WorkspaceV2Repository('test_key')
@@ -1949,7 +1949,7 @@ def test_workspace_create_default_omits_account_product(mock_post):
 
 
 # ** test: update_workspace
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_workspace_update(mock_post):
     mock_post.return_value = _mock_response({'update_workspace': {'id': '1', 'name': 'Renamed'}})
     repo = WorkspaceV2Repository('test_key')
@@ -1964,7 +1964,7 @@ def test_workspace_update(mock_post):
 
 
 # ** test: update_workspace_null_payload
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_workspace_update_null_payload(mock_post):
     mock_post.return_value = _mock_response({'update_workspace': None})
     repo = WorkspaceV2Repository('test_key')
@@ -1972,7 +1972,7 @@ def test_workspace_update_null_payload(mock_post):
 
 
 # ** test: delete_workspace
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_workspace_delete(mock_post):
     mock_post.return_value = _mock_response({'delete_workspace': {'id': '1'}})
     repo = WorkspaceV2Repository('test_key')
@@ -1992,7 +1992,7 @@ FOLDER_PAYLOAD = {
 
 
 # ** test: get_folders_default
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_folder_get_default(mock_post):
     mock_post.return_value = _mock_response({'folders': [FOLDER_PAYLOAD]})
     repo = WorkspaceV2Repository('test_key')
@@ -2007,7 +2007,7 @@ def test_folder_get_default(mock_post):
 
 
 # ** test: get_folders_with_filters
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_folder_get_with_filters(mock_post):
     mock_post.return_value = _mock_response({'folders': [FOLDER_PAYLOAD, None]})
     repo = WorkspaceV2Repository('test_key')
@@ -2020,7 +2020,7 @@ def test_folder_get_with_filters(mock_post):
 
 
 # ** test: get_folders_null_payload
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_folder_get_null_payload_returns_empty(mock_post):
     mock_post.return_value = _mock_response({'folders': None})
     repo = WorkspaceV2Repository('test_key')
@@ -2028,7 +2028,7 @@ def test_folder_get_null_payload_returns_empty(mock_post):
 
 
 # ** test: create_folder
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_folder_create(mock_post):
     mock_post.return_value = _mock_response({'create_folder': FOLDER_PAYLOAD})
     repo = WorkspaceV2Repository('test_key')
@@ -2041,7 +2041,7 @@ def test_folder_create(mock_post):
 
 
 # ** test: create_folder_name_only
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_folder_create_name_only(mock_post):
     mock_post.return_value = _mock_response({'create_folder': FOLDER_PAYLOAD})
     repo = WorkspaceV2Repository('test_key')
@@ -2052,7 +2052,7 @@ def test_folder_create_name_only(mock_post):
 
 
 # ** test: update_folder
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_folder_update(mock_post):
     mock_post.return_value = _mock_response({'update_folder': FOLDER_PAYLOAD})
     repo = WorkspaceV2Repository('test_key')
@@ -2066,7 +2066,7 @@ def test_folder_update(mock_post):
 
 
 # ** test: update_folder_partial
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_folder_update_partial(mock_post):
     mock_post.return_value = _mock_response({'update_folder': FOLDER_PAYLOAD})
     repo = WorkspaceV2Repository('test_key')
@@ -2077,7 +2077,7 @@ def test_folder_update_partial(mock_post):
 
 
 # ** test: delete_folder
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_folder_delete(mock_post):
     mock_post.return_value = _mock_response({'delete_folder': FOLDER_PAYLOAD})
     repo = WorkspaceV2Repository('test_key')
@@ -2091,7 +2091,7 @@ def test_folder_delete(mock_post):
 # *** tests: meta_v2_repository
 
 # ** test: get_complexity
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_meta_get_complexity(mock_post):
     from tiferet_monday.repos.meta import MetaV2Repository
     payload = {'before': 10000000, 'after': 9999900, 'query': 100, 'reset_in_x_seconds': 60}
@@ -2105,7 +2105,7 @@ def test_meta_get_complexity(mock_post):
 
 
 # ** test: get_complexity_null
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_meta_get_complexity_null(mock_post):
     from tiferet_monday.repos.meta import MetaV2Repository
     mock_post.return_value = _mock_response({'complexity': None})
@@ -2113,7 +2113,7 @@ def test_meta_get_complexity_null(mock_post):
 
 
 # ** test: get_version
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_meta_get_version(mock_post):
     from tiferet_monday.repos.meta import MetaV2Repository
     payload = {'value': '2026-10', 'display_name': '2026-10', 'kind': 'current'}
@@ -2127,7 +2127,7 @@ def test_meta_get_version(mock_post):
 
 
 # ** test: get_versions
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_meta_get_versions(mock_post):
     from tiferet_monday.repos.meta import MetaV2Repository
     payload = [
@@ -2144,7 +2144,7 @@ def test_meta_get_versions(mock_post):
 
 
 # ** test: get_versions_null
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_meta_get_versions_null(mock_post):
     from tiferet_monday.repos.meta import MetaV2Repository
     mock_post.return_value = _mock_response({'versions': None})
@@ -2152,7 +2152,7 @@ def test_meta_get_versions_null(mock_post):
 
 
 # ** test: get_account_null
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_user_get_account_null(mock_post):
     mock_post.return_value = _mock_response({'account': None})
     repo = UserV2Repository('test_key')
@@ -2174,7 +2174,7 @@ SEARCH_ITEM_PAYLOAD = {
 
 
 # ** test: search_items
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_search_items(mock_post):
     from tiferet_monday.repos.search import SearchV2Repository
     mock_post.return_value = _mock_response({'search': {'items': SEARCH_ITEM_PAYLOAD}})
@@ -2194,7 +2194,7 @@ def test_search_items(mock_post):
 
 
 # ** test: search_items_all_filters
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_search_items_all_filters(mock_post):
     from tiferet_monday.repos.search import SearchV2Repository
     mock_post.return_value = _mock_response({'search': {'items': {'results': []}}})
@@ -2208,7 +2208,7 @@ def test_search_items_all_filters(mock_post):
 
 
 # ** test: search_boards
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_search_boards(mock_post):
     from tiferet_monday.repos.search import SearchV2Repository
     payload = {'results': [{'id': '2', 'indexed_data': {'id': '2', 'name': 'Board', 'url': 'u'}, 'live_data': None}]}
@@ -2222,7 +2222,7 @@ def test_search_boards(mock_post):
 
 
 # ** test: search_docs
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_search_docs(mock_post):
     from tiferet_monday.repos.search import SearchV2Repository
     payload = {'results': [{'id': '3', 'indexed_data': {'id': '3', 'name': 'Doc', 'highlights': {'name': ['<em>Doc</em>']}}, 'live_data': None}]}
@@ -2237,7 +2237,7 @@ def test_search_docs(mock_post):
 
 
 # ** test: search_updates
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_search_updates(mock_post):
     from tiferet_monday.repos.search import SearchV2Repository
     payload = {'results': [{'id': '4', 'indexed_data': {'id': '4', 'body': 'b'}, 'live_data': None}]}
@@ -2250,7 +2250,7 @@ def test_search_updates(mock_post):
 
 
 # ** test: search_users
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_search_users(mock_post):
     from tiferet_monday.repos.search import SearchV2Repository
     payload = {'results': [{'id': '9', 'indexed_data': {'id': '9', 'name': 'Ann', 'email': 'a@b.c'}, 'live_data': {'id': '9', 'name': 'Ann'}}]}
@@ -2264,7 +2264,7 @@ def test_search_users(mock_post):
 
 
 # ** test: search_workspaces
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_search_workspaces(mock_post):
     from tiferet_monday.repos.search import SearchV2Repository
     payload = {'results': [{'id': '3', 'indexed_data': {'id': '3', 'name': 'Main', 'kind': 'open', 'state': 'active'}, 'live_data': None}]}
@@ -2278,7 +2278,7 @@ def test_search_workspaces(mock_post):
 
 
 # ** test: search_null_wrapper
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_search_null_wrapper(mock_post):
     from tiferet_monday.repos.search import SearchV2Repository
     mock_post.return_value = _mock_response({'search': None})
@@ -2291,7 +2291,7 @@ def test_search_null_wrapper(mock_post):
 # *** tests: item description and dependencies
 
 # ** test: set_item_description_content
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_item_set_description_content(mock_post):
     payload = {'success': True, 'block_ids': ['b1', 'b2'], 'error': None}
     mock_post.return_value = _mock_response({'set_item_description_content': payload})
@@ -2306,14 +2306,14 @@ def test_item_set_description_content(mock_post):
 
 
 # ** test: set_item_description_content_null
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_item_set_description_content_null(mock_post):
     mock_post.return_value = _mock_response({'set_item_description_content': None})
     assert ItemV2Repository('test_key').set_item_description_content(item_id='10', markdown='x') == {}
 
 
 # ** test: get_item_dependency
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_item_get_dependency(mock_post):
     payload = {'item_id': '10', 'predecessors': [{'source_item_id': '9', 'dependency_type': 'FS', 'lag': 0}]}
     mock_post.return_value = _mock_response({'item_dependency': payload})
@@ -2328,14 +2328,14 @@ def test_item_get_dependency(mock_post):
 
 
 # ** test: get_item_dependency_null
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_item_get_dependency_null(mock_post):
     mock_post.return_value = _mock_response({'item_dependency': None})
     assert ItemV2Repository('test_key').get_item_dependency(board_id='1', item_id='10') is None
 
 
 # ** test: update_dependency_column
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_item_update_dependency_column(mock_post):
     mock_post.return_value = _mock_response({'update_dependency_column': '{"changed": true}'})
     repo = ItemV2Repository('test_key')
@@ -2349,7 +2349,7 @@ def test_item_update_dependency_column(mock_post):
 
 
 # ** test: update_dependency_column_with_successor_date
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_item_update_dependency_column_with_successor_date(mock_post):
     decoded = {'changed': True}
     mock_post.return_value = _mock_response({'update_dependency_column': decoded})
@@ -2364,14 +2364,14 @@ def test_item_update_dependency_column_with_successor_date(mock_post):
 
 
 # ** test: update_dependency_column_plain_string
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_item_update_dependency_column_plain_string(mock_post):
     mock_post.return_value = _mock_response({'update_dependency_column': 'ok'})
     assert ItemV2Repository('test_key').update_dependency_column(board_id='1', item_id='10', column_id='d', value={}) == 'ok'
 
 
 # ** test: batch_update_dependency_column
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_item_batch_update_dependency_column(mock_post):
     mock_post.return_value = _mock_response({'batch_update_dependency_column': '[{"pulseId": "10"}]'})
     repo = ItemV2Repository('test_key')
@@ -2389,7 +2389,7 @@ AGG_QUERY = {'from': {'type': 'TABLE', 'id': '18443820909'}, 'select': [{'type':
 
 
 # ** test: aggregate
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_board_aggregate(mock_post):
     payload = {'results': [{'entries': [{'alias': 'count', 'value': {'__typename': 'AggregateBasicAggregationResult', 'result': 3}}]}]}
     mock_post.return_value = _mock_response({'aggregate': payload})
@@ -2405,7 +2405,7 @@ def test_board_aggregate(mock_post):
 
 
 # ** test: query_items_history
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_board_query_items_history(mock_post):
     query = {'from': {'type': 'TABLE', 'id': '1'}, 'at_timestamps': ['2026-12-01']}
     payload = {'results': [], 'after': None, 'earliest_available': None, 'range_limit_reason': None}
@@ -2423,7 +2423,7 @@ def test_board_query_items_history(mock_post):
 
 
 # ** test: aggregate_history
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_board_aggregate_history(mock_post):
     query = {'from': {'type': 'TABLE', 'id': '1'}, 'at_timestamps': ['2026-12-01'], 'select': [{'type': 'FUNCTION', 'function': {'function': 'COUNT_ITEMS'}, 'as': 'count'}]}
     payload = {'results': [], 'source_boards': [], 'earliest_available': None, 'range_limit_reason': None}
@@ -2441,7 +2441,7 @@ def test_board_aggregate_history(mock_post):
 
 
 # ** test: analytics_null
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_board_analytics_null(mock_post):
     repo = BoardV2Repository('test_key')
     mock_post.return_value = _mock_response({'aggregate': None})
@@ -2453,7 +2453,7 @@ def test_board_analytics_null(mock_post):
 
 
 # ** test: user queries select 2026-10 photo_url, kind, and status
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_user_queries_select_2026_10_fields(mock_post):
     mock_post.return_value = _mock_response({'users': [{'id': '1', 'name': 'Alice'}]})
     repo = UserV2Repository('test_key')
@@ -2484,7 +2484,7 @@ UPDATED_COLUMN_FIELDS = {
 
 
 # ** test: query_columns selects revision and settings
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_board_query_columns_selects_revision_and_settings(mock_post):
     mock_post.return_value = _mock_response({'boards': [{'columns': [UPDATED_COLUMN_FIELDS]}]})
     repo = BoardV2Repository('test_key')
@@ -2497,7 +2497,7 @@ def test_board_query_columns_selects_revision_and_settings(mock_post):
 
 
 # ** test: add_column capabilities and column id
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_board_add_column_capabilities_and_column_id(mock_post):
     mock_post.return_value = _mock_response({'create_column': UPDATED_COLUMN_FIELDS})
     repo = BoardV2Repository('test_key')
@@ -2517,7 +2517,7 @@ def test_board_add_column_capabilities_and_column_id(mock_post):
 
 
 # ** test: update_column
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_board_update_column(mock_post):
     mock_post.return_value = _mock_response({'update_column': UPDATED_COLUMN_FIELDS})
     repo = BoardV2Repository('test_key')
@@ -2552,7 +2552,7 @@ def test_board_update_column(mock_post):
 
 
 # ** test: update_column omits optional arguments
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_board_update_column_omits_optional_arguments(mock_post):
     mock_post.return_value = _mock_response({'update_column': UPDATED_COLUMN_FIELDS})
     repo = BoardV2Repository('test_key')
@@ -2567,7 +2567,7 @@ def test_board_update_column_omits_optional_arguments(mock_post):
 
 
 # ** test: get_column_type_schema
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_board_get_column_type_schema(mock_post):
     mock_post.return_value = _mock_response({'get_column_type_schema': {'schema': {'type': 'object'}}})
     repo = BoardV2Repository('test_key')
@@ -2580,7 +2580,7 @@ def test_board_get_column_type_schema(mock_post):
 
 
 # ** test: get_column_type_schema parses encoded JSON
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_board_get_column_type_schema_parses_encoded_json(mock_post):
     mock_post.return_value = _mock_response({'get_column_type_schema': '{"schema": {"type": "object"}}'})
     repo = BoardV2Repository('test_key')
@@ -2611,7 +2611,7 @@ DROPDOWN_COLUMN_FIELDS = {
 
 
 # ** test: create_status_column
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_board_create_status_column(mock_post):
     mock_post.return_value = _mock_response({'create_status_column': STATUS_COLUMN_FIELDS})
     repo = BoardV2Repository('test_key')
@@ -2643,7 +2643,7 @@ def test_board_create_status_column(mock_post):
 
 
 # ** test: create_status_column omits optional arguments
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_board_create_status_column_omits_optional_arguments(mock_post):
     mock_post.return_value = _mock_response({'create_status_column': STATUS_COLUMN_FIELDS})
     repo = BoardV2Repository('test_key')
@@ -2652,7 +2652,7 @@ def test_board_create_status_column_omits_optional_arguments(mock_post):
 
 
 # ** test: update_status_column
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_board_update_status_column(mock_post):
     mock_post.return_value = _mock_response({'update_status_column': STATUS_COLUMN_FIELDS})
     repo = BoardV2Repository('test_key')
@@ -2680,7 +2680,7 @@ def test_board_update_status_column(mock_post):
 
 
 # ** test: create_dropdown_column
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_board_create_dropdown_column(mock_post):
     mock_post.return_value = _mock_response({'create_dropdown_column': DROPDOWN_COLUMN_FIELDS})
     repo = BoardV2Repository('test_key')
@@ -2704,7 +2704,7 @@ def test_board_create_dropdown_column(mock_post):
 
 
 # ** test: update_dropdown_column
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_board_update_dropdown_column(mock_post):
     mock_post.return_value = _mock_response({'update_dropdown_column': DROPDOWN_COLUMN_FIELDS})
     repo = BoardV2Repository('test_key')
@@ -2731,7 +2731,7 @@ def test_board_update_dropdown_column(mock_post):
 # *** tests: required column mutations
 
 # ** test: add_required_column
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_board_add_required_column(mock_post):
     mock_post.return_value = _mock_response({'add_required_column': {'required_column_ids': ['status']}})
     repo = BoardV2Repository('test_key')
@@ -2745,7 +2745,7 @@ def test_board_add_required_column(mock_post):
 
 
 # ** test: remove_required_column omits entity type
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_board_remove_required_column_omits_entity_type(mock_post):
     mock_post.return_value = _mock_response({'remove_required_column': {'required_column_ids': []}})
     repo = BoardV2Repository('test_key')
@@ -2758,7 +2758,7 @@ def test_board_remove_required_column_omits_entity_type(mock_post):
 # *** tests: board dependency queries
 
 # ** test: board_dependencies repo
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_board_get_board_dependencies(mock_post):
     mock_post.return_value = _mock_response({'board_dependencies': {'items': [{'item_id': '10', 'predecessors': [{'source_item_id': '9', 'dependency_type': 'FS', 'lag': 0}]}], 'total_count': 1}})
     repo = BoardV2Repository('test_key')
@@ -2771,7 +2771,7 @@ def test_board_get_board_dependencies(mock_post):
 
 
 # ** test: board_dependencies repo omits optional args
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_board_get_board_dependencies_omits_optional(mock_post):
     mock_post.return_value = _mock_response({'board_dependencies': None})
     repo = BoardV2Repository('test_key')
@@ -2781,7 +2781,7 @@ def test_board_get_board_dependencies_omits_optional(mock_post):
 
 
 # ** test: dependency_column_config repo
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_board_get_dependency_column_config(mock_post):
     mock_post.return_value = _mock_response({'dependency_column_config': {'board_id': '1', 'dependency_columns': [{'id': '5', 'config_type': 'dependency'}]}})
     repo = BoardV2Repository('test_key')
@@ -2795,7 +2795,7 @@ def test_board_get_dependency_column_config(mock_post):
 # *** tests: board automation queries and delete mutation
 
 # ** test: board_automations repo
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_board_get_board_automations(mock_post):
     mock_post.return_value = _mock_response({'board_automations': {'cursor': 'next', 'items': [{'id': '7', 'title': 'Notify'}], 'legacy_automations': []}})
     repo = BoardV2Repository('test_key')
@@ -2809,7 +2809,7 @@ def test_board_get_board_automations(mock_post):
 
 
 # ** test: board_automations repo omits optional args
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_board_get_board_automations_omits_optional(mock_post):
     mock_post.return_value = _mock_response({'board_automations': None})
     repo = BoardV2Repository('test_key')
@@ -2819,7 +2819,7 @@ def test_board_get_board_automations_omits_optional(mock_post):
 
 
 # ** test: delete_board_automation repo
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_board_delete_board_automation(mock_post):
     mock_post.return_value = _mock_response({'delete_board_automation': {'is_success': True}})
     repo = BoardV2Repository('test_key')
@@ -2832,7 +2832,7 @@ def test_board_delete_board_automation(mock_post):
 # *** tests: board export and async job status
 
 # ** test: create_board_export repo
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_board_create_board_export(mock_post):
     mock_post.return_value = _mock_response({'create_board_export': {'__typename': 'ExportAsyncJob', 'job_id': 'job-1'}})
     repo = BoardV2Repository('test_key')
@@ -2848,7 +2848,7 @@ def test_board_create_board_export(mock_post):
 
 
 # ** test: create_board_export repo omits optional args
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_board_create_board_export_omits_optional(mock_post):
     mock_post.return_value = _mock_response({'create_board_export': None})
     repo = BoardV2Repository('test_key')
@@ -2858,7 +2858,7 @@ def test_board_create_board_export_omits_optional(mock_post):
 
 
 # ** test: export_job_status repo
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_board_get_export_job_status(mock_post):
     mock_post.return_value = _mock_response({'export_job_status': {'status': 'COMPLETED', 'download_url': 'https://example.test/file.csv'}})
     repo = BoardV2Repository('test_key')
@@ -2871,7 +2871,7 @@ def test_board_get_export_job_status(mock_post):
 
 
 # ** test: job_status repo
-@patch('tiferet_monday.repos.settings.requests.post')
+@patch('tiferet_monday.repos.core.requests.post')
 def test_meta_get_job_status(mock_post):
     from tiferet_monday.repos.meta import MetaV2Repository
     mock_post.return_value = _mock_response({'job_status': {'id': 'job-1', 'status': 'RUNNING'}})

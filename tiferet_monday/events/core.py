@@ -1,10 +1,13 @@
-"""Tiferet Monday Events Settings"""
+"""Tiferet Monday Events Core"""
 
 # *** imports
 
 # ** core
 from time import sleep
 from typing import Any, Callable
+
+# ** infra
+from tiferet.events import DomainEvent
 
 # ** app
 from ..assets import const
@@ -13,9 +16,10 @@ from ..assets import const
 # *** events
 
 # ** event: monday_event
-class MondayEvent:
+class MondayEvent(DomainEvent):
     '''
     Base class for Monday.com domain events.
+    Extends the Tiferet DomainEvent, which owns the execute contract.
     Provides complexity-budget retry handling for API rate limits.
     '''
 

@@ -7,7 +7,7 @@ import json
 from typing import List, Optional, Union
 
 # ** app
-from .settings import MondayApiV2Repository
+from .core import MondayApiV2Repository
 from ..interfaces.webhook import WebhookService
 
 

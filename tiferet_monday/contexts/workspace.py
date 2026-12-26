@@ -6,7 +6,7 @@
 from typing import Any, Dict, List, Optional
 
 # ** app
-from .settings import MondayContext
+from .core import MondayContext
 from ..domain.workspace import Workspace, Folder
 from ..events.workspace import UpdateWorkspace, DeleteWorkspace, QueryFolders, CreateFolder, UpdateFolder, DeleteFolder
 

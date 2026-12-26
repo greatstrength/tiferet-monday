@@ -9,7 +9,7 @@ from typing import Annotated, Any, ClassVar, Dict, Optional, Union
 from pydantic import Discriminator, Tag, Field
 
 # ** app
-from .settings import MondayObject
+from .core import MondayObject
 from ..domain.column_value import (
     ColumnValue,
     StatusValue,

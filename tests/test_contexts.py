@@ -1757,7 +1757,7 @@ def test_monday_context_wires_meta_service():
 
 # ** test: monday_context_accepts_meta_service
 def test_monday_context_accepts_meta_service():
-    from tiferet_monday.contexts.settings import MondayContext
+    from tiferet_monday.contexts.core import MondayContext
     svc = Mock()
     ctx = MondayContext(api_key='test_key', meta_service=svc)
     assert ctx._meta_service is svc
@@ -1815,7 +1815,7 @@ def test_monday_context_wires_search_service():
 
 # ** test: monday_context_accepts_search_service
 def test_monday_context_accepts_search_service():
-    from tiferet_monday.contexts.settings import MondayContext
+    from tiferet_monday.contexts.core import MondayContext
     svc = Mock()
     ctx = MondayContext(api_key='test_key', search_service=svc)
     assert ctx._search_service is svc

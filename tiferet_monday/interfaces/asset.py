@@ -7,7 +7,7 @@ from abc import abstractmethod
 from typing import Any, BinaryIO, List, Optional, Union
 
 # ** app
-from .settings import MondayService
+from .core import MondayService
 
 
 # *** interfaces

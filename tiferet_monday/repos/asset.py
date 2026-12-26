@@ -6,7 +6,7 @@
 from typing import Any, BinaryIO, List, Optional, Union
 
 # ** app
-from .settings import MondayApiV2Repository
+from .core import MondayApiV2Repository
 from ..interfaces.asset import AssetService
 from ..domain.asset import FileInput
 

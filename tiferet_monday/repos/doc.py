@@ -7,7 +7,7 @@ import json
 from typing import Any, List, Optional
 
 # ** app
-from .settings import MondayApiV2Repository
+from .core import MondayApiV2Repository
 from ..interfaces.doc import DocService
 
 

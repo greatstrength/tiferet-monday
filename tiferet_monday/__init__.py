@@ -15,6 +15,6 @@ try:
     from .contexts.user import UserContext
     from .contexts.doc import DocContext
     from .contexts.workspace import WorkspaceContext
-    from .repos.settings import MondayApiError
+    from .repos.core import MondayApiError
 except ImportError:
     pass

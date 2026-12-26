@@ -7,7 +7,7 @@ from abc import abstractmethod
 from typing import Any, Dict, List, Optional
 
 # ** app
-from .settings import MondayService
+from .core import MondayService
 from ..domain.item import ItemPage
 
 

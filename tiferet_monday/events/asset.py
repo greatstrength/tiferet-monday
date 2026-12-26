@@ -6,7 +6,7 @@
 from typing import Any, BinaryIO, List, Union
 
 # ** app
-from .settings import MondayEvent
+from .core import MondayEvent
 from ..interfaces.asset import AssetService
 from ..domain.asset import Asset
 from ..domain.item import Item

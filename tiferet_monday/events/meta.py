@@ -6,7 +6,7 @@
 from typing import List
 
 # ** app
-from .settings import MondayEvent
+from .core import MondayEvent
 from ..interfaces.meta import MetaService
 from ..domain.meta import Complexity, ApiVersion, AsyncJobStatus
 

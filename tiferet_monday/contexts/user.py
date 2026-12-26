@@ -6,7 +6,7 @@
 from typing import List, Optional
 
 # ** app
-from .settings import MondayContext
+from .core import MondayContext
 from ..domain.user import User, Team, PhotoUrl
 from ..events.user import GetTeams
 

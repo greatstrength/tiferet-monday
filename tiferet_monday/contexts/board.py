@@ -9,11 +9,11 @@ from typing import Any, Dict, Iterator, List, Optional
 from pydantic import Field
 
 # ** app
-from .settings import MondayContext
+from .core import MondayContext
 from ..domain.board import Board, Column, Group, RequiredColumns, BoardDependencies, DependencyColumnConfigResult, AutomationsPage, BoardAutomationDeleteResult, ExportResult
 from ..domain.analytics import AggregateQueryResult, ItemsHistoryResultSet, AggregateHistoryResultSet
 from ..domain.item import ItemPage, BulkItemOperationResult, ItemDependency
-from ..domain.settings import MondayDomainObject
+from ..domain.core import MondayDomainObject
 from ..events.board import (
     GetBoard,
     CreateBoard,

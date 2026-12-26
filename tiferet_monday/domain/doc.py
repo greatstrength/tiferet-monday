@@ -9,7 +9,7 @@ from typing import Any, List, Optional
 from pydantic import Field
 
 # ** app
-from .settings import MondayDomainObject
+from .core import MondayDomainObject
 from .user import User
 from .workspace import Workspace
 

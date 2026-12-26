@@ -6,7 +6,7 @@
 from typing import Any, Dict, List, Optional
 
 # ** app
-from .settings import MondayContext
+from .core import MondayContext
 from ..domain.item import Item, Update, ItemDependency
 from ..domain.asset import Asset
 from ..domain.doc import DocBlocksFromMarkdownResult

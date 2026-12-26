@@ -1,4 +1,4 @@
-"""Tiferet Monday Repos Settings"""
+"""Tiferet Monday Repos Core"""
 
 # *** imports
 

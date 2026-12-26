@@ -6,7 +6,7 @@
 from typing import Any, Dict, List, Optional
 
 # ** app
-from .settings import MondayEvent
+from .core import MondayEvent
 from ..interfaces.search import SearchService
 from ..domain.search import (
     SearchItemResults,

@@ -6,7 +6,7 @@
 from typing import List, Optional, Union
 
 # ** app
-from .settings import MondayEvent
+from .core import MondayEvent
 from ..interfaces.webhook import WebhookService
 from ..domain.webhook import Webhook
 

@@ -6,7 +6,7 @@
 from typing import List, Optional
 
 # ** app
-from .settings import MondayEvent
+from .core import MondayEvent
 from ..interfaces.user import UserService
 from ..domain.user import User, Team, Account
 

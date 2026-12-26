@@ -3,7 +3,7 @@
 # *** exports
 
 # ** app
-from .settings import MondayService
+from .core import MondayService
 from .board import BoardService
 from .item import ItemService
 from .asset import AssetService

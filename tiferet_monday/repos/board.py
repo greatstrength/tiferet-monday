@@ -7,7 +7,7 @@ import json
 from typing import Any, Dict, List, Optional
 
 # ** app
-from .settings import MondayApiV2Repository
+from .core import MondayApiV2Repository
 from ..interfaces.board import BoardService
 from ..mappers.column_value import get_column_value_fragments
 from ..domain.item import Item, ItemPage
