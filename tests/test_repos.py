@@ -1724,3 +1724,64 @@ def test_update_edit_update(mock_post):
     assert 'mutation ($updateId: ID!, $body: String!)' in payload['query']
     assert 'edit_update (id: $updateId, body: $body)' in payload['query']
     assert payload['variables'] == {'updateId': 1, 'body': 'Edited'}
+
+
+# ** test: like_update
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_update_like_update(mock_post):
+    mock_post.return_value = _mock_response({'like_update': {'id': '1', 'likes': [{'id': '9'}]}})
+    repo = UpdateV2Repository('test_key')
+    result = repo.like_update(update_id='1', reaction_type='Like')
+    assert result['id'] == '1'
+    payload = mock_post.call_args.kwargs['json']
+    assert 'like_update (update_id: $updateId, reaction_type: $reactionType)' in payload['query']
+    assert payload['variables'] == {'updateId': 1, 'reactionType': 'Like'}
+
+
+# ** test: like_update_without_reaction_type
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_update_like_update_without_reaction_type(mock_post):
+    mock_post.return_value = _mock_response({'like_update': {'id': '1'}})
+    repo = UpdateV2Repository('test_key')
+    repo.like_update(update_id='1')
+    payload = mock_post.call_args.kwargs['json']
+    assert 'reaction_type: $reactionType' not in payload['query']
+    assert '$reactionType' not in payload['query']
+    assert payload['variables'] == {'updateId': 1}
+
+
+# ** test: unlike_update
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_update_unlike_update(mock_post):
+    mock_post.return_value = _mock_response({'unlike_update': {'id': '1'}})
+    repo = UpdateV2Repository('test_key')
+    result = repo.unlike_update(update_id='1')
+    assert result['id'] == '1'
+    payload = mock_post.call_args.kwargs['json']
+    assert 'unlike_update (update_id: $updateId)' in payload['query']
+    assert payload['variables'] == {'updateId': 1}
+
+
+# ** test: pin_to_top
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_update_pin_to_top(mock_post):
+    mock_post.return_value = _mock_response({'pin_to_top': {'id': '1', 'pinned_to_top': [{'item_id': '10'}]}})
+    repo = UpdateV2Repository('test_key')
+    result = repo.pin_to_top(update_id='1', item_id='10')
+    assert result['pinned_to_top'][0]['item_id'] == '10'
+    payload = mock_post.call_args.kwargs['json']
+    assert 'pin_to_top (id: $updateId, item_id: $itemId)' in payload['query']
+    assert payload['variables'] == {'updateId': 1, 'itemId': 10}
+
+
+# ** test: unpin_from_top_without_item
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_update_unpin_from_top_without_item(mock_post):
+    mock_post.return_value = _mock_response({'unpin_from_top': {'id': '1'}})
+    repo = UpdateV2Repository('test_key')
+    result = repo.unpin_from_top(update_id='1')
+    assert result['id'] == '1'
+    payload = mock_post.call_args.kwargs['json']
+    assert 'unpin_from_top (id: $updateId)' in payload['query']
+    assert 'item_id: $itemId' not in payload['query']
+    assert payload['variables'] == {'updateId': 1}

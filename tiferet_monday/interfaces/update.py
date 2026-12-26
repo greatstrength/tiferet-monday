@@ -126,3 +126,61 @@ class UpdateService(MondayService):
         :rtype: dict
         '''
         raise NotImplementedError()
+
+    # * method: like_update
+    @abstractmethod
+    def like_update(self, update_id: str, reaction_type: Optional[str] = None) -> dict:
+        '''
+        Like an update, optionally with a reaction type.
+
+        :param update_id: The update ID.
+        :type update_id: str
+        :param reaction_type: Optional reaction type.
+        :type reaction_type: Optional[str]
+        :return: The liked update data.
+        :rtype: dict
+        '''
+        raise NotImplementedError()
+
+    # * method: unlike_update
+    @abstractmethod
+    def unlike_update(self, update_id: str) -> dict:
+        '''
+        Remove the current user's reaction from an update.
+
+        :param update_id: The update ID.
+        :type update_id: str
+        :return: The update data.
+        :rtype: dict
+        '''
+        raise NotImplementedError()
+
+    # * method: pin_to_top
+    @abstractmethod
+    def pin_to_top(self, update_id: str, item_id: Optional[str] = None) -> dict:
+        '''
+        Pin an update to the top of an item.
+
+        :param update_id: The update ID.
+        :type update_id: str
+        :param item_id: Optional item ID.
+        :type item_id: Optional[str]
+        :return: The pinned update data.
+        :rtype: dict
+        '''
+        raise NotImplementedError()
+
+    # * method: unpin_from_top
+    @abstractmethod
+    def unpin_from_top(self, update_id: str, item_id: Optional[str] = None) -> dict:
+        '''
+        Unpin an update from the top of an item.
+
+        :param update_id: The update ID.
+        :type update_id: str
+        :param item_id: Optional item ID.
+        :type item_id: Optional[str]
+        :return: The unpinned update data.
+        :rtype: dict
+        '''
+        raise NotImplementedError()

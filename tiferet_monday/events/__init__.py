@@ -40,4 +40,8 @@ from .doc import (
 
 from .update import (
     EditUpdate,
+    LikeUpdate,
+    UnlikeUpdate,
+    PinUpdateToTop,
+    UnpinUpdateFromTop,
 )

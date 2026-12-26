@@ -1217,3 +1217,24 @@ def test_edit_update_event():
     assert isinstance(result, Update)
     assert result.body == 'Edited'
     svc.edit_update.assert_called_once_with(update_id='1', body='Edited')
+
+
+# ** test: like_unlike_pin_unpin_events
+def test_like_unlike_pin_unpin_events():
+    from tiferet_monday.events import LikeUpdate, UnlikeUpdate, PinUpdateToTop, UnpinUpdateFromTop
+    svc = Mock()
+    svc.like_update.return_value = {'id': '1', 'likes': [{'id': '9', 'reaction_type': 'Like'}]}
+    svc.unlike_update.return_value = {'id': '1'}
+    svc.pin_to_top.return_value = {'id': '1', 'pinned_to_top': [{'item_id': '10'}]}
+    svc.unpin_from_top.return_value = {'id': '1'}
+    liked = LikeUpdate(update_service=svc).execute(update_id='1', reaction_type='Like')
+    assert isinstance(liked, Update)
+    assert liked.likes[0].reaction_type == 'Like'
+    assert isinstance(UnlikeUpdate(update_service=svc).execute(update_id='1'), Update)
+    pinned = PinUpdateToTop(update_service=svc).execute(update_id='1', item_id='10')
+    assert pinned.pinned_to_top[0].item_id == '10'
+    assert isinstance(UnpinUpdateFromTop(update_service=svc).execute(update_id='1'), Update)
+    svc.like_update.assert_called_once_with(update_id='1', reaction_type='Like')
+    svc.unlike_update.assert_called_once_with(update_id='1')
+    svc.pin_to_top.assert_called_once_with(update_id='1', item_id='10')
+    svc.unpin_from_top.assert_called_once_with(update_id='1', item_id=None)

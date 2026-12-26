@@ -1318,3 +1318,44 @@ def test_monday_app_edit_and_delete_update():
     assert app.delete_update('1') == {'id': '1'}
     svc.edit_update.assert_called_once_with(update_id='1', body='Edited')
     svc.delete_update.assert_called_once_with(update_id='1')
+
+
+# ** test: item_context_reactions_and_pins
+def test_item_context_reactions_and_pins():
+    from tiferet_monday.domain.item import Update
+    update_svc = Mock()
+    update_svc.like_update.return_value = {'id': '1'}
+    update_svc.unlike_update.return_value = {'id': '1'}
+    update_svc.pin_to_top.return_value = {'id': '1'}
+    update_svc.unpin_from_top.return_value = {'id': '1'}
+    ctx = _item_context(Mock())
+    ctx._update_service = update_svc
+    assert isinstance(ctx.like_update('1', reaction_type='Like'), Update)
+    assert isinstance(ctx.unlike_update('1'), Update)
+    assert isinstance(ctx.pin_update('1'), Update)
+    assert isinstance(ctx.unpin_update('1'), Update)
+    update_svc.like_update.assert_called_once_with(update_id='1', reaction_type='Like')
+    update_svc.unlike_update.assert_called_once_with(update_id='1')
+    update_svc.pin_to_top.assert_called_once_with(update_id='1', item_id='10')
+    update_svc.unpin_from_top.assert_called_once_with(update_id='1', item_id='10')
+
+
+# ** test: monday_app_reactions_and_pins
+def test_monday_app_reactions_and_pins():
+    from tiferet_monday import MondayApp
+    from tiferet_monday.domain.item import Update
+    svc = Mock()
+    svc.like_update.return_value = {'id': '1'}
+    svc.unlike_update.return_value = {'id': '1'}
+    svc.pin_to_top.return_value = {'id': '1'}
+    svc.unpin_from_top.return_value = {'id': '1'}
+    app = MondayApp(api_key='test_key')
+    app._update_service = svc
+    assert isinstance(app.like_update('1'), Update)
+    assert isinstance(app.unlike_update('1'), Update)
+    assert isinstance(app.pin_update('1', item_id='10'), Update)
+    assert isinstance(app.unpin_update('1'), Update)
+    svc.like_update.assert_called_once_with(update_id='1', reaction_type=None)
+    svc.unlike_update.assert_called_once_with(update_id='1')
+    svc.pin_to_top.assert_called_once_with(update_id='1', item_id='10')
+    svc.unpin_from_top.assert_called_once_with(update_id='1', item_id=None)

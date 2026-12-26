@@ -322,3 +322,128 @@ class UpdateV2Repository(UpdateService, MondayApiV2Repository):
             variables={'updateId': int(update_id), 'body': body},
             start_node=lambda data: data.get('edit_update') or {},
         )
+
+    # * method: like_update
+    def like_update(self, update_id: str, reaction_type: Optional[str] = None) -> dict:
+        '''
+        Like an update, optionally with a reaction type.
+
+        :param update_id: The update ID.
+        :type update_id: str
+        :param reaction_type: Optional reaction type.
+        :type reaction_type: Optional[str]
+        :return: The liked update data.
+        :rtype: dict
+        '''
+
+        # Build variables, omitting unset optional arguments.
+        variables = {'updateId': int(update_id)}
+        decl = ''
+        arg = ''
+        if reaction_type is not None:
+            variables['reactionType'] = reaction_type
+            decl = ', $reactionType: String'
+            arg = ', reaction_type: $reactionType'
+
+        # Execute the mutation.
+        return self.execute_query(
+            query=(
+                'mutation ($updateId: ID!' + decl + ') {'
+                ' like_update (update_id: $updateId' + arg + ') {'
+                + self.UPDATE_FIELDS +
+                ' } }'
+            ),
+            variables=variables,
+            start_node=lambda data: data.get('like_update') or {},
+        )
+
+    # * method: unlike_update
+    def unlike_update(self, update_id: str) -> dict:
+        '''
+        Remove the current user's reaction from an update.
+
+        :param update_id: The update ID.
+        :type update_id: str
+        :return: The update data.
+        :rtype: dict
+        '''
+
+        # Execute the mutation.
+        return self.execute_query(
+            query=(
+                'mutation ($updateId: ID!) {'
+                ' unlike_update (update_id: $updateId) {'
+                + self.UPDATE_FIELDS +
+                ' } }'
+            ),
+            variables={'updateId': int(update_id)},
+            start_node=lambda data: data.get('unlike_update') or {},
+        )
+
+    # * method: pin_to_top
+    def pin_to_top(self, update_id: str, item_id: Optional[str] = None) -> dict:
+        '''
+        Pin an update to the top of an item.
+
+        :param update_id: The update ID.
+        :type update_id: str
+        :param item_id: Optional item ID.
+        :type item_id: Optional[str]
+        :return: The pinned update data.
+        :rtype: dict
+        '''
+
+        # Build variables, omitting unset optional arguments.
+        variables = {'updateId': int(update_id)}
+        decl = ''
+        arg = ''
+        if item_id is not None:
+            variables['itemId'] = int(item_id)
+            decl = ', $itemId: ID'
+            arg = ', item_id: $itemId'
+
+        # Execute the mutation.
+        return self.execute_query(
+            query=(
+                'mutation ($updateId: ID!' + decl + ') {'
+                ' pin_to_top (id: $updateId' + arg + ') {'
+                + self.UPDATE_FIELDS +
+                ' } }'
+            ),
+            variables=variables,
+            start_node=lambda data: data.get('pin_to_top') or {},
+        )
+
+    # * method: unpin_from_top
+    def unpin_from_top(self, update_id: str, item_id: Optional[str] = None) -> dict:
+        '''
+        Unpin an update from the top of an item.
+
+        :param update_id: The update ID.
+        :type update_id: str
+        :param item_id: Optional item ID.
+        :type item_id: Optional[str]
+        :return: The unpinned update data.
+        :rtype: dict
+        '''
+
+        # Build variables, omitting unset optional arguments.
+        variables = {'updateId': int(update_id)}
+        decl = ''
+        arg = ''
+        if item_id is not None:
+            variables['itemId'] = int(item_id)
+            decl = ', $itemId: ID'
+            arg = ', item_id: $itemId'
+
+        # Execute the mutation.
+        return self.execute_query(
+            query=(
+                'mutation ($updateId: ID!' + decl + ') {'
+                ' unpin_from_top (id: $updateId' + arg + ') {'
+                + self.UPDATE_FIELDS +
+                ' } }'
+            ),
+            variables=variables,
+            start_node=lambda data: data.get('unpin_from_top') or {},
+        )

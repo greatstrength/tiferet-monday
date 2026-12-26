@@ -27,7 +27,7 @@ from ..events.item import (
     ClearItemUpdates,
     ChangeJsonColumnValue,
 )
-from ..events.update import QueryUpdates, CreateUpdate, EditUpdate, DeleteUpdate
+from ..events.update import QueryUpdates, CreateUpdate, EditUpdate, DeleteUpdate, LikeUpdate, UnlikeUpdate, PinUpdateToTop, UnpinUpdateFromTop
 from ..events.asset import AddFileToColumn, QueryItemAssets, UpdateAssetsOnItem
 
 # ** infra
@@ -333,6 +333,69 @@ class ItemContext(MondayContext):
         # Execute the delete update event.
         event = DeleteUpdate(update_service=self._update_service)
         return event.execute(update_id=update_id)
+
+
+    # * method: like_update
+    def like_update(self, update_id: str, reaction_type: Optional[str] = None) -> Update:
+        '''
+        Like an update, optionally with a reaction type.
+
+        :param update_id: The update ID.
+        :type update_id: str
+        :param reaction_type: Optional reaction type.
+        :type reaction_type: Optional[str]
+        :return: The liked Update domain object.
+        :rtype: Update
+        '''
+
+        # Execute the like update event.
+        event = LikeUpdate(update_service=self._update_service)
+        return event.execute(update_id=update_id, reaction_type=reaction_type)
+
+    # * method: unlike_update
+    def unlike_update(self, update_id: str) -> Update:
+        '''
+        Remove the current user's reaction from an update.
+
+        :param update_id: The update ID.
+        :type update_id: str
+        :return: The Update domain object.
+        :rtype: Update
+        '''
+
+        # Execute the unlike update event.
+        event = UnlikeUpdate(update_service=self._update_service)
+        return event.execute(update_id=update_id)
+
+    # * method: pin_update
+    def pin_update(self, update_id: str) -> Update:
+        '''
+        Pin an update to the top of this item.
+
+        :param update_id: The update ID.
+        :type update_id: str
+        :return: The pinned Update domain object.
+        :rtype: Update
+        '''
+
+        # Execute the pin update to top event for this item.
+        event = PinUpdateToTop(update_service=self._update_service)
+        return event.execute(update_id=update_id, item_id=self.id)
+
+    # * method: unpin_update
+    def unpin_update(self, update_id: str) -> Update:
+        '''
+        Unpin an update from the top of this item.
+
+        :param update_id: The update ID.
+        :type update_id: str
+        :return: The unpinned Update domain object.
+        :rtype: Update
+        '''
+
+        # Execute the unpin update from top event for this item.
+        event = UnpinUpdateFromTop(update_service=self._update_service)
+        return event.execute(update_id=update_id, item_id=self.id)
 
     # * method: archive
     def archive(self) -> 'ItemContext':

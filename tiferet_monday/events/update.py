@@ -266,3 +266,165 @@ class EditUpdate(MondayEvent):
 
         # Return the update domain object.
         return Update.model_validate(data)
+
+
+# ** event: like_update
+class LikeUpdate(MondayEvent):
+    '''
+    Event to like an update.
+    '''
+
+    # * attribute: update_service
+    update_service: UpdateService
+
+    # * init
+    def __init__(self, update_service: UpdateService):
+        '''
+        Initialize the LikeUpdate event.
+
+        :param update_service: The update service.
+        :type update_service: UpdateService
+        '''
+
+        # Set the update service dependency.
+        self.update_service = update_service
+
+    # * method: execute
+    def execute(self, update_id: str, reaction_type: Optional[str] = None, **kwargs) -> Update:
+        '''
+        Like an update, optionally with a reaction type.
+
+        :param update_id: The update ID.
+        :type update_id: str
+        :param reaction_type: Optional reaction type.
+        :type reaction_type: Optional[str]
+        :return: The liked Update domain object.
+        :rtype: Update
+        '''
+
+        # Like the update via the service.
+        data = self.update_service.like_update(update_id=update_id, reaction_type=reaction_type)
+
+        # Return the update domain object.
+        return Update.model_validate(data)
+
+
+# ** event: unlike_update
+class UnlikeUpdate(MondayEvent):
+    '''
+    Event to remove the current user's reaction from an update.
+    '''
+
+    # * attribute: update_service
+    update_service: UpdateService
+
+    # * init
+    def __init__(self, update_service: UpdateService):
+        '''
+        Initialize the UnlikeUpdate event.
+
+        :param update_service: The update service.
+        :type update_service: UpdateService
+        '''
+
+        # Set the update service dependency.
+        self.update_service = update_service
+
+    # * method: execute
+    def execute(self, update_id: str, **kwargs) -> Update:
+        '''
+        Remove the current user's reaction from an update.
+
+        :param update_id: The update ID.
+        :type update_id: str
+        :return: The Update domain object.
+        :rtype: Update
+        '''
+
+        # Unlike the update via the service.
+        data = self.update_service.unlike_update(update_id=update_id)
+
+        # Return the update domain object.
+        return Update.model_validate(data)
+
+
+# ** event: pin_update_to_top
+class PinUpdateToTop(MondayEvent):
+    '''
+    Event to pin an update to the top of an item.
+    '''
+
+    # * attribute: update_service
+    update_service: UpdateService
+
+    # * init
+    def __init__(self, update_service: UpdateService):
+        '''
+        Initialize the PinUpdateToTop event.
+
+        :param update_service: The update service.
+        :type update_service: UpdateService
+        '''
+
+        # Set the update service dependency.
+        self.update_service = update_service
+
+    # * method: execute
+    def execute(self, update_id: str, item_id: Optional[str] = None, **kwargs) -> Update:
+        '''
+        Pin an update to the top of an item.
+
+        :param update_id: The update ID.
+        :type update_id: str
+        :param item_id: Optional item ID.
+        :type item_id: Optional[str]
+        :return: The pinned Update domain object.
+        :rtype: Update
+        '''
+
+        # Pin the update via the service.
+        data = self.update_service.pin_to_top(update_id=update_id, item_id=item_id)
+
+        # Return the update domain object.
+        return Update.model_validate(data)
+
+
+# ** event: unpin_update_from_top
+class UnpinUpdateFromTop(MondayEvent):
+    '''
+    Event to unpin an update from the top of an item.
+    '''
+
+    # * attribute: update_service
+    update_service: UpdateService
+
+    # * init
+    def __init__(self, update_service: UpdateService):
+        '''
+        Initialize the UnpinUpdateFromTop event.
+
+        :param update_service: The update service.
+        :type update_service: UpdateService
+        '''
+
+        # Set the update service dependency.
+        self.update_service = update_service
+
+    # * method: execute
+    def execute(self, update_id: str, item_id: Optional[str] = None, **kwargs) -> Update:
+        '''
+        Unpin an update from the top of an item.
+
+        :param update_id: The update ID.
+        :type update_id: str
+        :param item_id: Optional item ID.
+        :type item_id: Optional[str]
+        :return: The unpinned Update domain object.
+        :rtype: Update
+        '''
+
+        # Unpin the update via the service.
+        data = self.update_service.unpin_from_top(update_id=update_id, item_id=item_id)
+
+        # Return the update domain object.
+        return Update.model_validate(data)
