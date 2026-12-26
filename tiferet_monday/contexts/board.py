@@ -34,6 +34,10 @@ from ..events.board import (
     CreateBoardColumn,
     UpdateBoardColumn,
     GetColumnTypeSchema,
+    CreateStatusColumn,
+    UpdateStatusColumn,
+    CreateDropdownColumn,
+    UpdateDropdownColumn,
     ChangeColumnTitle,
     ChangeColumnMetadata,
     DeleteBoardColumn,
@@ -937,6 +941,139 @@ class BoardContext(MondayContext):
         # Execute the get column type schema event.
         event = GetColumnTypeSchema(board_service=self._board_service)
         return event.execute(column_type=column_type)
+
+
+    # * method: create_status_column
+    def create_status_column(self, title: str, column_id: str = None, description: str = None, after_column_id: str = None, capabilities: Optional[dict] = None, defaults: Optional[dict] = None) -> Column:
+        '''
+        Create a status column on this board with typed settings.
+
+        :param title: The column title.
+        :type title: str
+        :param column_id: Optional column ID. Monday generates one when omitted.
+        :type column_id: str
+        :param description: Optional description.
+        :type description: str
+        :param after_column_id: Optional column ID after which the new column is inserted.
+        :type after_column_id: str
+        :param capabilities: Optional StatusColumnCapabilitiesInput dict.
+        :type capabilities: Optional[dict]
+        :param defaults: Optional CreateStatusColumnSettingsInput dict.
+        :type defaults: Optional[dict]
+        :return: The created column.
+        :rtype: Column
+        '''
+
+        # Execute the create status column event.
+        event = CreateStatusColumn(board_service=self._board_service)
+        return event.execute(
+            board_id=self.id,
+            title=title,
+            column_id=column_id,
+            description=description,
+            after_column_id=after_column_id,
+            capabilities=capabilities,
+            defaults=defaults,
+        )
+
+    # * method: update_status_column
+    def update_status_column(self, column_id: str, revision: str, title: str = None, description: str = None, width: int = None, capabilities: Optional[dict] = None, settings: Optional[dict] = None) -> Column:
+        '''
+        Update a status column on this board with typed settings.
+
+        :param column_id: The column ID.
+        :type column_id: str
+        :param revision: The column revision, used for optimistic concurrency control.
+        :type revision: str
+        :param title: Optional new column title.
+        :type title: str
+        :param description: Optional new column description.
+        :type description: str
+        :param width: Optional new column width.
+        :type width: int
+        :param capabilities: Optional StatusColumnCapabilitiesInput dict.
+        :type capabilities: Optional[dict]
+        :param settings: Optional UpdateStatusColumnSettingsInput dict.
+        :type settings: Optional[dict]
+        :return: The updated column.
+        :rtype: Column
+        '''
+
+        # Execute the update status column event.
+        event = UpdateStatusColumn(board_service=self._board_service)
+        return event.execute(
+            board_id=self.id,
+            column_id=column_id,
+            revision=revision,
+            title=title,
+            description=description,
+            width=width,
+            capabilities=capabilities,
+            settings=settings,
+        )
+
+    # * method: create_dropdown_column
+    def create_dropdown_column(self, title: str, column_id: str = None, description: str = None, after_column_id: str = None, defaults: Optional[dict] = None) -> Column:
+        '''
+        Create a dropdown column on this board with typed settings.
+
+        :param title: The column title.
+        :type title: str
+        :param column_id: Optional column ID. Monday generates one when omitted.
+        :type column_id: str
+        :param description: Optional description.
+        :type description: str
+        :param after_column_id: Optional column ID after which the new column is inserted.
+        :type after_column_id: str
+        :param defaults: Optional CreateDropdownColumnSettingsInput dict.
+        :type defaults: Optional[dict]
+        :return: The created column.
+        :rtype: Column
+        '''
+
+        # Execute the create dropdown column event.
+        event = CreateDropdownColumn(board_service=self._board_service)
+        return event.execute(
+            board_id=self.id,
+            title=title,
+            column_id=column_id,
+            description=description,
+            after_column_id=after_column_id,
+            defaults=defaults,
+        )
+
+    # * method: update_dropdown_column
+    def update_dropdown_column(self, column_id: str, revision: str, title: str = None, description: str = None, width: int = None, settings: Optional[dict] = None) -> Column:
+        '''
+        Update a dropdown column on this board with typed settings.
+
+        :param column_id: The column ID.
+        :type column_id: str
+        :param revision: The column revision, used for optimistic concurrency control.
+        :type revision: str
+        :param title: Optional new column title.
+        :type title: str
+        :param description: Optional new column description.
+        :type description: str
+        :param width: Optional new column width.
+        :type width: int
+        :param settings: Optional UpdateDropdownColumnSettingsInput dict.
+        :type settings: Optional[dict]
+        :return: The updated column.
+        :rtype: Column
+        '''
+
+        # Execute the update dropdown column event.
+        event = UpdateDropdownColumn(board_service=self._board_service)
+        return event.execute(
+            board_id=self.id,
+            column_id=column_id,
+            revision=revision,
+            title=title,
+            description=description,
+            width=width,
+            settings=settings,
+        )
 
     # * method: __repr__
     def __repr__(self) -> str:

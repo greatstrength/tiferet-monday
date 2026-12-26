@@ -2061,3 +2061,61 @@ def test_monday_app_update_column_and_schema():
     )
     assert app.get_column_type_schema('dropdown') == {'schema': {'type': 'object'}}
     app._board_service.get_column_type_schema.assert_called_once_with(column_type='dropdown')
+
+
+# *** tests: typed status and dropdown column contexts
+
+# ** test: board context typed columns
+def test_board_context_typed_columns():
+    from tiferet_monday.domain.board import Column
+    svc = Mock()
+    payload = {'id': 'status', 'title': 'Status', 'type': 'status'}
+    svc.create_status_column.return_value = payload
+    svc.update_status_column.return_value = payload
+    svc.create_dropdown_column.return_value = {'id': 'dropdown', 'title': 'Dropdown', 'type': 'dropdown'}
+    svc.update_dropdown_column.return_value = {'id': 'dropdown', 'title': 'Dropdown', 'type': 'dropdown'}
+    ctx = _board_context(svc)
+    assert isinstance(ctx.create_status_column('Status'), Column)
+    svc.create_status_column.assert_called_once_with(
+        board_id='1', title='Status', column_id=None, description=None, after_column_id=None, capabilities=None, defaults=None,
+    )
+    assert isinstance(ctx.update_status_column('status', 'rev-1', title='State'), Column)
+    svc.update_status_column.assert_called_once_with(
+        board_id='1', column_id='status', revision='rev-1', title='State', description=None, width=None, capabilities=None, settings=None,
+    )
+    assert isinstance(ctx.create_dropdown_column('Dropdown'), Column)
+    svc.create_dropdown_column.assert_called_once_with(
+        board_id='1', title='Dropdown', column_id=None, description=None, after_column_id=None, defaults=None,
+    )
+    assert isinstance(ctx.update_dropdown_column('dropdown', 'rev-1'), Column)
+    svc.update_dropdown_column.assert_called_once_with(
+        board_id='1', column_id='dropdown', revision='rev-1', title=None, description=None, width=None, settings=None,
+    )
+
+
+# ** test: monday app typed columns
+def test_monday_app_typed_columns():
+    from tiferet_monday.contexts.app import MondayApp
+    from tiferet_monday.domain.board import Column
+    app = MondayApp(api_key='test_key')
+    app._board_service = Mock()
+    app._board_service.create_status_column.return_value = {'id': 'status', 'title': 'Status', 'type': 'status'}
+    app._board_service.update_status_column.return_value = {'id': 'status', 'title': 'Status', 'type': 'status'}
+    app._board_service.create_dropdown_column.return_value = {'id': 'dropdown', 'title': 'Dropdown', 'type': 'dropdown'}
+    app._board_service.update_dropdown_column.return_value = {'id': 'dropdown', 'title': 'Dropdown', 'type': 'dropdown'}
+    assert isinstance(app.create_status_column('1', 'Status'), Column)
+    app._board_service.create_status_column.assert_called_once_with(
+        board_id='1', title='Status', column_id=None, description=None, after_column_id=None, capabilities=None, defaults=None,
+    )
+    assert isinstance(app.update_status_column('1', 'status', 'rev-1'), Column)
+    app._board_service.update_status_column.assert_called_once_with(
+        board_id='1', column_id='status', revision='rev-1', title=None, description=None, width=None, capabilities=None, settings=None,
+    )
+    assert isinstance(app.create_dropdown_column('1', 'Dropdown'), Column)
+    app._board_service.create_dropdown_column.assert_called_once_with(
+        board_id='1', title='Dropdown', column_id=None, description=None, after_column_id=None, defaults=None,
+    )
+    assert isinstance(app.update_dropdown_column('1', 'dropdown', 'rev-1'), Column)
+    app._board_service.update_dropdown_column.assert_called_once_with(
+        board_id='1', column_id='dropdown', revision='rev-1', title=None, description=None, width=None, settings=None,
+    )

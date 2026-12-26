@@ -1253,3 +1253,239 @@ class GetColumnTypeSchema(MondayEvent):
 
         # Retrieve the column type schema via the service.
         return self.board_service.get_column_type_schema(column_type=column_type)
+
+
+# ** event: create_status_column
+class CreateStatusColumn(MondayEvent):
+    '''
+    Event to create a status column on a board with typed settings.
+    '''
+
+    # * attribute: board_service
+    board_service: BoardService
+
+    # * init
+    def __init__(self, board_service: BoardService):
+        '''
+        Initialize the CreateStatusColumn event.
+
+        :param board_service: The board service.
+        :type board_service: BoardService
+        '''
+
+        # Set the board service dependency.
+        self.board_service = board_service
+
+    # * method: execute
+    def execute(self, board_id: str, title: str, column_id: str = None, description: str = None, after_column_id: str = None, capabilities: Optional[dict] = None, defaults: Optional[dict] = None, **kwargs) -> Column:
+        '''
+        Create a status column on a board.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param title: The column title.
+        :type title: str
+        :param column_id: Optional column ID. Monday generates one when omitted.
+        :type column_id: str
+        :param description: Optional description.
+        :type description: str
+        :param after_column_id: Optional column ID after which the new column is inserted.
+        :type after_column_id: str
+        :param capabilities: Optional StatusColumnCapabilitiesInput dict.
+        :type capabilities: Optional[dict]
+        :param defaults: Optional CreateStatusColumnSettingsInput dict.
+        :type defaults: Optional[dict]
+        :return: The created column.
+        :rtype: Column
+        '''
+
+        # Create the status column via the service.
+        data = self.board_service.create_status_column(
+            board_id=board_id,
+            title=title,
+            column_id=column_id,
+            description=description,
+            after_column_id=after_column_id,
+            capabilities=capabilities,
+            defaults=defaults,
+        )
+
+        # Return the column domain object.
+        return Column.model_validate(data)
+
+
+# ** event: update_status_column
+class UpdateStatusColumn(MondayEvent):
+    '''
+    Event to update a status column on a board with typed settings.
+    '''
+
+    # * attribute: board_service
+    board_service: BoardService
+
+    # * init
+    def __init__(self, board_service: BoardService):
+        '''
+        Initialize the UpdateStatusColumn event.
+
+        :param board_service: The board service.
+        :type board_service: BoardService
+        '''
+
+        # Set the board service dependency.
+        self.board_service = board_service
+
+    # * method: execute
+    def execute(self, board_id: str, column_id: str, revision: str, title: str = None, description: str = None, width: int = None, capabilities: Optional[dict] = None, settings: Optional[dict] = None, **kwargs) -> Column:
+        '''
+        Update a status column on a board.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param column_id: The column ID.
+        :type column_id: str
+        :param revision: The column revision, used for optimistic concurrency control.
+        :type revision: str
+        :param title: Optional new column title.
+        :type title: str
+        :param description: Optional new column description.
+        :type description: str
+        :param width: Optional new column width.
+        :type width: int
+        :param capabilities: Optional StatusColumnCapabilitiesInput dict.
+        :type capabilities: Optional[dict]
+        :param settings: Optional UpdateStatusColumnSettingsInput dict.
+        :type settings: Optional[dict]
+        :return: The updated column.
+        :rtype: Column
+        '''
+
+        # Update the status column via the service.
+        data = self.board_service.update_status_column(
+            board_id=board_id,
+            column_id=column_id,
+            revision=revision,
+            title=title,
+            description=description,
+            width=width,
+            capabilities=capabilities,
+            settings=settings,
+        )
+
+        # Return the column domain object.
+        return Column.model_validate(data)
+
+
+# ** event: create_dropdown_column
+class CreateDropdownColumn(MondayEvent):
+    '''
+    Event to create a dropdown column on a board with typed settings.
+    '''
+
+    # * attribute: board_service
+    board_service: BoardService
+
+    # * init
+    def __init__(self, board_service: BoardService):
+        '''
+        Initialize the CreateDropdownColumn event.
+
+        :param board_service: The board service.
+        :type board_service: BoardService
+        '''
+
+        # Set the board service dependency.
+        self.board_service = board_service
+
+    # * method: execute
+    def execute(self, board_id: str, title: str, column_id: str = None, description: str = None, after_column_id: str = None, defaults: Optional[dict] = None, **kwargs) -> Column:
+        '''
+        Create a dropdown column on a board.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param title: The column title.
+        :type title: str
+        :param column_id: Optional column ID. Monday generates one when omitted.
+        :type column_id: str
+        :param description: Optional description.
+        :type description: str
+        :param after_column_id: Optional column ID after which the new column is inserted.
+        :type after_column_id: str
+        :param defaults: Optional CreateDropdownColumnSettingsInput dict.
+        :type defaults: Optional[dict]
+        :return: The created column.
+        :rtype: Column
+        '''
+
+        # Create the dropdown column via the service.
+        data = self.board_service.create_dropdown_column(
+            board_id=board_id,
+            title=title,
+            column_id=column_id,
+            description=description,
+            after_column_id=after_column_id,
+            defaults=defaults,
+        )
+
+        # Return the column domain object.
+        return Column.model_validate(data)
+
+
+# ** event: update_dropdown_column
+class UpdateDropdownColumn(MondayEvent):
+    '''
+    Event to update a dropdown column on a board with typed settings.
+    '''
+
+    # * attribute: board_service
+    board_service: BoardService
+
+    # * init
+    def __init__(self, board_service: BoardService):
+        '''
+        Initialize the UpdateDropdownColumn event.
+
+        :param board_service: The board service.
+        :type board_service: BoardService
+        '''
+
+        # Set the board service dependency.
+        self.board_service = board_service
+
+    # * method: execute
+    def execute(self, board_id: str, column_id: str, revision: str, title: str = None, description: str = None, width: int = None, settings: Optional[dict] = None, **kwargs) -> Column:
+        '''
+        Update a dropdown column on a board.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param column_id: The column ID.
+        :type column_id: str
+        :param revision: The column revision, used for optimistic concurrency control.
+        :type revision: str
+        :param title: Optional new column title.
+        :type title: str
+        :param description: Optional new column description.
+        :type description: str
+        :param width: Optional new column width.
+        :type width: int
+        :param settings: Optional UpdateDropdownColumnSettingsInput dict.
+        :type settings: Optional[dict]
+        :return: The updated column.
+        :rtype: Column
+        '''
+
+        # Update the dropdown column via the service.
+        data = self.board_service.update_dropdown_column(
+            board_id=board_id,
+            column_id=column_id,
+            revision=revision,
+            title=title,
+            description=description,
+            width=width,
+            settings=settings,
+        )
+
+        # Return the column domain object.
+        return Column.model_validate(data)

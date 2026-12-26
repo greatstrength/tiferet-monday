@@ -1174,3 +1174,219 @@ class BoardV2Repository(BoardService, MondayApiV2Repository):
         if isinstance(parsed, dict):
             return parsed
         return {'schema': parsed}
+
+    # * method: create_status_column
+    def create_status_column(self, board_id: str, title: str, column_id: str = None, description: str = None, after_column_id: str = None, capabilities: Optional[dict] = None, defaults: Optional[dict] = None) -> dict:
+        '''
+        Create a status column on a board with typed settings.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param title: The column title.
+        :type title: str
+        :param column_id: Optional column ID. Monday generates one when omitted.
+        :type column_id: str
+        :param description: Optional description.
+        :type description: str
+        :param after_column_id: Optional column ID after which the new column is inserted.
+        :type after_column_id: str
+        :param capabilities: Optional StatusColumnCapabilitiesInput dict.
+        :type capabilities: Optional[dict]
+        :param defaults: Optional CreateStatusColumnSettingsInput dict.
+        :type defaults: Optional[dict]
+        :return: The created column data.
+        :rtype: dict
+        '''
+
+        # Build variables, omitting unset optional arguments.
+        variables = {'boardId': int(board_id), 'title': title}
+        if column_id is not None:
+            variables['id'] = column_id
+        if description is not None:
+            variables['description'] = description
+        if after_column_id is not None:
+            variables['afterColumnId'] = after_column_id
+        if capabilities is not None:
+            variables['capabilities'] = capabilities
+        if defaults is not None:
+            variables['defaults'] = defaults
+
+        # Execute the mutation.
+        return self.execute_query(
+            query="""
+                mutation ($boardId: ID!, $title: String!, $id: String, $description: String, $afterColumnId: ID, $capabilities: StatusColumnCapabilitiesInput, $defaults: CreateStatusColumnSettingsInput) {
+                    create_status_column (board_id: $boardId, title: $title, id: $id, description: $description, after_column_id: $afterColumnId, capabilities: $capabilities, defaults: $defaults) {
+                        id
+                        title
+                        type
+                        description
+                        settings_str
+                        settings
+                        revision
+                    }
+                }
+            """,
+            variables=variables,
+            start_node=lambda data: data.get('create_status_column', {}),
+        )
+
+    # * method: update_status_column
+    def update_status_column(self, board_id: str, column_id: str, revision: str, title: str = None, description: str = None, width: int = None, capabilities: Optional[dict] = None, settings: Optional[dict] = None) -> dict:
+        '''
+        Update a status column on a board with typed settings.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param column_id: The column ID.
+        :type column_id: str
+        :param revision: The column revision, used for optimistic concurrency control.
+        :type revision: str
+        :param title: Optional new column title.
+        :type title: str
+        :param description: Optional new column description.
+        :type description: str
+        :param width: Optional new column width.
+        :type width: int
+        :param capabilities: Optional StatusColumnCapabilitiesInput dict.
+        :type capabilities: Optional[dict]
+        :param settings: Optional UpdateStatusColumnSettingsInput dict.
+        :type settings: Optional[dict]
+        :return: The updated column data.
+        :rtype: dict
+        '''
+
+        # Build variables, omitting unset optional arguments.
+        variables = {'boardId': int(board_id), 'id': column_id, 'revision': revision}
+        if title is not None:
+            variables['title'] = title
+        if description is not None:
+            variables['description'] = description
+        if width is not None:
+            variables['width'] = width
+        if capabilities is not None:
+            variables['capabilities'] = capabilities
+        if settings is not None:
+            variables['settings'] = settings
+
+        # Execute the mutation.
+        return self.execute_query(
+            query="""
+                mutation ($boardId: ID!, $id: String!, $revision: String!, $title: String, $description: String, $width: Int, $capabilities: StatusColumnCapabilitiesInput, $settings: UpdateStatusColumnSettingsInput) {
+                    update_status_column (board_id: $boardId, id: $id, revision: $revision, title: $title, description: $description, width: $width, capabilities: $capabilities, settings: $settings) {
+                        id
+                        title
+                        type
+                        description
+                        settings_str
+                        settings
+                        revision
+                    }
+                }
+            """,
+            variables=variables,
+            start_node=lambda data: data.get('update_status_column', {}),
+        )
+
+    # * method: create_dropdown_column
+    def create_dropdown_column(self, board_id: str, title: str, column_id: str = None, description: str = None, after_column_id: str = None, defaults: Optional[dict] = None) -> dict:
+        '''
+        Create a dropdown column on a board with typed settings.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param title: The column title.
+        :type title: str
+        :param column_id: Optional column ID. Monday generates one when omitted.
+        :type column_id: str
+        :param description: Optional description.
+        :type description: str
+        :param after_column_id: Optional column ID after which the new column is inserted.
+        :type after_column_id: str
+        :param defaults: Optional CreateDropdownColumnSettingsInput dict.
+        :type defaults: Optional[dict]
+        :return: The created column data.
+        :rtype: dict
+        '''
+
+        # Build variables, omitting unset optional arguments.
+        variables = {'boardId': int(board_id), 'title': title}
+        if column_id is not None:
+            variables['id'] = column_id
+        if description is not None:
+            variables['description'] = description
+        if after_column_id is not None:
+            variables['afterColumnId'] = after_column_id
+        if defaults is not None:
+            variables['defaults'] = defaults
+
+        # Execute the mutation.
+        return self.execute_query(
+            query="""
+                mutation ($boardId: ID!, $title: String!, $id: String, $description: String, $afterColumnId: ID, $defaults: CreateDropdownColumnSettingsInput) {
+                    create_dropdown_column (board_id: $boardId, title: $title, id: $id, description: $description, after_column_id: $afterColumnId, defaults: $defaults) {
+                        id
+                        title
+                        type
+                        description
+                        settings_str
+                        settings
+                        revision
+                    }
+                }
+            """,
+            variables=variables,
+            start_node=lambda data: data.get('create_dropdown_column', {}),
+        )
+
+    # * method: update_dropdown_column
+    def update_dropdown_column(self, board_id: str, column_id: str, revision: str, title: str = None, description: str = None, width: int = None, settings: Optional[dict] = None) -> dict:
+        '''
+        Update a dropdown column on a board with typed settings.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param column_id: The column ID.
+        :type column_id: str
+        :param revision: The column revision, used for optimistic concurrency control.
+        :type revision: str
+        :param title: Optional new column title.
+        :type title: str
+        :param description: Optional new column description.
+        :type description: str
+        :param width: Optional new column width.
+        :type width: int
+        :param settings: Optional UpdateDropdownColumnSettingsInput dict.
+        :type settings: Optional[dict]
+        :return: The updated column data.
+        :rtype: dict
+        '''
+
+        # Build variables, omitting unset optional arguments.
+        variables = {'boardId': int(board_id), 'id': column_id, 'revision': revision}
+        if title is not None:
+            variables['title'] = title
+        if description is not None:
+            variables['description'] = description
+        if width is not None:
+            variables['width'] = width
+        if settings is not None:
+            variables['settings'] = settings
+
+        # Execute the mutation.
+        return self.execute_query(
+            query="""
+                mutation ($boardId: ID!, $id: String!, $revision: String!, $title: String, $description: String, $width: Int, $settings: UpdateDropdownColumnSettingsInput) {
+                    update_dropdown_column (board_id: $boardId, id: $id, revision: $revision, title: $title, description: $description, width: $width, settings: $settings) {
+                        id
+                        title
+                        type
+                        description
+                        settings_str
+                        settings
+                        revision
+                    }
+                }
+            """,
+            variables=variables,
+            start_node=lambda data: data.get('update_dropdown_column', {}),
+        )

@@ -80,6 +80,10 @@ from .board import (
     AggregateItemsHistory,
     UpdateBoardColumn,
     GetColumnTypeSchema,
+    CreateStatusColumn,
+    UpdateStatusColumn,
+    CreateDropdownColumn,
+    UpdateDropdownColumn,
 )
 
 from .search import (

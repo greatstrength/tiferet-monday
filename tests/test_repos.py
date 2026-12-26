@@ -2585,3 +2585,144 @@ def test_board_get_column_type_schema_parses_encoded_json(mock_post):
     mock_post.return_value = _mock_response({'get_column_type_schema': '{"schema": {"type": "object"}}'})
     repo = BoardV2Repository('test_key')
     assert repo.get_column_type_schema('dropdown') == {'schema': {'type': 'object'}}
+
+
+# *** tests: typed status and dropdown column mutations
+
+STATUS_COLUMN_FIELDS = {
+    'id': 'status',
+    'title': 'Status',
+    'type': 'status',
+    'description': None,
+    'settings_str': '{}',
+    'settings': {},
+    'revision': 'rev-1',
+}
+
+DROPDOWN_COLUMN_FIELDS = {
+    'id': 'dropdown',
+    'title': 'Dropdown',
+    'type': 'dropdown',
+    'description': None,
+    'settings_str': '{}',
+    'settings': {},
+    'revision': 'rev-1',
+}
+
+
+# ** test: create_status_column
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_board_create_status_column(mock_post):
+    mock_post.return_value = _mock_response({'create_status_column': STATUS_COLUMN_FIELDS})
+    repo = BoardV2Repository('test_key')
+    defaults = {'labels': [{'label': 'Done', 'color': 'done_green', 'index': 0}]}
+    result = repo.create_status_column(
+        board_id='1',
+        title='Status',
+        column_id='status',
+        description='State',
+        after_column_id='name',
+        capabilities={'calculated': {'function': 'count'}},
+        defaults=defaults,
+    )
+    assert result['id'] == 'status'
+    payload = mock_post.call_args.kwargs['json']
+    assert 'create_status_column (' in payload['query']
+    assert '$capabilities: StatusColumnCapabilitiesInput' in payload['query']
+    assert '$defaults: CreateStatusColumnSettingsInput' in payload['query']
+    assert 'revision' in payload['query']
+    assert payload['variables'] == {
+        'boardId': 1,
+        'title': 'Status',
+        'id': 'status',
+        'description': 'State',
+        'afterColumnId': 'name',
+        'capabilities': {'calculated': {'function': 'count'}},
+        'defaults': defaults,
+    }
+
+
+# ** test: create_status_column omits optional arguments
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_board_create_status_column_omits_optional_arguments(mock_post):
+    mock_post.return_value = _mock_response({'create_status_column': STATUS_COLUMN_FIELDS})
+    repo = BoardV2Repository('test_key')
+    repo.create_status_column(board_id='1', title='Status')
+    assert mock_post.call_args.kwargs['json']['variables'] == {'boardId': 1, 'title': 'Status'}
+
+
+# ** test: update_status_column
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_board_update_status_column(mock_post):
+    mock_post.return_value = _mock_response({'update_status_column': STATUS_COLUMN_FIELDS})
+    repo = BoardV2Repository('test_key')
+    settings = {'labels': [{'id': 1, 'label': 'Done', 'color': 'done_green', 'index': 1}]}
+    repo.update_status_column(
+        board_id='1',
+        column_id='status',
+        revision='rev-1',
+        title='State',
+        width=120,
+        settings=settings,
+    )
+    payload = mock_post.call_args.kwargs['json']
+    assert 'update_status_column (' in payload['query']
+    assert '$settings: UpdateStatusColumnSettingsInput' in payload['query']
+    assert '$revision: String!' in payload['query']
+    assert payload['variables'] == {
+        'boardId': 1,
+        'id': 'status',
+        'revision': 'rev-1',
+        'title': 'State',
+        'width': 120,
+        'settings': settings,
+    }
+
+
+# ** test: create_dropdown_column
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_board_create_dropdown_column(mock_post):
+    mock_post.return_value = _mock_response({'create_dropdown_column': DROPDOWN_COLUMN_FIELDS})
+    repo = BoardV2Repository('test_key')
+    defaults = {'labels': [{'label': 'Python'}], 'limit_select': True, 'label_limit_count': 1}
+    result = repo.create_dropdown_column(
+        board_id='1',
+        title='Dropdown',
+        column_id='dropdown',
+        defaults=defaults,
+    )
+    assert result['type'] == 'dropdown'
+    payload = mock_post.call_args.kwargs['json']
+    assert 'create_dropdown_column (' in payload['query']
+    assert '$defaults: CreateDropdownColumnSettingsInput' in payload['query']
+    assert payload['variables'] == {
+        'boardId': 1,
+        'title': 'Dropdown',
+        'id': 'dropdown',
+        'defaults': defaults,
+    }
+
+
+# ** test: update_dropdown_column
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_board_update_dropdown_column(mock_post):
+    mock_post.return_value = _mock_response({'update_dropdown_column': DROPDOWN_COLUMN_FIELDS})
+    repo = BoardV2Repository('test_key')
+    settings = {'labels': [{'id': 1, 'label': 'Python'}]}
+    repo.update_dropdown_column(
+        board_id='1',
+        column_id='dropdown',
+        revision='rev-1',
+        description='Languages',
+        settings=settings,
+    )
+    payload = mock_post.call_args.kwargs['json']
+    assert 'update_dropdown_column (' in payload['query']
+    assert '$settings: UpdateDropdownColumnSettingsInput' in payload['query']
+    assert payload['variables'] == {
+        'boardId': 1,
+        'id': 'dropdown',
+        'revision': 'rev-1',
+        'description': 'Languages',
+        'settings': settings,
+    }

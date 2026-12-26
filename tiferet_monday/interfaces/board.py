@@ -450,3 +450,103 @@ class BoardService(MondayService):
         :rtype: dict
         '''
         raise NotImplementedError()
+
+    # * method: create_status_column
+    @abstractmethod
+    def create_status_column(self, board_id: str, title: str, column_id: str = None, description: str = None, after_column_id: str = None, capabilities: Optional[dict] = None, defaults: Optional[dict] = None) -> dict:
+        '''
+        Create a status column on a board with typed settings.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param title: The column title.
+        :type title: str
+        :param column_id: Optional column ID. Monday generates one when omitted.
+        :type column_id: str
+        :param description: Optional description.
+        :type description: str
+        :param after_column_id: Optional column ID after which the new column is inserted.
+        :type after_column_id: str
+        :param capabilities: Optional StatusColumnCapabilitiesInput dict.
+        :type capabilities: Optional[dict]
+        :param defaults: Optional CreateStatusColumnSettingsInput dict.
+        :type defaults: Optional[dict]
+        :return: The created column data.
+        :rtype: dict
+        '''
+        raise NotImplementedError()
+
+    # * method: update_status_column
+    @abstractmethod
+    def update_status_column(self, board_id: str, column_id: str, revision: str, title: str = None, description: str = None, width: int = None, capabilities: Optional[dict] = None, settings: Optional[dict] = None) -> dict:
+        '''
+        Update a status column on a board with typed settings.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param column_id: The column ID.
+        :type column_id: str
+        :param revision: The column revision, used for optimistic concurrency control.
+        :type revision: str
+        :param title: Optional new column title.
+        :type title: str
+        :param description: Optional new column description.
+        :type description: str
+        :param width: Optional new column width.
+        :type width: int
+        :param capabilities: Optional StatusColumnCapabilitiesInput dict.
+        :type capabilities: Optional[dict]
+        :param settings: Optional UpdateStatusColumnSettingsInput dict.
+        :type settings: Optional[dict]
+        :return: The updated column data.
+        :rtype: dict
+        '''
+        raise NotImplementedError()
+
+    # * method: create_dropdown_column
+    @abstractmethod
+    def create_dropdown_column(self, board_id: str, title: str, column_id: str = None, description: str = None, after_column_id: str = None, defaults: Optional[dict] = None) -> dict:
+        '''
+        Create a dropdown column on a board with typed settings.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param title: The column title.
+        :type title: str
+        :param column_id: Optional column ID. Monday generates one when omitted.
+        :type column_id: str
+        :param description: Optional description.
+        :type description: str
+        :param after_column_id: Optional column ID after which the new column is inserted.
+        :type after_column_id: str
+        :param defaults: Optional CreateDropdownColumnSettingsInput dict.
+        :type defaults: Optional[dict]
+        :return: The created column data.
+        :rtype: dict
+        '''
+        raise NotImplementedError()
+
+    # * method: update_dropdown_column
+    @abstractmethod
+    def update_dropdown_column(self, board_id: str, column_id: str, revision: str, title: str = None, description: str = None, width: int = None, settings: Optional[dict] = None) -> dict:
+        '''
+        Update a dropdown column on a board with typed settings.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param column_id: The column ID.
+        :type column_id: str
+        :param revision: The column revision, used for optimistic concurrency control.
+        :type revision: str
+        :param title: Optional new column title.
+        :type title: str
+        :param description: Optional new column description.
+        :type description: str
+        :param width: Optional new column width.
+        :type width: int
+        :param settings: Optional UpdateDropdownColumnSettingsInput dict.
+        :type settings: Optional[dict]
+        :return: The updated column data.
+        :rtype: dict
+        '''
+        raise NotImplementedError()

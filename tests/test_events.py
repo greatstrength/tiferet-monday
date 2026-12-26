@@ -1733,3 +1733,85 @@ def test_column_update_events_exported():
     from tiferet_monday import events
     for name in ('UpdateBoardColumn', 'GetColumnTypeSchema'):
         assert hasattr(events, name)
+
+
+# *** tests: typed status and dropdown column events
+
+# ** test: create_status_column_event
+def test_create_status_column_event():
+    from tiferet_monday.events.board import CreateStatusColumn
+    svc = Mock()
+    svc.create_status_column.return_value = {'id': 'status', 'title': 'Status', 'type': 'status', 'revision': 'rev-1'}
+    result = CreateStatusColumn(board_service=svc).execute(board_id='1', title='Status')
+    assert isinstance(result, Column)
+    assert result.revision == 'rev-1'
+    svc.create_status_column.assert_called_once_with(
+        board_id='1',
+        title='Status',
+        column_id=None,
+        description=None,
+        after_column_id=None,
+        capabilities=None,
+        defaults=None,
+    )
+
+
+# ** test: update_status_column_event
+def test_update_status_column_event():
+    from tiferet_monday.events.board import UpdateStatusColumn
+    svc = Mock()
+    svc.update_status_column.return_value = {'id': 'status', 'title': 'State', 'type': 'status'}
+    result = UpdateStatusColumn(board_service=svc).execute(board_id='1', column_id='status', revision='rev-1', title='State')
+    assert isinstance(result, Column)
+    svc.update_status_column.assert_called_once_with(
+        board_id='1',
+        column_id='status',
+        revision='rev-1',
+        title='State',
+        description=None,
+        width=None,
+        capabilities=None,
+        settings=None,
+    )
+
+
+# ** test: create_dropdown_column_event
+def test_create_dropdown_column_event():
+    from tiferet_monday.events.board import CreateDropdownColumn
+    svc = Mock()
+    svc.create_dropdown_column.return_value = {'id': 'dropdown', 'title': 'Dropdown', 'type': 'dropdown'}
+    result = CreateDropdownColumn(board_service=svc).execute(board_id='1', title='Dropdown', defaults={'labels': [{'label': 'Python'}]})
+    assert isinstance(result, Column)
+    svc.create_dropdown_column.assert_called_once_with(
+        board_id='1',
+        title='Dropdown',
+        column_id=None,
+        description=None,
+        after_column_id=None,
+        defaults={'labels': [{'label': 'Python'}]},
+    )
+
+
+# ** test: update_dropdown_column_event
+def test_update_dropdown_column_event():
+    from tiferet_monday.events.board import UpdateDropdownColumn
+    svc = Mock()
+    svc.update_dropdown_column.return_value = {'id': 'dropdown', 'title': 'Dropdown', 'type': 'dropdown'}
+    result = UpdateDropdownColumn(board_service=svc).execute(board_id='1', column_id='dropdown', revision='rev-1')
+    assert isinstance(result, Column)
+    svc.update_dropdown_column.assert_called_once_with(
+        board_id='1',
+        column_id='dropdown',
+        revision='rev-1',
+        title=None,
+        description=None,
+        width=None,
+        settings=None,
+    )
+
+
+# ** test: typed column events exported
+def test_typed_column_events_exported():
+    from tiferet_monday import events
+    for name in ('CreateStatusColumn', 'UpdateStatusColumn', 'CreateDropdownColumn', 'UpdateDropdownColumn'):
+        assert hasattr(events, name)
