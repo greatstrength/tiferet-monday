@@ -16,6 +16,7 @@ from tiferet_monday.repos.tag import TagApiProxy
 from tiferet_monday.repos.webhook import WebhookApiProxy
 from tiferet_monday.repos.settings import MondayApiError
 from tiferet_monday.assets import const
+from tiferet_monday.domain.item import ItemPage
 
 
 # *** helpers
@@ -243,7 +244,8 @@ def test_query_items_page_includes_state(mock_post):
     mock_post.return_value = _mock_response({'boards': [{'items_page': {'items': [{'id': '10', 'name': 'Task', 'state': 'active'}]}}]})
     proxy = BoardApiProxy('test_key')
     result = proxy.query_items_page(board_id='1')
-    assert result[0]['state'] == 'active'
+    assert isinstance(result, ItemPage)
+    assert result.items[0].state == 'active'
     query = mock_post.call_args.kwargs['json']['query']
     assert 'state' in query
 
@@ -278,3 +280,48 @@ def test_api_version_override():
         proxy.execute_query(query='query { boards { id } }', api_version='2026-10')
         headers = mock_post.call_args.kwargs['headers']
         assert headers[const.MONDAY_API_VERSION_HEADER] == '2026-10'
+
+
+# ** test: query_items_page_first_page_returns_cursor
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_query_items_page_first_page_returns_cursor(mock_post):
+    mock_post.return_value = _mock_response({'boards': [{'items_page': {'cursor': 'abc', 'items': [{'id': '10', 'name': 'Task', 'state': 'active', 'group': {'id': 'topics'}, 'board': {'id': '1'}}]}}]})
+    proxy = BoardApiProxy('test_key')
+    result = proxy.query_items_page(board_id='1', limit=10)
+    assert isinstance(result, ItemPage)
+    assert len(result.items) == 1
+    assert result.items[0].group_id == 'topics'
+    assert result.items[0].board_id == '1'
+    assert result.cursor == 'abc'
+    assert result.has_more is True
+    payload = mock_post.call_args.kwargs['json']
+    assert 'items_page' in payload['query']
+    assert 'next_items_page' not in payload['query']
+    assert 'cursor' in payload['query']
+    assert payload['variables'] == {'boardId': 1, 'limit': 10}
+
+
+# ** test: query_items_page_with_cursor_uses_next_items_page
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_query_items_page_with_cursor_uses_next_items_page(mock_post):
+    mock_post.return_value = _mock_response({'next_items_page': {'cursor': None, 'items': [{'id': '11', 'name': 'Next', 'state': 'active'}]}})
+    proxy = BoardApiProxy('test_key')
+    result = proxy.query_items_page(board_id='1', limit=10, cursor='abc')
+    assert isinstance(result, ItemPage)
+    assert result.items[0].id == '11'
+    assert result.cursor is None
+    assert result.has_more is False
+    payload = mock_post.call_args.kwargs['json']
+    assert 'next_items_page (limit: $limit, cursor: $cursor)' in payload['query']
+    assert 'boards' not in payload['query']
+    assert payload['variables'] == {'limit': 10, 'cursor': 'abc'}
+
+
+# ** test: query_items_page_empty_board
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_query_items_page_empty_board(mock_post):
+    mock_post.return_value = _mock_response({'boards': []})
+    proxy = BoardApiProxy('test_key')
+    result = proxy.query_items_page(board_id='1')
+    assert result.items == []
+    assert result.has_more is False

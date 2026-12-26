@@ -141,3 +141,28 @@ class Item(MondayDomainObject):
         default=None,
         description='The creator user ID.'
     )
+
+
+# ** model: item_page
+class ItemPage(MondayDomainObject):
+    '''
+    Represents a single page of items returned by a cursor-paginated board item query.
+    '''
+
+    # * attribute: items
+    items: List[Item] = Field(
+        default_factory=list,
+        description='The items on this page.'
+    )
+
+    # * attribute: cursor
+    cursor: Optional[str] = Field(
+        default=None,
+        description='The cursor for the next page, or None when there are no more pages.'
+    )
+
+    # * property: has_more
+    @property
+    def has_more(self) -> bool:
+        '''Whether another page of items is available.'''
+        return bool(self.cursor)

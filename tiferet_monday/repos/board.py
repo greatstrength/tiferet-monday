@@ -10,6 +10,7 @@ from typing import Any, Dict, List, Optional
 from .settings import MondayApiProxy
 from ..interfaces.board import BoardService
 from ..mappers.column_value import get_column_value_fragments
+from ..domain.item import Item, ItemPage
 
 
 # *** repos
@@ -267,25 +268,80 @@ class BoardApiProxy(BoardService, MondayApiProxy):
             start_node=lambda data: data.get('create_group', {}),
         )
 
-    # * method: query_items_page
-    def query_items_page(self, board_id: str, limit: int = 25) -> List[dict]:
+    # * method: _build_item_page (static)
+    @staticmethod
+    def _build_item_page(page: dict) -> ItemPage:
         '''
-        Query a page of items from a board.
+        Build an ItemPage from a raw items_page / next_items_page payload.
+        Normalizes nested board/group structures into flat fields.
 
-        :param board_id: The board ID.
+        :param page: The raw page payload dict.
+        :type page: dict
+        :return: The item page.
+        :rtype: ItemPage
+        '''
+
+        # Normalize each item.
+        items = []
+        for data in (page or {}).get('items') or []:
+            normalized = dict(data)
+            if isinstance(normalized.get('board'), dict):
+                normalized['board_id'] = str(normalized.pop('board').get('id', ''))
+            if isinstance(normalized.get('group'), dict):
+                normalized['group_id'] = str(normalized.pop('group').get('id', ''))
+            items.append(Item.model_validate(normalized))
+
+        # Return the item page.
+        return ItemPage(items=items, cursor=(page or {}).get('cursor') or None)
+
+    # * method: query_items_page
+    def query_items_page(self, board_id: str, limit: int = 25, cursor: str = None) -> ItemPage:
+        '''
+        Query a page of items from a board using cursor pagination.
+        Queries boards { items_page } for the first page, and the root
+        next_items_page field when a cursor is provided.
+
+        :param board_id: The board ID (used for the first page only).
         :type board_id: str
         :param limit: Number of items.
         :type limit: int
-        :return: List of item data dicts.
-        :rtype: List[dict]
+        :param cursor: Optional cursor from a previous page.
+        :type cursor: str
+        :return: The item page (items and next cursor).
+        :rtype: ItemPage
         '''
 
-        # Execute the query.
+        # Query the next page when a cursor is provided.
+        if cursor:
+            return self.execute_query(
+                query="""
+                    query ($limit: Int!, $cursor: String!) {
+                        next_items_page (limit: $limit, cursor: $cursor) {
+                            cursor
+                            items {
+                                id
+                                name
+                                state
+                                group { id }
+                                board { id }
+                            }
+                        }
+                    }
+                """,
+                variables={
+                    'limit': limit,
+                    'cursor': cursor,
+                },
+                start_node=lambda data: self._build_item_page(data.get('next_items_page', {})),
+            )
+
+        # Query the first page of the board.
         return self.execute_query(
             query="""
                 query ($boardId: [ID!], $limit: Int!) {
                     boards (ids: $boardId) {
                         items_page (limit: $limit) {
+                            cursor
                             items {
                                 id
                                 name
@@ -301,7 +357,7 @@ class BoardApiProxy(BoardService, MondayApiProxy):
                 'boardId': int(board_id),
                 'limit': limit,
             },
-            start_node=lambda data: data.get('boards', [{}])[0].get('items_page', {}).get('items', []),
+            start_node=lambda data: self._build_item_page((data.get('boards') or [{}])[0].get('items_page', {})),
         )
 
     # * method: create_item

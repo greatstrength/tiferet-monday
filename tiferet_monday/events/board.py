@@ -9,6 +9,7 @@ from typing import Any, Dict, List, Optional
 from .settings import MondayEvent
 from ..interfaces.board import BoardService
 from ..domain.board import Board, Column, Group
+from ..domain.item import ItemPage
 
 
 # *** events
@@ -246,20 +247,23 @@ class QueryBoardItems(MondayEvent):
         self.board_service = board_service
 
     # * method: execute
-    def execute(self, board_id: str, limit: int = 25, **kwargs) -> List[dict]:
+    def execute(self, board_id: str, limit: int = 25, cursor: str = None, **kwargs) -> ItemPage:
         '''
-        Query items from a board. Returns raw dicts for context wrapping.
+        Query a single page of items from a board using cursor pagination.
+        Returns an ItemPage of Item domain objects for context wrapping.
 
         :param board_id: The board ID.
         :type board_id: str
         :param limit: Number of items per page.
         :type limit: int
-        :return: List of item data dicts.
-        :rtype: List[dict]
+        :param cursor: Optional cursor from a previous page. When None, the first page is queried.
+        :type cursor: str
+        :return: The item page (items and next cursor).
+        :rtype: ItemPage
         '''
 
-        # Query items from the service.
-        return self.board_service.query_items_page(board_id=board_id, limit=limit)
+        # Query a single page of items from the service.
+        return self.board_service.query_items_page(board_id=board_id, limit=limit, cursor=cursor)
 
 
 # ** event: create_board_item

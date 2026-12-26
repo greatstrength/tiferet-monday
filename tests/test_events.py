@@ -7,6 +7,7 @@ import pytest
 from unittest.mock import Mock
 
 # ** app
+from tiferet_monday.domain.item import Item, ItemPage
 from tiferet_monday.events.board import GetBoard, GetBoards, CreateBoard, QueryBoardColumns, QueryBoardGroups, QueryBoardItems, CreateBoardItem
 from tiferet_monday.events.item import GetItems, GetItemDetail, QueryColumnValues, ChangeColumnValue, CreateSubitem, ArchiveItem, DeleteItem, MoveItemToGroup, ChangeMultipleColumnValues, CreateItemUpdate
 from tiferet_monday.events.user import GetUsers, GetMe, GetTeams, GetAccount
@@ -76,10 +77,24 @@ def test_query_board_groups():
 # ** test: query_board_items
 def test_query_board_items():
     svc = Mock()
-    svc.query_items_page.return_value = [{'id': '10', 'name': 'Item'}]
+    svc.query_items_page.return_value = ItemPage(items=[Item(id='10', name='Item')], cursor='abc')
     event = QueryBoardItems(board_service=svc)
     result = event.execute(board_id='1')
-    assert result == [{'id': '10', 'name': 'Item'}]
+    assert isinstance(result, ItemPage)
+    assert result.items[0].id == '10'
+    assert result.cursor == 'abc'
+    svc.query_items_page.assert_called_once_with(board_id='1', limit=25, cursor=None)
+
+
+# ** test: query_board_items_with_cursor
+def test_query_board_items_with_cursor():
+    svc = Mock()
+    svc.query_items_page.return_value = ItemPage(items=[Item(id='11', name='Next')])
+    event = QueryBoardItems(board_service=svc)
+    result = event.execute(board_id='1', limit=10, cursor='abc')
+    assert isinstance(result, ItemPage)
+    assert result.has_more is False
+    svc.query_items_page.assert_called_once_with(board_id='1', limit=10, cursor='abc')
 
 
 # ** test: create_board_item

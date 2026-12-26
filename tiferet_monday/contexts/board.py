@@ -5,9 +5,13 @@
 # ** core
 from typing import Any, Dict, List, Optional
 
+# ** infra
+from pydantic import Field
+
 # ** app
 from .settings import MondayContext
 from ..domain.board import Board, Column, Group
+from ..domain.settings import MondayDomainObject
 from ..events.board import (
     GetBoard,
     CreateBoard,
@@ -19,6 +23,32 @@ from ..events.board import (
 
 
 # *** contexts
+
+# ** model: board_item_page
+class BoardItemPage(MondayDomainObject):
+    '''
+    A single page of board items exposed as ItemContext objects.
+    Mirrors the ItemPage domain object at the context (client) layer.
+    '''
+
+    # * attribute: items
+    items: List[Any] = Field(
+        default_factory=list,
+        description='The ItemContext objects on this page.'
+    )
+
+    # * attribute: cursor
+    cursor: Optional[str] = Field(
+        default=None,
+        description='The cursor for the next page, or None when there are no more pages.'
+    )
+
+    # * property: has_more
+    @property
+    def has_more(self) -> bool:
+        '''Whether another page of items is available.'''
+        return bool(self.cursor)
+
 
 # ** context: board_context
 class BoardContext(MondayContext):
@@ -78,29 +108,56 @@ class BoardContext(MondayContext):
         '''The board state.'''
         return self._board.state
 
-    # * method: get_items
-    def get_items(self, limit: int = 25) -> list:
+    # * method: get_items_page
+    def get_items_page(self, limit: int = 25, cursor: str = None) -> BoardItemPage:
         '''
-        Query items from this board. Returns a list of ItemContext objects.
+        Query a single page of items from this board using cursor pagination.
+        Returns a BoardItemPage holding ItemContext objects, the next cursor, and has_more.
 
-        :param limit: Number of items to retrieve.
+        :param limit: Number of items per page.
         :type limit: int
-        :return: List of ItemContext objects.
-        :rtype: list[ItemContext]
+        :param cursor: Optional cursor from a previous page. When None, the first page is queried.
+        :type cursor: str
+        :return: The board item page.
+        :rtype: BoardItemPage
         '''
 
         # Import here to avoid circular dependency.
         from .item import ItemContext
 
-        # Execute the query board items event.
+        # Execute the query board items event for a single page.
         event = QueryBoardItems(board_service=self._board_service)
-        items_data = event.execute(board_id=self.id, limit=limit)
+        page = event.execute(board_id=self.id, limit=limit, cursor=cursor)
 
-        # Wrap each item dict in an ItemContext.
-        return [
-            ItemContext.from_api_data(data, api_key=self._api_key, board_service=self._board_service, item_service=self._item_service)
-            for data in items_data
-        ]
+        # Wrap each item in an ItemContext.
+        return BoardItemPage(
+            items=[
+                ItemContext(
+                    item=item,
+                    api_key=self._api_key,
+                    board_service=self._board_service,
+                    item_service=self._item_service,
+                )
+                for item in page.items
+            ],
+            cursor=page.cursor,
+        )
+
+    # * method: get_items
+    def get_items(self, limit: int = 25, cursor: str = None) -> list:
+        '''
+        Query a single page of items from this board. Returns a list of ItemContext objects.
+
+        :param limit: Number of items to retrieve.
+        :type limit: int
+        :param cursor: Optional cursor from a previous page. When None, the first page is queried.
+        :type cursor: str
+        :return: List of ItemContext objects.
+        :rtype: List[ItemContext]
+        '''
+
+        # Return the items from a single page.
+        return self.get_items_page(limit=limit, cursor=cursor).items
 
     # * method: get_columns
     def get_columns(self) -> List[Column]:

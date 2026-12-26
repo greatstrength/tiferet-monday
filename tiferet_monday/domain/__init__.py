@@ -5,7 +5,7 @@
 # ** app
 from .settings import MondayDomainObject
 from .board import Board, Column, Group
-from .item import Item, Update, Reply
+from .item import Item, ItemPage, Update, Reply
 from .user import User, Team, Account
 from .workspace import Workspace
 from .tag import Tag

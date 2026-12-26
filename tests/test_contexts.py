@@ -101,3 +101,75 @@ def test_monday_app_get_boards():
     assert all(isinstance(b, BoardContext) for b in result)
     assert result[0].name == 'Board 1'
     app._board_service.get_boards.assert_called_once_with(ids=None, limit=2, page=1)
+
+
+# *** tests: board context item pages
+
+def _board_context(board_service):
+    '''Build a BoardContext with a mocked board service.'''
+    from tiferet_monday.contexts.board import BoardContext
+    from tiferet_monday.domain.board import Board
+    return BoardContext(
+        board=Board.model_validate({'id': '1', 'name': 'Board'}),
+        api_key='test_key',
+        board_service=board_service,
+        item_service=Mock(),
+    )
+
+
+def _raw_page(ids, cursor=None):
+    '''Build an ItemPage of items with the given ids.'''
+    from tiferet_monday.domain.item import Item, ItemPage
+    return ItemPage(
+        items=[Item(id=i, name=f'Item {i}', board_id='1', group_id='topics', state='active') for i in ids],
+        cursor=cursor,
+    )
+
+
+# ** test: get_items_page
+def test_board_context_get_items_page():
+    from tiferet_monday.contexts.board import BoardItemPage
+    svc = Mock()
+    svc.query_items_page.return_value = _raw_page(['10', '11'], cursor='abc')
+    ctx = _board_context(svc)
+    page = ctx.get_items_page(limit=2)
+    assert isinstance(page, BoardItemPage)
+    assert all(isinstance(i, ItemContext) for i in page.items)
+    assert [i.id for i in page.items] == ['10', '11']
+    assert page.items[0].group_id == 'topics'
+    assert page.items[0].board_id == '1'
+    assert page.cursor == 'abc'
+    assert page.has_more is True
+    svc.query_items_page.assert_called_once_with(board_id='1', limit=2, cursor=None)
+
+
+# ** test: get_items_page_with_cursor
+def test_board_context_get_items_page_with_cursor():
+    svc = Mock()
+    svc.query_items_page.return_value = _raw_page(['12'])
+    ctx = _board_context(svc)
+    page = ctx.get_items_page(limit=2, cursor='abc')
+    assert [i.id for i in page.items] == ['12']
+    assert page.has_more is False
+    svc.query_items_page.assert_called_once_with(board_id='1', limit=2, cursor='abc')
+
+
+# ** test: get_items_backward_compatible
+def test_board_context_get_items_returns_list():
+    svc = Mock()
+    svc.query_items_page.return_value = _raw_page(['10', '11'], cursor='abc')
+    ctx = _board_context(svc)
+    result = ctx.get_items()
+    assert isinstance(result, list)
+    assert [i.id for i in result] == ['10', '11']
+    svc.query_items_page.assert_called_once_with(board_id='1', limit=25, cursor=None)
+
+
+# ** test: get_items_with_cursor
+def test_board_context_get_items_with_cursor():
+    svc = Mock()
+    svc.query_items_page.return_value = _raw_page(['12'])
+    ctx = _board_context(svc)
+    result = ctx.get_items(limit=5, cursor='abc')
+    assert [i.id for i in result] == ['12']
+    svc.query_items_page.assert_called_once_with(board_id='1', limit=5, cursor='abc')

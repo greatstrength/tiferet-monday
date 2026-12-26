@@ -8,6 +8,7 @@ from typing import Any, Dict, List, Optional
 
 # ** app
 from .settings import MondayService
+from ..domain.item import ItemPage
 
 
 # *** interfaces
@@ -127,16 +128,18 @@ class BoardService(MondayService):
 
     # * method: query_items_page
     @abstractmethod
-    def query_items_page(self, board_id: str, limit: int = 25) -> List[dict]:
+    def query_items_page(self, board_id: str, limit: int = 25, cursor: str = None) -> ItemPage:
         '''
-        Query a page of items from a board.
+        Query a page of items from a board using cursor pagination.
 
-        :param board_id: The board ID.
+        :param board_id: The board ID (used for the first page only).
         :type board_id: str
         :param limit: Number of items per page.
         :type limit: int
-        :return: List of item data dicts.
-        :rtype: List[dict]
+        :param cursor: Optional cursor from a previous page. When None, the first page is queried.
+        :type cursor: str
+        :return: The item page (items and next cursor).
+        :rtype: ItemPage
         '''
         raise NotImplementedError()
 

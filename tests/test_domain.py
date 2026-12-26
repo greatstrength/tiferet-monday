@@ -7,7 +7,7 @@ import pytest
 
 # ** app
 from tiferet_monday.domain.board import Board, Column, Group
-from tiferet_monday.domain.item import Item, Update, Reply
+from tiferet_monday.domain.item import Item, ItemPage, Update, Reply
 from tiferet_monday.domain.user import User, Team, Account
 from tiferet_monday.domain.workspace import Workspace
 from tiferet_monday.domain.tag import Tag
@@ -126,3 +126,19 @@ def test_group_accepts_api_title():
     '''Monday returns group titles as `title`; the domain maps that to `name`.'''
     grp = Group.model_validate({'id': 'topics', 'title': 'Active'})
     assert grp.name == 'Active'
+
+
+# ** test: item_page
+def test_item_page():
+    page = ItemPage(items=[Item(id='100', name='Task 1')], cursor='abc')
+    assert page.items[0].id == '100'
+    assert page.cursor == 'abc'
+    assert page.has_more is True
+
+
+# ** test: item_page_defaults
+def test_item_page_defaults():
+    page = ItemPage()
+    assert page.items == []
+    assert page.cursor is None
+    assert page.has_more is False
