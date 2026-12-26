@@ -8,7 +8,7 @@ from typing import List
 # ** app
 from .settings import MondayEvent
 from ..interfaces.meta import MetaService
-from ..domain.meta import Complexity, ApiVersion
+from ..domain.meta import Complexity, ApiVersion, AsyncJobStatus
 
 
 # *** events
@@ -122,3 +122,42 @@ class GetApiVersions(MondayEvent):
 
         # Return API version domain objects.
         return [ApiVersion.model_validate(v) for v in (data or [])]
+
+
+# ** event: get_job_status
+class GetJobStatus(MondayEvent):
+    '''
+    Event to retrieve the status of an async job.
+    '''
+
+    # * attribute: meta_service
+    meta_service: MetaService
+
+    # * init
+    def __init__(self, meta_service: MetaService):
+        '''
+        Initialize the GetJobStatus event.
+
+        :param meta_service: The meta service.
+        :type meta_service: MetaService
+        '''
+
+        # Set the meta service dependency.
+        self.meta_service = meta_service
+
+    # * method: execute
+    def execute(self, job_id: str, **kwargs) -> AsyncJobStatus:
+        '''
+        Retrieve the status of an async job.
+
+        :param job_id: The job ID.
+        :type job_id: str
+        :return: The AsyncJobStatus domain object.
+        :rtype: AsyncJobStatus
+        '''
+
+        # Query the job status from the service.
+        data = self.meta_service.get_job_status(job_id=job_id)
+
+        # Return the async job status domain object.
+        return AsyncJobStatus.model_validate(data or {})

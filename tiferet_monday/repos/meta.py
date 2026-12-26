@@ -99,3 +99,38 @@ class MetaV2Repository(MetaService, MondayApiV2Repository):
             """,
             start_node=lambda data: [v for v in (data.get('versions') or []) if v],
         )
+
+
+    # * method: get_job_status
+    def get_job_status(self, job_id: str) -> dict:
+        '''
+        Query the status of an async job.
+
+        :param job_id: The job ID.
+        :type job_id: str
+        :return: The async job status data dict.
+        :rtype: dict
+        '''
+
+        # Execute the query.
+        return self.execute_query(
+            query="""
+                query ($jobId: ID!) {
+                    job_status (job_id: $jobId) {
+                        id
+                        status
+                        created_at
+                        updated_at
+                        error
+                        result {
+                            total
+                            succeeded
+                            failed
+                            details
+                        }
+                    }
+                }
+            """,
+            variables={'jobId': str(job_id)},
+            start_node=lambda data: data.get('job_status') or {},
+        )

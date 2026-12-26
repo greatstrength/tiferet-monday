@@ -11,7 +11,7 @@ from .board import BoardContext, BoardItemPage
 from .item import ItemContext
 from .doc import DocContext
 from .workspace import WorkspaceContext
-from ..domain.board import Board, Column, RequiredColumns, BoardDependencies, DependencyColumnConfigResult, AutomationsPage, BoardAutomationDeleteResult
+from ..domain.board import Board, Column, RequiredColumns, BoardDependencies, DependencyColumnConfigResult, AutomationsPage, BoardAutomationDeleteResult, ExportResult, ExportJobStatusInfo
 from ..domain.item import Item, Update, BulkItemOperationResult, ItemDependency
 from ..domain.user import Team, Account
 from ..domain.workspace import Workspace, Folder
@@ -19,7 +19,7 @@ from ..domain.tag import Tag
 from ..domain.webhook import Webhook
 from ..domain.asset import Asset
 from ..domain.doc import ImportDocFromHtmlResult, DocBlocksFromMarkdownResult
-from ..domain.meta import Complexity, ApiVersion
+from ..domain.meta import Complexity, ApiVersion, AsyncJobStatus
 from ..domain.analytics import AggregateQueryResult, ItemsHistoryResultSet, AggregateHistoryResultSet
 from ..domain.search import (
     SearchItemResults,
@@ -29,7 +29,7 @@ from ..domain.search import (
     SearchUserResults,
     SearchWorkspaceResults,
 )
-from ..events.board import GetBoard, GetBoards, CreateBoard, QueryBoardItems, QueryBoardItemsByColumnValues, AggregateBoardItems, QueryItemsHistory, AggregateItemsHistory, UpdateBoardColumn, GetColumnTypeSchema, CreateStatusColumn, UpdateStatusColumn, CreateDropdownColumn, UpdateDropdownColumn, AddRequiredColumn, RemoveRequiredColumn, GetBoardDependencies, GetDependencyColumnConfig, QueryBoardAutomations, DeleteBoardAutomation
+from ..events.board import GetBoard, GetBoards, CreateBoard, QueryBoardItems, QueryBoardItemsByColumnValues, AggregateBoardItems, QueryItemsHistory, AggregateItemsHistory, UpdateBoardColumn, GetColumnTypeSchema, CreateStatusColumn, UpdateStatusColumn, CreateDropdownColumn, UpdateDropdownColumn, AddRequiredColumn, RemoveRequiredColumn, GetBoardDependencies, GetDependencyColumnConfig, QueryBoardAutomations, DeleteBoardAutomation, CreateBoardExport, GetExportJobStatus
 from ..events.item import GetItems, BulkArchiveItems, BulkDeleteItems, SetItemDescriptionContent, GetItemDependency, UpdateDependencyColumn, BatchUpdateDependencyColumn
 from ..events.user import GetUsers, GetMe, GetTeams, GetAccount
 from ..events.update import CreateNotification, QueryUpdates, CreateUpdate, EditUpdate, DeleteUpdate, LikeUpdate, UnlikeUpdate, PinUpdateToTop, UnpinUpdateFromTop
@@ -44,7 +44,7 @@ from ..events.asset import (
     UpdateAssetsOnItem,
 )
 from ..events.doc import QueryDocs, GetDoc, CreateDoc, ImportDocFromHtml
-from ..events.meta import GetComplexity, GetApiVersion, GetApiVersions
+from ..events.meta import GetComplexity, GetApiVersion, GetApiVersions, GetJobStatus
 from ..events.search import SearchItems, SearchBoards, SearchDocs, SearchUpdates, SearchUsers, SearchWorkspaces
 
 
@@ -1910,6 +1910,56 @@ class MondayApp(MondayContext):
         # Execute the delete board automation event.
         event = DeleteBoardAutomation(board_service=self._board_service)
         return event.execute(automation_id=automation_id, board_id=board_id)
+
+
+    # * method: create_board_export
+    def create_board_export(self, board_id: str, export_options: Optional[dict] = None, time_zone: str = None) -> Optional[ExportResult]:
+        '''
+        Create a board export, returning either a completed file or a started async job.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param export_options: Optional CreateBoardExportOptionsInput dict.
+        :type export_options: Optional[dict]
+        :param time_zone: Optional time zone for the export.
+        :type time_zone: str
+        :return: The ExportResult domain object, or None.
+        :rtype: Optional[ExportResult]
+        '''
+
+        # Execute the create board export event.
+        event = CreateBoardExport(board_service=self._board_service)
+        return event.execute(board_id=board_id, export_options=export_options, time_zone=time_zone)
+
+    # * method: get_export_job_status
+    def get_export_job_status(self, job_id: str) -> Optional[ExportJobStatusInfo]:
+        '''
+        Retrieve the status of an async board export job.
+
+        :param job_id: The export job ID.
+        :type job_id: str
+        :return: The ExportJobStatusInfo domain object, or None.
+        :rtype: Optional[ExportJobStatusInfo]
+        '''
+
+        # Execute the get export job status event.
+        event = GetExportJobStatus(board_service=self._board_service)
+        return event.execute(job_id=job_id)
+
+    # * method: get_job_status
+    def get_job_status(self, job_id: str) -> AsyncJobStatus:
+        '''
+        Retrieve the status of an async job.
+
+        :param job_id: The job ID.
+        :type job_id: str
+        :return: The AsyncJobStatus domain object.
+        :rtype: AsyncJobStatus
+        '''
+
+        # Execute the get job status event.
+        event = GetJobStatus(meta_service=self._meta_service)
+        return event.execute(job_id=job_id)
 
 
     # * method: __repr__

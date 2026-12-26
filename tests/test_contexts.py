@@ -2222,3 +2222,41 @@ def test_monday_app_board_automations():
     assert isinstance(deleted, BoardAutomationDeleteResult)
     assert deleted.is_success is False
     app._board_service.delete_board_automation.assert_called_once_with(automation_id='7', board_id='1')
+
+# *** tests: board export and job status contexts
+
+# ** test: board context create export
+def test_board_context_create_export():
+    from tiferet_monday.domain.board import ExportResult
+    svc = Mock()
+    svc.create_board_export.return_value = {'__typename': 'ExportAsyncJob', 'job_id': 'job-1'}
+    ctx = _board_context(svc)
+    result = ctx.create_export(export_options={'include_subitems': False})
+    assert isinstance(result, ExportResult)
+    assert result.typename == 'ExportAsyncJob'
+    assert result.job_id == 'job-1'
+    svc.create_board_export.assert_called_once_with(board_id='1', export_options={'include_subitems': False}, time_zone=None)
+
+
+# ** test: monday app board export and job status
+def test_monday_app_board_export_and_job_status():
+    from tiferet_monday.contexts.app import MondayApp
+    from tiferet_monday.domain.board import ExportResult, ExportJobStatusInfo
+    from tiferet_monday.domain.meta import AsyncJobStatus
+    app = MondayApp(api_key='test_key')
+    app._board_service = Mock()
+    app._meta_service = Mock()
+    app._board_service.create_board_export.return_value = {'__typename': 'ExportFile', 'download_url': 'https://example.test/file.csv'}
+    app._board_service.get_export_job_status.return_value = {'status': 'RUNNING'}
+    app._meta_service.get_job_status.return_value = {'id': 'job-2', 'status': 'PENDING'}
+    created = app.create_board_export('1', time_zone='UTC')
+    assert isinstance(created, ExportResult)
+    app._board_service.create_board_export.assert_called_once_with(board_id='1', export_options=None, time_zone='UTC')
+    export_status = app.get_export_job_status('job-1')
+    assert isinstance(export_status, ExportJobStatusInfo)
+    assert export_status.status == 'RUNNING'
+    app._board_service.get_export_job_status.assert_called_once_with(job_id='job-1')
+    job = app.get_job_status('job-2')
+    assert isinstance(job, AsyncJobStatus)
+    assert job.status == 'PENDING'
+    app._meta_service.get_job_status.assert_called_once_with(job_id='job-2')

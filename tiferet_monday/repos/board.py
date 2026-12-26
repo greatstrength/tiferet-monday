@@ -1625,3 +1625,73 @@ class BoardV2Repository(BoardService, MondayApiV2Repository):
             variables={'id': str(automation_id), 'boardId': str(board_id)},
             start_node=lambda data: data.get('delete_board_automation') or {},
         )
+
+
+    # * method: create_board_export
+    def create_board_export(self, board_id: str, export_options: Optional[dict] = None, time_zone: str = None) -> Optional[dict]:
+        '''
+        Create a board export, returning either a completed file or a started async job.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param export_options: Optional CreateBoardExportOptionsInput dict.
+        :type export_options: Optional[dict]
+        :param time_zone: Optional time zone for the export.
+        :type time_zone: str
+        :return: The export result data dict, or None.
+        :rtype: Optional[dict]
+        '''
+
+        # Build variables, omitting unset optional arguments.
+        variables = {'boardId': str(board_id)}
+        if export_options is not None:
+            variables['exportOptions'] = export_options
+        if time_zone is not None:
+            variables['timeZone'] = time_zone
+
+        # Execute the mutation.
+        return self.execute_query(
+            query="""
+                mutation ($boardId: ID!, $exportOptions: CreateBoardExportOptionsInput, $timeZone: String) {
+                    create_board_export (board_id: $boardId, export_options: $exportOptions, time_zone: $timeZone) {
+                        __typename
+                        ... on ExportFile {
+                            download_url
+                            expires_at
+                        }
+                        ... on ExportAsyncJob {
+                            job_id
+                        }
+                    }
+                }
+            """,
+            variables=variables,
+            start_node=lambda data: data.get('create_board_export'),
+        )
+
+    # * method: get_export_job_status
+    def get_export_job_status(self, job_id: str) -> Optional[dict]:
+        '''
+        Query the status of an async board export job.
+
+        :param job_id: The export job ID.
+        :type job_id: str
+        :return: The export job status data dict, or None.
+        :rtype: Optional[dict]
+        '''
+
+        # Execute the query.
+        return self.execute_query(
+            query="""
+                query ($jobId: ID!) {
+                    export_job_status (job_id: $jobId) {
+                        status
+                        download_url
+                        failure_reason
+                        failure_message
+                    }
+                }
+            """,
+            variables={'jobId': str(job_id)},
+            start_node=lambda data: data.get('export_job_status'),
+        )

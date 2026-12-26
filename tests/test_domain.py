@@ -718,3 +718,19 @@ def test_board_automations_page():
     assert empty.cursor is None
     assert BoardAutomationDeleteResult.model_validate({'is_success': True}).is_success is True
     assert BoardAutomationDeleteResult.model_validate({}).is_success is None
+
+# ** test: export result and job status models
+def test_export_result_and_job_status_models():
+    from tiferet_monday.domain.board import ExportResult, ExportJobStatusInfo
+    from tiferet_monday.domain.meta import AsyncJobStatus
+    export = ExportResult.model_validate({'__typename': 'ExportAsyncJob', 'job_id': 42})
+    assert export.typename == 'ExportAsyncJob'
+    assert export.job_id == '42'
+    assert ExportResult.model_validate({}).typename is None
+    info = ExportJobStatusInfo.model_validate({'status': 'CANCELLED'})
+    assert info.status == 'CANCELLED'
+    assert info.download_url is None
+    job = AsyncJobStatus.model_validate({'id': 7, 'status': 'FAILED', 'error': 'boom', 'result': None})
+    assert job.id == '7'
+    assert job.error == 'boom'
+    assert job.result is None

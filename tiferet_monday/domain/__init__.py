@@ -4,13 +4,13 @@
 
 # ** app
 from .settings import MondayDomainObject
-from .board import Board, Column, Group, RequiredColumns, BoardDependencies, DependencyColumnConfig, DependencyColumnConfigResult, BoardAutomation, AutomationsPage, BoardAutomationDeleteResult
+from .board import Board, Column, Group, RequiredColumns, BoardDependencies, DependencyColumnConfig, DependencyColumnConfigResult, BoardAutomation, AutomationsPage, BoardAutomationDeleteResult, ExportResult, ExportJobStatusInfo
 from .item import Item, ItemPage, Update, Reply, Like, UpdatePin, BulkItemOperationResult, DependencyEdge, ItemDependency
 from .user import User, Team, Account, AccountPlan, AccountProduct, PhotoUrl
 from .workspace import Workspace, Folder
 from .tag import Tag
 from .webhook import Webhook
-from .meta import Complexity, ApiVersion
+from .meta import Complexity, ApiVersion, AsyncJobResult, AsyncJobStatus
 from .analytics import (
     AggregateResult,
     AggregateResultEntry,

@@ -10,7 +10,7 @@ from pydantic import Field
 
 # ** app
 from .settings import MondayContext
-from ..domain.board import Board, Column, Group, RequiredColumns, BoardDependencies, DependencyColumnConfigResult, AutomationsPage, BoardAutomationDeleteResult
+from ..domain.board import Board, Column, Group, RequiredColumns, BoardDependencies, DependencyColumnConfigResult, AutomationsPage, BoardAutomationDeleteResult, ExportResult
 from ..domain.analytics import AggregateQueryResult, ItemsHistoryResultSet, AggregateHistoryResultSet
 from ..domain.item import ItemPage, BulkItemOperationResult, ItemDependency
 from ..domain.settings import MondayDomainObject
@@ -44,6 +44,7 @@ from ..events.board import (
     GetDependencyColumnConfig,
     QueryBoardAutomations,
     DeleteBoardAutomation,
+    CreateBoardExport,
     ChangeColumnTitle,
     ChangeColumnMetadata,
     DeleteBoardColumn,
@@ -1191,6 +1192,24 @@ class BoardContext(MondayContext):
         # Execute the delete board automation event for this board.
         event = DeleteBoardAutomation(board_service=self._board_service)
         return event.execute(automation_id=automation_id, board_id=self.id)
+
+
+    # * method: create_export
+    def create_export(self, export_options: Optional[dict] = None, time_zone: str = None) -> Optional[ExportResult]:
+        '''
+        Create an export of this board.
+
+        :param export_options: Optional CreateBoardExportOptionsInput dict.
+        :type export_options: Optional[dict]
+        :param time_zone: Optional time zone for the export.
+        :type time_zone: str
+        :return: The ExportResult domain object, or None.
+        :rtype: Optional[ExportResult]
+        '''
+
+        # Execute the create board export event for this board.
+        event = CreateBoardExport(board_service=self._board_service)
+        return event.execute(board_id=self.id, export_options=export_options, time_zone=time_zone)
 
 
     # * method: __repr__

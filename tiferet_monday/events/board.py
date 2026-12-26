@@ -8,7 +8,7 @@ from typing import Any, Dict, List, Optional
 # ** app
 from .settings import MondayEvent
 from ..interfaces.board import BoardService
-from ..domain.board import Board, Column, Group, RequiredColumns, BoardDependencies, DependencyColumnConfigResult, AutomationsPage, BoardAutomationDeleteResult
+from ..domain.board import Board, Column, Group, RequiredColumns, BoardDependencies, DependencyColumnConfigResult, AutomationsPage, BoardAutomationDeleteResult, ExportResult, ExportJobStatusInfo
 from ..domain.item import ItemPage
 from ..domain.analytics import AggregateQueryResult, ItemsHistoryResultSet, AggregateHistoryResultSet
 
@@ -1777,3 +1777,97 @@ class DeleteBoardAutomation(MondayEvent):
 
         # Return the delete result domain object.
         return BoardAutomationDeleteResult.model_validate(data or {})
+
+
+# ** event: create_board_export
+class CreateBoardExport(MondayEvent):
+    '''
+    Event to create a board export.
+    '''
+
+    # * attribute: board_service
+    board_service: BoardService
+
+    # * init
+    def __init__(self, board_service: BoardService):
+        '''
+        Initialize the CreateBoardExport event.
+
+        :param board_service: The board service.
+        :type board_service: BoardService
+        '''
+
+        # Set the board service dependency.
+        self.board_service = board_service
+
+    # * method: execute
+    def execute(self, board_id: str, export_options: Optional[dict] = None, time_zone: str = None, **kwargs) -> Optional[ExportResult]:
+        '''
+        Create a board export.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param export_options: Optional CreateBoardExportOptionsInput dict.
+        :type export_options: Optional[dict]
+        :param time_zone: Optional time zone for the export.
+        :type time_zone: str
+        :return: The ExportResult domain object, or None.
+        :rtype: Optional[ExportResult]
+        '''
+
+        # Create the board export via the service.
+        data = self.board_service.create_board_export(
+            board_id=board_id,
+            export_options=export_options,
+            time_zone=time_zone,
+        )
+
+        # Return None when no export result is available.
+        if not data:
+            return None
+
+        # Return the export result domain object.
+        return ExportResult.model_validate(data)
+
+
+# ** event: get_export_job_status
+class GetExportJobStatus(MondayEvent):
+    '''
+    Event to retrieve the status of an async board export job.
+    '''
+
+    # * attribute: board_service
+    board_service: BoardService
+
+    # * init
+    def __init__(self, board_service: BoardService):
+        '''
+        Initialize the GetExportJobStatus event.
+
+        :param board_service: The board service.
+        :type board_service: BoardService
+        '''
+
+        # Set the board service dependency.
+        self.board_service = board_service
+
+    # * method: execute
+    def execute(self, job_id: str, **kwargs) -> Optional[ExportJobStatusInfo]:
+        '''
+        Retrieve the status of an async board export job.
+
+        :param job_id: The export job ID.
+        :type job_id: str
+        :return: The ExportJobStatusInfo domain object, or None.
+        :rtype: Optional[ExportJobStatusInfo]
+        '''
+
+        # Query the export job status via the service.
+        data = self.board_service.get_export_job_status(job_id=job_id)
+
+        # Return None when no export job status is available.
+        if not data:
+            return None
+
+        # Return the export job status domain object.
+        return ExportJobStatusInfo.model_validate(data)

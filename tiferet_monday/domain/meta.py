@@ -3,7 +3,7 @@
 # *** imports
 
 # ** core
-from typing import Optional
+from typing import Any, Optional
 
 # ** infra
 from pydantic import Field
@@ -67,4 +67,78 @@ class ApiVersion(MondayDomainObject):
     kind: Optional[str] = Field(
         default=None,
         description='The API version kind (current / deprecated / dev / maintenance / old__maintenance / old_previous_maintenance / previous_maintenance / release_candidate).'
+    )
+
+
+# ** model: async_job_result
+class AsyncJobResult(MondayDomainObject):
+    '''
+    Represents structured result data for a completed or partially completed async operation.
+    '''
+
+    # * attribute: total
+    total: Optional[int] = Field(
+        default=None,
+        description='The total number of items in the operation.'
+    )
+
+    # * attribute: succeeded
+    succeeded: Optional[int] = Field(
+        default=None,
+        description='The number of successfully processed items.'
+    )
+
+    # * attribute: failed
+    failed: Optional[int] = Field(
+        default=None,
+        description='The number of items that failed.'
+    )
+
+    # * attribute: details
+    details: Optional[Any] = Field(
+        default=None,
+        description='Operation-specific details (failed item IDs, report URLs, etc.).'
+    )
+
+
+# ** model: async_job_status
+class AsyncJobStatus(MondayDomainObject):
+    '''
+    Represents status information for an async job.
+    '''
+
+    # * attribute: id
+    id: Optional[str] = Field(
+        default=None,
+        description='The unique job identifier.'
+    )
+
+    # * attribute: status
+    status: Optional[str] = Field(
+        default=None,
+        description='The current job status (PENDING / RUNNING / COMPLETED / FAILED / EXPIRED / CANCELLED).'
+    )
+
+    # * attribute: created_at
+    created_at: Optional[str] = Field(
+        default=None,
+        description='When the job was created (ISO 8601).'
+    )
+
+    # * attribute: updated_at
+    updated_at: Optional[str] = Field(
+        default=None,
+        description='When the job was last updated (ISO 8601).'
+    )
+
+    # * attribute: error
+    error: Optional[str] = Field(
+        default=None,
+        description='The error description if the job failed.'
+    )
+
+    # * attribute: result
+    result: Optional[AsyncJobResult] = Field(
+        default=None,
+        description='The structured result data for completed or partially completed operations.'
     )

@@ -373,3 +373,67 @@ class BoardAutomationDeleteResult(MondayDomainObject):
         default=None,
         description='Whether the deletion was successful.'
     )
+
+
+# ** model: export_result
+class ExportResult(MondayDomainObject):
+    '''
+    Represents the result of create_board_export (ExportResult union).
+    ExportFile carries download_url and expires_at; ExportAsyncJob carries job_id.
+    '''
+
+    # * attribute: typename
+    typename: Optional[str] = Field(
+        default=None,
+        alias='__typename',
+        description='The concrete union member type name (ExportFile or ExportAsyncJob).'
+    )
+
+    # * attribute: download_url
+    download_url: Optional[str] = Field(
+        default=None,
+        description='The presigned URL to download the exported file (ExportFile).'
+    )
+
+    # * attribute: expires_at
+    expires_at: Optional[str] = Field(
+        default=None,
+        description='When download_url stops working, ISO 8601 (ExportFile).'
+    )
+
+    # * attribute: job_id
+    job_id: Optional[str] = Field(
+        default=None,
+        description='The opaque export job identifier to pass to export_job_status (ExportAsyncJob).'
+    )
+
+
+# ** model: export_job_status_info
+class ExportJobStatusInfo(MondayDomainObject):
+    '''
+    Represents the status of an async board export job, including the download URL when completed.
+    '''
+
+    # * attribute: status
+    status: Optional[str] = Field(
+        default=None,
+        description='The current job status (RUNNING / COMPLETED / FAILED / CANCELLED).'
+    )
+
+    # * attribute: download_url
+    download_url: Optional[str] = Field(
+        default=None,
+        description='The presigned download URL, available only when the job completed successfully and the URL has not expired.'
+    )
+
+    # * attribute: failure_reason
+    failure_reason: Optional[str] = Field(
+        default=None,
+        description='The structured reason for failure, populated only when the job failed.'
+    )
+
+    # * attribute: failure_message
+    failure_message: Optional[str] = Field(
+        default=None,
+        description='The human-readable error detail, populated only when the job failed and the reason exposes safe text.'
+    )

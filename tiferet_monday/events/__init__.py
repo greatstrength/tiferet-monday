@@ -72,6 +72,7 @@ from .meta import (
     GetComplexity,
     GetApiVersion,
     GetApiVersions,
+    GetJobStatus,
 )
 
 from .board import (
@@ -90,6 +91,8 @@ from .board import (
     GetDependencyColumnConfig,
     QueryBoardAutomations,
     DeleteBoardAutomation,
+    CreateBoardExport,
+    GetExportJobStatus,
 )
 
 from .search import (

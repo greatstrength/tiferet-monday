@@ -50,3 +50,17 @@ class MetaService(MondayService):
         :rtype: List[dict]
         '''
         raise NotImplementedError()
+
+
+    # * method: get_job_status
+    @abstractmethod
+    def get_job_status(self, job_id: str) -> dict:
+        '''
+        Query the status of an async job.
+
+        :param job_id: The job ID.
+        :type job_id: str
+        :return: The async job status data dict.
+        :rtype: dict
+        '''
+        raise NotImplementedError()

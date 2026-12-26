@@ -1934,3 +1934,57 @@ def test_board_automation_events_exported():
         assert hasattr(events, name)
     for name in ('BoardAutomation', 'AutomationsPage', 'BoardAutomationDeleteResult'):
         assert hasattr(domain, name)
+
+# *** tests: board export and job status events
+
+# ** test: create_board_export_event
+def test_create_board_export_event():
+    from tiferet_monday.events.board import CreateBoardExport
+    from tiferet_monday.domain.board import ExportResult
+    svc = Mock()
+    svc.create_board_export.return_value = {'__typename': 'ExportFile', 'download_url': 'https://example.test/file.csv', 'expires_at': '2026-12-27T00:00:00Z'}
+    result = CreateBoardExport(board_service=svc).execute(board_id='1', time_zone='UTC')
+    assert isinstance(result, ExportResult)
+    assert result.typename == 'ExportFile'
+    assert result.download_url == 'https://example.test/file.csv'
+    assert result.job_id is None
+    svc.create_board_export.assert_called_once_with(board_id='1', export_options=None, time_zone='UTC')
+    svc.create_board_export.return_value = None
+    assert CreateBoardExport(board_service=svc).execute(board_id='1') is None
+
+
+# ** test: get_export_job_status_event
+def test_get_export_job_status_event():
+    from tiferet_monday.events.board import GetExportJobStatus
+    from tiferet_monday.domain.board import ExportJobStatusInfo
+    svc = Mock()
+    svc.get_export_job_status.return_value = {'status': 'FAILED', 'failure_reason': 'ITEM_LIMIT_EXCEEDED', 'failure_message': 'Too many items'}
+    result = GetExportJobStatus(board_service=svc).execute(job_id='job-1')
+    assert isinstance(result, ExportJobStatusInfo)
+    assert result.failure_reason == 'ITEM_LIMIT_EXCEEDED'
+    svc.get_export_job_status.assert_called_once_with(job_id='job-1')
+    svc.get_export_job_status.return_value = None
+    assert GetExportJobStatus(board_service=svc).execute(job_id='job-1') is None
+
+
+# ** test: get_job_status_event
+def test_get_job_status_event():
+    from tiferet_monday.events.meta import GetJobStatus
+    from tiferet_monday.domain.meta import AsyncJobStatus
+    svc = Mock()
+    svc.get_job_status.return_value = {'id': 'job-1', 'status': 'COMPLETED', 'result': {'total': 3, 'succeeded': 2, 'failed': 1, 'details': {'failed_ids': ['9']}}}
+    result = GetJobStatus(meta_service=svc).execute(job_id='job-1')
+    assert isinstance(result, AsyncJobStatus)
+    assert result.status == 'COMPLETED'
+    assert result.result.failed == 1
+    assert result.result.details == {'failed_ids': ['9']}
+    svc.get_job_status.assert_called_once_with(job_id='job-1')
+
+
+# ** test: export and job status events exported
+def test_export_and_job_status_events_exported():
+    from tiferet_monday import events, domain
+    for name in ('CreateBoardExport', 'GetExportJobStatus', 'GetJobStatus'):
+        assert hasattr(events, name)
+    for name in ('ExportResult', 'ExportJobStatusInfo', 'AsyncJobResult', 'AsyncJobStatus'):
+        assert hasattr(domain, name)

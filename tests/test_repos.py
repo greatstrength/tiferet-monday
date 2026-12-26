@@ -2828,3 +2828,57 @@ def test_board_delete_board_automation(mock_post):
     payload = mock_post.call_args.kwargs['json']
     assert 'delete_board_automation (id: $id, board_id: $boardId)' in payload['query']
     assert payload['variables'] == {'id': '7', 'boardId': '1'}
+
+# *** tests: board export and async job status
+
+# ** test: create_board_export repo
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_board_create_board_export(mock_post):
+    mock_post.return_value = _mock_response({'create_board_export': {'__typename': 'ExportAsyncJob', 'job_id': 'job-1'}})
+    repo = BoardV2Repository('test_key')
+    options = {'include_subitems': True, 'header_row': 'TITLE'}
+    result = repo.create_board_export(board_id='1', export_options=options, time_zone='America/Phoenix')
+    assert result['job_id'] == 'job-1'
+    payload = mock_post.call_args.kwargs['json']
+    assert 'create_board_export (board_id: $boardId, export_options: $exportOptions, time_zone: $timeZone)' in payload['query']
+    assert '$exportOptions: CreateBoardExportOptionsInput' in payload['query']
+    assert '... on ExportFile {' in payload['query']
+    assert '... on ExportAsyncJob {' in payload['query']
+    assert payload['variables'] == {'boardId': '1', 'exportOptions': options, 'timeZone': 'America/Phoenix'}
+
+
+# ** test: create_board_export repo omits optional args
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_board_create_board_export_omits_optional(mock_post):
+    mock_post.return_value = _mock_response({'create_board_export': None})
+    repo = BoardV2Repository('test_key')
+    assert repo.create_board_export(board_id='1') is None
+    payload = mock_post.call_args.kwargs['json']
+    assert payload['variables'] == {'boardId': '1'}
+
+
+# ** test: export_job_status repo
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_board_get_export_job_status(mock_post):
+    mock_post.return_value = _mock_response({'export_job_status': {'status': 'COMPLETED', 'download_url': 'https://example.test/file.csv'}})
+    repo = BoardV2Repository('test_key')
+    result = repo.get_export_job_status(job_id='job-1')
+    assert result['status'] == 'COMPLETED'
+    payload = mock_post.call_args.kwargs['json']
+    assert 'export_job_status (job_id: $jobId)' in payload['query']
+    assert 'failure_reason' in payload['query']
+    assert payload['variables'] == {'jobId': 'job-1'}
+
+
+# ** test: job_status repo
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_meta_get_job_status(mock_post):
+    from tiferet_monday.repos.meta import MetaV2Repository
+    mock_post.return_value = _mock_response({'job_status': {'id': 'job-1', 'status': 'RUNNING'}})
+    repo = MetaV2Repository('test_key')
+    result = repo.get_job_status(job_id='job-1')
+    assert result['status'] == 'RUNNING'
+    payload = mock_post.call_args.kwargs['json']
+    assert 'job_status (job_id: $jobId)' in payload['query']
+    assert 'succeeded' in payload['query']
+    assert payload['variables'] == {'jobId': 'job-1'}
