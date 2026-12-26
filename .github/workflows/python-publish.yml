@@ -1,3 +1,4 @@
+# QA operator workflow write check
 # Publishes Tiferet Monday to PyPI.
 #
 # Alpha tags (v*a*) publish on tag push and do not run unit tests.
