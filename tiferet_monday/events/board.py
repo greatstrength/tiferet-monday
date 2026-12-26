@@ -347,6 +347,8 @@ class CreateBoardItem(MondayEvent):
                 group_id: str = None,
                 column_values: Dict[str, Any] = None,
                 create_labels_if_missing: bool = False,
+                position_relative_method: str = None,
+                relative_to: str = None,
                 **kwargs) -> dict:
         '''
         Create a new item in a board. Returns raw dict for context wrapping.
@@ -372,6 +374,8 @@ class CreateBoardItem(MondayEvent):
             group_id=group_id,
             column_values=column_values,
             create_labels_if_missing=create_labels_if_missing,
+            **({'position_relative_method': position_relative_method} if position_relative_method is not None else {}),
+            **({'relative_to': relative_to} if relative_to is not None else {}),
         )
 
 # ** event: archive_board

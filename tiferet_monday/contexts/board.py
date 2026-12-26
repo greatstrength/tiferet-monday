@@ -358,7 +358,7 @@ class BoardContext(MondayContext):
         return event.execute(board_id=self.id)
 
     # * method: create_item
-    def create_item(self, item_name: str, group_id: str = None, column_values: Dict[str, Any] = None, **kwargs):
+    def create_item(self, item_name: str, group_id: str = None, column_values: Dict[str, Any] = None, create_labels_if_missing: bool = False, position_relative_method: str = None, relative_to: str = None, **kwargs):
         '''
         Create a new item in this board. Returns an ItemContext.
 
@@ -382,6 +382,9 @@ class BoardContext(MondayContext):
             item_name=item_name,
             group_id=group_id,
             column_values=column_values,
+            create_labels_if_missing=create_labels_if_missing,
+            position_relative_method=position_relative_method,
+            relative_to=relative_to,
             **kwargs,
         )
 

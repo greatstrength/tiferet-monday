@@ -16,4 +16,5 @@ from .item import (
     MoveItemToBoard,
     ChangeItemPosition,
     ClearItemUpdates,
+    ChangeJsonColumnValue,
 )

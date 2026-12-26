@@ -197,7 +197,7 @@ class ItemV2Repository(ItemService, MondayApiV2Repository):
         )
 
     # * method: change_simple_column_value
-    def change_simple_column_value(self, item_id: str, board_id: str, column_id: str, value: str) -> dict:
+    def change_simple_column_value(self, item_id: str, board_id: str, column_id: str, value: str, create_labels_if_missing: Optional[bool] = None) -> dict:
         '''
         Change a simple column value.
 
@@ -213,28 +213,37 @@ class ItemV2Repository(ItemService, MondayApiV2Repository):
         :rtype: dict
         '''
 
+        # Build variables, omitting the label flag when unset.
+        variables = {
+            'itemId': int(item_id),
+            'boardId': int(board_id),
+            'columnId': column_id,
+            'value': value,
+        }
+        decl = ''
+        arg = ''
+        if create_labels_if_missing is not None:
+            variables['createLabels'] = create_labels_if_missing
+            decl = ', $createLabels: Boolean'
+            arg = ', create_labels_if_missing: $createLabels'
+
         # Execute the mutation.
         return self.execute_query(
-            query="""
-                mutation ($itemId: ID!, $boardId: ID!, $columnId: String!, $value: String!) {
-                    change_simple_column_value (item_id: $itemId, board_id: $boardId, column_id: $columnId, value: $value) {
+            query=f"""
+                mutation ($itemId: ID!, $boardId: ID!, $columnId: String!, $value: String!{decl}) {{
+                    change_simple_column_value (item_id: $itemId, board_id: $boardId, column_id: $columnId, value: $value{arg}) {{
                         id
                         name
-                        board { id }
-                    }
-                }
+                        board {{ id }}
+                    }}
+                }}
             """,
-            variables={
-                'itemId': int(item_id),
-                'boardId': int(board_id),
-                'columnId': column_id,
-                'value': value,
-            },
+            variables=variables,
             start_node=lambda data: data.get('change_simple_column_value', {}),
         )
 
     # * method: change_multiple_column_values
-    def change_multiple_column_values(self, item_id: str, board_id: str, column_values: Dict[str, Any]) -> dict:
+    def change_multiple_column_values(self, item_id: str, board_id: str, column_values: Dict[str, Any], create_labels_if_missing: Optional[bool] = None) -> dict:
         '''
         Change multiple column values.
 
@@ -248,27 +257,36 @@ class ItemV2Repository(ItemService, MondayApiV2Repository):
         :rtype: dict
         '''
 
+        # Build variables, omitting the label flag when unset.
+        variables = {
+            'itemId': int(item_id),
+            'boardId': int(board_id),
+            'columnValues': json.dumps(column_values),
+        }
+        decl = ''
+        arg = ''
+        if create_labels_if_missing is not None:
+            variables['createLabels'] = create_labels_if_missing
+            decl = ', $createLabels: Boolean'
+            arg = ', create_labels_if_missing: $createLabels'
+
         # Execute the mutation.
         return self.execute_query(
-            query="""
-                mutation ($itemId: ID!, $boardId: ID!, $columnValues: JSON!) {
-                    change_multiple_column_values (item_id: $itemId, board_id: $boardId, column_values: $columnValues) {
+            query=f"""
+                mutation ($itemId: ID!, $boardId: ID!, $columnValues: JSON!{decl}) {{
+                    change_multiple_column_values (item_id: $itemId, board_id: $boardId, column_values: $columnValues{arg}) {{
                         id
                         name
-                        board { id }
-                    }
-                }
+                        board {{ id }}
+                    }}
+                }}
             """,
-            variables={
-                'itemId': int(item_id),
-                'boardId': int(board_id),
-                'columnValues': json.dumps(column_values),
-            },
+            variables=variables,
             start_node=lambda data: data.get('change_multiple_column_values', {}),
         )
 
     # * method: create_subitem
-    def create_subitem(self, parent_item_id: str, item_name: str, column_values: Dict[str, Any] = None) -> dict:
+    def create_subitem(self, parent_item_id: str, item_name: str, column_values: Dict[str, Any] = None, create_labels_if_missing: Optional[bool] = None) -> dict:
         '''
         Create a subitem.
 
@@ -282,22 +300,31 @@ class ItemV2Repository(ItemService, MondayApiV2Repository):
         :rtype: dict
         '''
 
+        # Build variables, omitting the label flag when unset.
+        variables = {
+            'parentItemId': int(parent_item_id),
+            'itemName': item_name,
+            'columnValues': json.dumps(column_values) if column_values else None,
+        }
+        decl = ''
+        arg = ''
+        if create_labels_if_missing is not None:
+            variables['createLabels'] = create_labels_if_missing
+            decl = ', $createLabels: Boolean'
+            arg = ', create_labels_if_missing: $createLabels'
+
         # Execute the mutation.
         return self.execute_query(
-            query="""
-                mutation ($parentItemId: ID!, $itemName: String!, $columnValues: JSON) {
-                    create_subitem (parent_item_id: $parentItemId, item_name: $itemName, column_values: $columnValues) {
+            query=f"""
+                mutation ($parentItemId: ID!, $itemName: String!, $columnValues: JSON{decl}) {{
+                    create_subitem (parent_item_id: $parentItemId, item_name: $itemName, column_values: $columnValues{arg}) {{
                         id
                         name
-                        board { id }
-                    }
-                }
+                        board {{ id }}
+                    }}
+                }}
             """,
-            variables={
-                'parentItemId': int(parent_item_id),
-                'itemName': item_name,
-                'columnValues': json.dumps(column_values) if column_values else None,
-            },
+            variables=variables,
             start_node=lambda data: data.get('create_subitem', {}),
         )
 
@@ -597,4 +624,56 @@ class ItemV2Repository(ItemService, MondayApiV2Repository):
             """,
             variables={'itemId': int(item_id)},
             start_node=lambda data: data.get('clear_item_updates', {}),
+        )
+
+    # * method: change_column_value
+    def change_column_value(self, item_id: str, board_id: str, column_id: str, value: Any, create_labels_if_missing: Optional[bool] = None) -> dict:
+        '''
+        Change a column value using a full JSON column payload.
+        Serializes dict or list values with json.dumps; passes strings through unchanged.
+
+        :param item_id: The item ID.
+        :type item_id: str
+        :param board_id: The board ID.
+        :type board_id: str
+        :param column_id: The column ID.
+        :type column_id: str
+        :param value: The new JSON column value, as a dict, list, or pre-serialized JSON string.
+        :type value: Any
+        :param create_labels_if_missing: Optional flag to create missing status or dropdown labels.
+        :type create_labels_if_missing: Optional[bool]
+        :return: The updated item data.
+        :rtype: dict
+        '''
+
+        # Serialize non-string values to a JSON string.
+        serialized = value if isinstance(value, str) else json.dumps(value)
+
+        # Build variables, omitting the label flag when unset.
+        variables = {
+            'itemId': int(item_id),
+            'boardId': int(board_id),
+            'columnId': column_id,
+            'value': serialized,
+        }
+        decl = ''
+        arg = ''
+        if create_labels_if_missing is not None:
+            variables['createLabels'] = create_labels_if_missing
+            decl = ', $createLabels: Boolean'
+            arg = ', create_labels_if_missing: $createLabels'
+
+        # Execute the mutation.
+        return self.execute_query(
+            query=f"""
+                mutation ($itemId: ID!, $boardId: ID!, $columnId: String!, $value: JSON!{decl}) {{
+                    change_column_value (item_id: $itemId, board_id: $boardId, column_id: $columnId, value: $value{arg}) {{
+                        id
+                        name
+                        board {{ id }}
+                    }}
+                }}
+            """,
+            variables=variables,
+            start_node=lambda data: data.get('change_column_value', {}),
         )

@@ -25,6 +25,7 @@ from ..events.item import (
     MoveItemToBoard,
     ChangeItemPosition,
     ClearItemUpdates,
+    ChangeJsonColumnValue,
 )
 from ..events.update import QueryUpdates
 from ..events.asset import AddFileToColumn, QueryItemAssets, UpdateAssetsOnItem
@@ -165,7 +166,7 @@ class ItemContext(MondayContext):
         return list(wrapper.cvs)
 
     # * method: change_column_value
-    def change_column_value(self, column_id: str, value: str) -> 'ItemContext':
+    def change_column_value(self, column_id: str, value: str, create_labels_if_missing: Optional[bool] = None) -> 'ItemContext':
         '''
         Change a simple column value on this item. Returns a refreshed ItemContext.
 
@@ -179,11 +180,15 @@ class ItemContext(MondayContext):
 
         # Execute the change column value event.
         event = ChangeColumnValue(item_service=self._item_service)
+        call_kwargs = {}
+        if create_labels_if_missing is not None:
+            call_kwargs['create_labels_if_missing'] = create_labels_if_missing
         data = event.execute(
             item_id=self.id,
             board_id=self.board_id,
             column_id=column_id,
             value=value,
+            **call_kwargs,
         )
 
         # Return a refreshed ItemContext.
@@ -194,7 +199,7 @@ class ItemContext(MondayContext):
         )
 
     # * method: create_subitem
-    def create_subitem(self, item_name: str, column_values: Dict[str, Any] = None) -> 'ItemContext':
+    def create_subitem(self, item_name: str, column_values: Dict[str, Any] = None, create_labels_if_missing: Optional[bool] = None) -> 'ItemContext':
         '''
         Create a subitem under this item. Returns the new ItemContext.
 
@@ -208,10 +213,14 @@ class ItemContext(MondayContext):
 
         # Execute the create subitem event.
         event = CreateSubitem(item_service=self._item_service)
+        call_kwargs = {}
+        if create_labels_if_missing is not None:
+            call_kwargs['create_labels_if_missing'] = create_labels_if_missing
         data = event.execute(
             parent_item_id=self.id,
             item_name=item_name,
             column_values=column_values,
+            **call_kwargs,
         )
 
         # Return the new ItemContext.
@@ -318,7 +327,7 @@ class ItemContext(MondayContext):
         )
 
     # * method: change_multiple_column_values
-    def change_multiple_column_values(self, column_values: Dict[str, Any]) -> 'ItemContext':
+    def change_multiple_column_values(self, column_values: Dict[str, Any], create_labels_if_missing: Optional[bool] = None) -> 'ItemContext':
         '''
         Change multiple column values on this item.
 
@@ -330,10 +339,14 @@ class ItemContext(MondayContext):
 
         # Execute the change multiple column values event.
         event = ChangeMultipleColumnValues(item_service=self._item_service)
+        call_kwargs = {}
+        if create_labels_if_missing is not None:
+            call_kwargs['create_labels_if_missing'] = create_labels_if_missing
         data = event.execute(
             item_id=self.id,
             board_id=self.board_id,
             column_values=column_values,
+            **call_kwargs,
         )
 
         # Return a refreshed ItemContext.
@@ -532,6 +545,36 @@ class ItemContext(MondayContext):
         data = event.execute(item_id=self.id)
 
         # Return the refreshed ItemContext.
+        return self._refresh(data)
+
+    # * method: change_json_column_value
+    def change_json_column_value(self, column_id: str, value: Any, create_labels_if_missing: Optional[bool] = None) -> 'ItemContext':
+        '''
+        Change a column value on this item using a full JSON column payload.
+        Distinct from change_column_value, which changes a simple string column value.
+        Returns a refreshed ItemContext.
+
+        :param column_id: The column ID.
+        :type column_id: str
+        :param value: The new JSON column value, as a dict, list, or pre-serialized JSON string.
+        :type value: Any
+        :param create_labels_if_missing: Optional flag to create missing status or dropdown labels.
+        :type create_labels_if_missing: Optional[bool]
+        :return: The updated ItemContext.
+        :rtype: ItemContext
+        '''
+
+        # Execute the change JSON column value event.
+        event = ChangeJsonColumnValue(item_service=self._item_service)
+        data = event.execute(
+            item_id=self.id,
+            board_id=self.board_id,
+            column_id=column_id,
+            value=value,
+            create_labels_if_missing=create_labels_if_missing,
+        )
+
+        # Return a refreshed ItemContext.
         return self._refresh(data)
 
     # * method: __repr__

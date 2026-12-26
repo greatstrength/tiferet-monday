@@ -836,3 +836,86 @@ def test_item_context_clear_updates():
     assert isinstance(result, ItemContext)
     assert result.id == '10'
     svc.clear_item_updates.assert_called_once_with(item_id='10')
+
+
+# *** tests: json column value and label options on contexts
+
+# ** test: change_json_column_value
+def test_item_context_change_json_column_value():
+    svc = Mock()
+    svc.change_column_value.return_value = ITEM_PAYLOAD
+    ctx = _item_context(svc)
+    result = ctx.change_json_column_value('status', {'label': 'Done'}, create_labels_if_missing=True)
+    assert isinstance(result, ItemContext)
+    assert result.id == '10'
+    svc.change_column_value.assert_called_once_with(
+        item_id='10',
+        board_id='1',
+        column_id='status',
+        value={'label': 'Done'},
+        create_labels_if_missing=True,
+    )
+
+
+# ** test: change_column_value_remains_simple
+def test_item_context_change_column_value_remains_simple():
+    svc = Mock()
+    svc.change_simple_column_value.return_value = ITEM_PAYLOAD
+    ctx = _item_context(svc)
+    result = ctx.change_column_value('text', 'hello')
+    assert result.id == '10'
+    svc.change_simple_column_value.assert_called_once_with(item_id='10', board_id='1', column_id='text', value='hello')
+    svc.change_column_value.assert_not_called()
+
+
+# ** test: change_column_value_create_labels
+def test_item_context_change_column_value_create_labels():
+    svc = Mock()
+    svc.change_simple_column_value.return_value = ITEM_PAYLOAD
+    ctx = _item_context(svc)
+    ctx.change_column_value('status', 'New', create_labels_if_missing=True)
+    svc.change_simple_column_value.assert_called_once_with(
+        item_id='10', board_id='1', column_id='status', value='New', create_labels_if_missing=True,
+    )
+
+
+# ** test: change_multiple_column_values_create_labels
+def test_item_context_change_multiple_column_values_create_labels():
+    svc = Mock()
+    svc.change_multiple_column_values.return_value = ITEM_PAYLOAD
+    ctx = _item_context(svc)
+    ctx.change_multiple_column_values({'status': 'New'}, create_labels_if_missing=True)
+    svc.change_multiple_column_values.assert_called_once_with(
+        item_id='10', board_id='1', column_values={'status': 'New'}, create_labels_if_missing=True,
+    )
+
+
+# ** test: create_subitem_create_labels
+def test_item_context_create_subitem_create_labels():
+    svc = Mock()
+    svc.create_subitem.return_value = dict(ITEM_PAYLOAD, id='30')
+    ctx = _item_context(svc)
+    result = ctx.create_subitem('Sub', create_labels_if_missing=True)
+    assert result.id == '30'
+    svc.create_subitem.assert_called_once_with(
+        parent_item_id='10', item_name='Sub', column_values=None, create_labels_if_missing=True,
+    )
+
+
+# ** test: board_context_create_item_positioning
+def test_board_context_create_item_positioning():
+    svc = Mock()
+    svc.create_item.return_value = {'id': '11', 'name': 'New', 'board': {'id': '1'}, 'group': {'id': 'topics'}}
+    ctx = _board_context(svc)
+    result = ctx.create_item('New', position_relative_method='after_at', relative_to='10', create_labels_if_missing=True)
+    assert isinstance(result, ItemContext)
+    assert result.id == '11'
+    svc.create_item.assert_called_once_with(
+        board_id='1',
+        item_name='New',
+        group_id=None,
+        column_values=None,
+        create_labels_if_missing=True,
+        position_relative_method='after_at',
+        relative_to='10',
+    )

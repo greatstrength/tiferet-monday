@@ -1144,3 +1144,104 @@ def test_item_clear_updates(mock_post):
     payload = mock_post.call_args.kwargs['json']
     assert 'clear_item_updates (item_id: $itemId)' in payload['query']
     assert payload['variables'] == {'itemId': 10}
+
+
+# *** tests: json column value mutation and label options
+
+# ** test: change_column_value_serializes_dict
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_item_change_column_value_serializes_dict(mock_post):
+    mock_post.return_value = _mock_response({'change_column_value': ITEM_FIELDS})
+    repo = ItemV2Repository('test_key')
+    result = repo.change_column_value(item_id='10', board_id='1', column_id='status', value={'label': 'Done'})
+    assert result['id'] == '10'
+    payload = mock_post.call_args.kwargs['json']
+    assert 'change_column_value (item_id: $itemId, board_id: $boardId, column_id: $columnId, value: $value)' in payload['query']
+    assert '$value: JSON!' in payload['query']
+    assert 'create_labels_if_missing' not in payload['query']
+    assert payload['variables'] == {'itemId': 10, 'boardId': 1, 'columnId': 'status', 'value': json.dumps({'label': 'Done'})}
+
+
+# ** test: change_column_value_passes_string_and_labels
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_item_change_column_value_passes_string_and_labels(mock_post):
+    mock_post.return_value = _mock_response({'change_column_value': ITEM_FIELDS})
+    repo = ItemV2Repository('test_key')
+    repo.change_column_value(item_id='10', board_id='1', column_id='status', value='{"label": "New"}', create_labels_if_missing=True)
+    payload = mock_post.call_args.kwargs['json']
+    assert 'create_labels_if_missing: $createLabels' in payload['query']
+    assert payload['variables']['value'] == '{"label": "New"}'
+    assert payload['variables']['createLabels'] is True
+
+
+# ** test: change_simple_column_value_create_labels
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_item_change_simple_column_value_create_labels(mock_post):
+    mock_post.return_value = _mock_response({'change_simple_column_value': ITEM_FIELDS})
+    repo = ItemV2Repository('test_key')
+    repo.change_simple_column_value(item_id='10', board_id='1', column_id='status', value='New', create_labels_if_missing=True)
+    payload = mock_post.call_args.kwargs['json']
+    assert 'change_simple_column_value (' in payload['query']
+    assert 'create_labels_if_missing: $createLabels' in payload['query']
+    assert payload['variables'] == {'itemId': 10, 'boardId': 1, 'columnId': 'status', 'value': 'New', 'createLabels': True}
+
+
+# ** test: change_simple_column_value_default_unchanged
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_item_change_simple_column_value_default_unchanged(mock_post):
+    mock_post.return_value = _mock_response({'change_simple_column_value': ITEM_FIELDS})
+    repo = ItemV2Repository('test_key')
+    repo.change_simple_column_value(item_id='10', board_id='1', column_id='text', value='hello')
+    payload = mock_post.call_args.kwargs['json']
+    assert 'create_labels_if_missing' not in payload['query']
+    assert payload['variables'] == {'itemId': 10, 'boardId': 1, 'columnId': 'text', 'value': 'hello'}
+
+
+# ** test: change_multiple_column_values_create_labels
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_item_change_multiple_column_values_create_labels(mock_post):
+    mock_post.return_value = _mock_response({'change_multiple_column_values': ITEM_FIELDS})
+    repo = ItemV2Repository('test_key')
+    repo.change_multiple_column_values(item_id='10', board_id='1', column_values={'status': 'New'}, create_labels_if_missing=True)
+    payload = mock_post.call_args.kwargs['json']
+    assert 'create_labels_if_missing: $createLabels' in payload['query']
+    assert payload['variables']['createLabels'] is True
+    assert payload['variables']['columnValues'] == json.dumps({'status': 'New'})
+
+
+# ** test: create_subitem_create_labels
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_item_create_subitem_create_labels(mock_post):
+    mock_post.return_value = _mock_response({'create_subitem': ITEM_FIELDS})
+    repo = ItemV2Repository('test_key')
+    repo.create_subitem(parent_item_id='10', item_name='Sub', column_values={'status': 'New'}, create_labels_if_missing=True)
+    payload = mock_post.call_args.kwargs['json']
+    assert 'create_subitem (' in payload['query']
+    assert 'create_labels_if_missing: $createLabels' in payload['query']
+    assert payload['variables']['createLabels'] is True
+
+
+# ** test: create_item_positioning
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_board_create_item_positioning(mock_post):
+    mock_post.return_value = _mock_response({'create_item': ITEM_FIELDS})
+    repo = BoardV2Repository('test_key')
+    repo.create_item(board_id='1', item_name='New', position_relative_method='after_at', relative_to='10')
+    payload = mock_post.call_args.kwargs['json']
+    assert '$positionRelativeMethod: PositionRelative' in payload['query']
+    assert 'relative_to: $relativeTo' in payload['query']
+    assert payload['variables']['positionRelativeMethod'] == 'after_at'
+    assert payload['variables']['relativeTo'] == '10'
+    assert payload['variables']['createLabels'] is False
+
+
+# ** test: create_item_default_unchanged
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_board_create_item_default_unchanged(mock_post):
+    mock_post.return_value = _mock_response({'create_item': ITEM_FIELDS})
+    repo = BoardV2Repository('test_key')
+    repo.create_item(board_id='1', item_name='New')
+    payload = mock_post.call_args.kwargs['json']
+    assert 'position_relative_method' not in payload['query']
+    assert 'relative_to' not in payload['query']
+    assert payload['variables'] == {'boardId': 1, 'itemName': 'New', 'groupId': None, 'columnValues': None, 'createLabels': False}

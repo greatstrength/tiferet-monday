@@ -148,7 +148,7 @@ class ChangeColumnValue(MondayEvent):
         self.item_service = item_service
 
     # * method: execute
-    def execute(self, item_id: str, board_id: str, column_id: str, value: str, **kwargs) -> dict:
+    def execute(self, item_id: str, board_id: str, column_id: str, value: str, create_labels_if_missing: Optional[bool] = None, **kwargs) -> dict:
         '''
         Change a simple column value.
 
@@ -164,12 +164,16 @@ class ChangeColumnValue(MondayEvent):
         :rtype: dict
         '''
 
-        # Change the column value via the service.
+        # Change the column value via the service, forwarding the label flag only when set.
+        call_kwargs = {}
+        if create_labels_if_missing is not None:
+            call_kwargs['create_labels_if_missing'] = create_labels_if_missing
         return self.item_service.change_simple_column_value(
             item_id=item_id,
             board_id=board_id,
             column_id=column_id,
             value=value,
+            **call_kwargs,
         )
 
 
@@ -195,7 +199,7 @@ class CreateSubitem(MondayEvent):
         self.item_service = item_service
 
     # * method: execute
-    def execute(self, parent_item_id: str, item_name: str, column_values: Dict[str, Any] = None, **kwargs) -> dict:
+    def execute(self, parent_item_id: str, item_name: str, column_values: Dict[str, Any] = None, create_labels_if_missing: Optional[bool] = None, **kwargs) -> dict:
         '''
         Create a subitem. Returns raw dict for context wrapping.
 
@@ -209,11 +213,15 @@ class CreateSubitem(MondayEvent):
         :rtype: dict
         '''
 
-        # Create the subitem via the service.
+        # Create the subitem via the service, forwarding the label flag only when set.
+        call_kwargs = {}
+        if create_labels_if_missing is not None:
+            call_kwargs['create_labels_if_missing'] = create_labels_if_missing
         return self.item_service.create_subitem(
             parent_item_id=parent_item_id,
             item_name=item_name,
             column_values=column_values,
+            **call_kwargs,
         )
 
 
@@ -352,7 +360,7 @@ class ChangeMultipleColumnValues(MondayEvent):
         self.item_service = item_service
 
     # * method: execute
-    def execute(self, item_id: str, board_id: str, column_values: Dict[str, Any], **kwargs) -> dict:
+    def execute(self, item_id: str, board_id: str, column_values: Dict[str, Any], create_labels_if_missing: Optional[bool] = None, **kwargs) -> dict:
         '''
         Change multiple column values on an item.
 
@@ -366,11 +374,15 @@ class ChangeMultipleColumnValues(MondayEvent):
         :rtype: dict
         '''
 
-        # Change the column values via the service.
+        # Change the column values via the service, forwarding the label flag only when set.
+        call_kwargs = {}
+        if create_labels_if_missing is not None:
+            call_kwargs['create_labels_if_missing'] = create_labels_if_missing
         return self.item_service.change_multiple_column_values(
             item_id=item_id,
             board_id=board_id,
             column_values=column_values,
+            **call_kwargs,
         )
 
 
@@ -591,4 +603,54 @@ class ClearItemUpdates(MondayEvent):
         # Call the item service.
         return self.item_service.clear_item_updates(
             item_id=item_id,
+        )
+
+# ** event: change_json_column_value
+class ChangeJsonColumnValue(MondayEvent):
+    '''
+    Event to change a column value on an item using a full JSON column payload.
+    Distinct from ChangeColumnValue, which changes a simple string column value.
+    '''
+
+    # * attribute: item_service
+    item_service: ItemService
+
+    # * init
+    def __init__(self, item_service: ItemService):
+        '''
+        Initialize the ChangeJsonColumnValue event.
+
+        :param item_service: The item service.
+        :type item_service: ItemService
+        '''
+
+        # Set the item service dependency.
+        self.item_service = item_service
+
+    # * method: execute
+    def execute(self, item_id: str, board_id: str, column_id: str, value: Any, create_labels_if_missing: Optional[bool] = None, **kwargs) -> dict:
+        '''
+        Change a JSON column value. Returns raw dict for context wrapping.
+
+        :param item_id: The item ID.
+        :type item_id: str
+        :param board_id: The board ID.
+        :type board_id: str
+        :param column_id: The column ID.
+        :type column_id: str
+        :param value: The new JSON column value, as a dict, list, or pre-serialized JSON string.
+        :type value: Any
+        :param create_labels_if_missing: Optional flag to create missing status or dropdown labels.
+        :type create_labels_if_missing: Optional[bool]
+        :return: The updated item data.
+        :rtype: dict
+        '''
+
+        # Change the JSON column value via the service.
+        return self.item_service.change_column_value(
+            item_id=item_id,
+            board_id=board_id,
+            column_id=column_id,
+            value=value,
+            create_labels_if_missing=create_labels_if_missing,
         )

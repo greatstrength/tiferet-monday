@@ -797,3 +797,78 @@ def test_clear_item_updates_event():
     result = ClearItemUpdates(item_service=svc).execute(item_id='10')
     assert result['id'] == '10'
     svc.clear_item_updates.assert_called_once_with(item_id='10')
+
+
+# *** tests: json column value and label option events
+
+# ** test: change_json_column_value_event
+def test_change_json_column_value_event():
+    from tiferet_monday.events import ChangeJsonColumnValue
+    svc = Mock()
+    svc.change_column_value.return_value = {'id': '10', 'name': 'Task'}
+    result = ChangeJsonColumnValue(item_service=svc).execute(item_id='10', board_id='1', column_id='status', value={'label': 'Done'}, create_labels_if_missing=True)
+    assert result['id'] == '10'
+    svc.change_column_value.assert_called_once_with(
+        item_id='10',
+        board_id='1',
+        column_id='status',
+        value={'label': 'Done'},
+        create_labels_if_missing=True,
+    )
+
+
+# ** test: change_column_value_event_still_simple
+def test_change_column_value_event_still_simple():
+    svc = Mock()
+    svc.change_simple_column_value.return_value = {'id': '10'}
+    ChangeColumnValue(item_service=svc).execute(item_id='10', board_id='1', column_id='text', value='hello', create_labels_if_missing=True)
+    svc.change_simple_column_value.assert_called_once_with(
+        item_id='10',
+        board_id='1',
+        column_id='text',
+        value='hello',
+        create_labels_if_missing=True,
+    )
+    svc.change_column_value.assert_not_called()
+
+
+# ** test: change_multiple_column_values_event_create_labels
+def test_change_multiple_column_values_event_create_labels():
+    svc = Mock()
+    svc.change_multiple_column_values.return_value = {'id': '10'}
+    ChangeMultipleColumnValues(item_service=svc).execute(item_id='10', board_id='1', column_values={'status': 'New'}, create_labels_if_missing=True)
+    svc.change_multiple_column_values.assert_called_once_with(
+        item_id='10',
+        board_id='1',
+        column_values={'status': 'New'},
+        create_labels_if_missing=True,
+    )
+
+
+# ** test: create_subitem_event_create_labels
+def test_create_subitem_event_create_labels():
+    svc = Mock()
+    svc.create_subitem.return_value = {'id': '30'}
+    CreateSubitem(item_service=svc).execute(parent_item_id='10', item_name='Sub', create_labels_if_missing=True)
+    svc.create_subitem.assert_called_once_with(
+        parent_item_id='10',
+        item_name='Sub',
+        column_values=None,
+        create_labels_if_missing=True,
+    )
+
+
+# ** test: create_board_item_event_positioning
+def test_create_board_item_event_positioning():
+    svc = Mock()
+    svc.create_item.return_value = {'id': '11', 'name': 'New Item'}
+    CreateBoardItem(board_service=svc).execute(board_id='1', item_name='New Item', position_relative_method='before_at', relative_to='10')
+    svc.create_item.assert_called_once_with(
+        board_id='1',
+        item_name='New Item',
+        group_id=None,
+        column_values=None,
+        create_labels_if_missing=False,
+        position_relative_method='before_at',
+        relative_to='10',
+    )

@@ -74,7 +74,7 @@ class ItemService(MondayService):
 
     # * method: change_simple_column_value
     @abstractmethod
-    def change_simple_column_value(self, item_id: str, board_id: str, column_id: str, value: str) -> dict:
+    def change_simple_column_value(self, item_id: str, board_id: str, column_id: str, value: str, create_labels_if_missing: Optional[bool] = None) -> dict:
         '''
         Change a simple column value.
 
@@ -93,7 +93,7 @@ class ItemService(MondayService):
 
     # * method: change_multiple_column_values
     @abstractmethod
-    def change_multiple_column_values(self, item_id: str, board_id: str, column_values: Dict[str, Any]) -> dict:
+    def change_multiple_column_values(self, item_id: str, board_id: str, column_values: Dict[str, Any], create_labels_if_missing: Optional[bool] = None) -> dict:
         '''
         Change multiple column values at once.
 
@@ -110,7 +110,7 @@ class ItemService(MondayService):
 
     # * method: create_subitem
     @abstractmethod
-    def create_subitem(self, parent_item_id: str, item_name: str, column_values: Dict[str, Any] = None) -> dict:
+    def create_subitem(self, parent_item_id: str, item_name: str, column_values: Dict[str, Any] = None, create_labels_if_missing: Optional[bool] = None) -> dict:
         '''
         Create a subitem under a parent item.
 
@@ -249,6 +249,27 @@ class ItemService(MondayService):
         :param item_id: The item ID.
         :type item_id: str
         :return: The item data.
+        :rtype: dict
+        '''
+        raise NotImplementedError()
+
+    # * method: change_column_value
+    @abstractmethod
+    def change_column_value(self, item_id: str, board_id: str, column_id: str, value: Any, create_labels_if_missing: Optional[bool] = None) -> dict:
+        '''
+        Change a column value using a full JSON column payload.
+
+        :param item_id: The item ID.
+        :type item_id: str
+        :param board_id: The board ID.
+        :type board_id: str
+        :param column_id: The column ID.
+        :type column_id: str
+        :param value: The new JSON column value, as a dict, list, or pre-serialized JSON string.
+        :type value: Any
+        :param create_labels_if_missing: Optional flag to create missing status or dropdown labels.
+        :type create_labels_if_missing: Optional[bool]
+        :return: The updated item data.
         :rtype: dict
         '''
         raise NotImplementedError()

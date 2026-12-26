@@ -884,7 +884,9 @@ class BoardV2Repository(BoardService, MondayApiV2Repository):
                     item_name: str,
                     group_id: str = None,
                     column_values: Dict[str, Any] = None,
-                    create_labels_if_missing: bool = False) -> dict:
+                    create_labels_if_missing: bool = False,
+                    position_relative_method: str = None,
+                    relative_to: str = None) -> dict:
         '''
         Create a new item in a board.
 
@@ -902,24 +904,39 @@ class BoardV2Repository(BoardService, MondayApiV2Repository):
         :rtype: dict
         '''
 
+        # Build variables, omitting unset positioning arguments.
+        variables = {
+            'boardId': int(board_id),
+            'itemName': item_name,
+            'groupId': group_id,
+            'columnValues': json.dumps(column_values) if column_values else None,
+            'createLabels': create_labels_if_missing,
+        }
+        decls = []
+        args = []
+        if position_relative_method is not None:
+            variables['positionRelativeMethod'] = position_relative_method
+            decls.append('$positionRelativeMethod: PositionRelative')
+            args.append('position_relative_method: $positionRelativeMethod')
+        if relative_to is not None:
+            variables['relativeTo'] = relative_to
+            decls.append('$relativeTo: ID')
+            args.append('relative_to: $relativeTo')
+        decl = (', ' + ', '.join(decls)) if decls else ''
+        arg = (', ' + ', '.join(args)) if args else ''
+
         # Execute the mutation.
         return self.execute_query(
-            query="""
-                mutation ($boardId: ID!, $itemName: String!, $groupId: String, $columnValues: JSON, $createLabels: Boolean) {
-                    create_item (board_id: $boardId, item_name: $itemName, group_id: $groupId, column_values: $columnValues, create_labels_if_missing: $createLabels) {
+            query=f"""
+                mutation ($boardId: ID!, $itemName: String!, $groupId: String, $columnValues: JSON, $createLabels: Boolean{decl}) {{
+                    create_item (board_id: $boardId, item_name: $itemName, group_id: $groupId, column_values: $columnValues, create_labels_if_missing: $createLabels{arg}) {{
                         id
                         name
-                        group { id }
-                        board { id }
-                    }
-                }
+                        group {{ id }}
+                        board {{ id }}
+                    }}
+                }}
             """,
-            variables={
-                'boardId': int(board_id),
-                'itemName': item_name,
-                'groupId': group_id,
-                'columnValues': json.dumps(column_values) if column_values else None,
-                'createLabels': create_labels_if_missing,
-            },
+            variables=variables,
             start_node=lambda data: data.get('create_item', {}),
         )

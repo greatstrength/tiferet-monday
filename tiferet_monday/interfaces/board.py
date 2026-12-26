@@ -349,7 +349,9 @@ class BoardService(MondayService):
                     item_name: str,
                     group_id: str = None,
                     column_values: Dict[str, Any] = None,
-                    create_labels_if_missing: bool = False) -> dict:
+                    create_labels_if_missing: bool = False,
+                    position_relative_method: str = None,
+                    relative_to: str = None) -> dict:
         '''
         Create a new item in a board.
 
