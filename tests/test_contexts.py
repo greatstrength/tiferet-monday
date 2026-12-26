@@ -919,3 +919,49 @@ def test_board_context_create_item_positioning():
         position_relative_method='after_at',
         relative_to='10',
     )
+
+
+# *** tests: bulk item lifecycle on board context and app
+
+# ** test: board_context_bulk_archive_items
+def test_board_context_bulk_archive_items():
+    from tiferet_monday.domain.item import BulkItemOperationResult
+    item_svc = Mock()
+    item_svc.bulk_archive_items.return_value = {'job_id': 'job-1'}
+    ctx = _board_context(Mock())
+    ctx._item_service = item_svc
+    result = ctx.bulk_archive_items(['10', '11'])
+    assert isinstance(result, BulkItemOperationResult)
+    assert result.job_id == 'job-1'
+    item_svc.bulk_archive_items.assert_called_once_with(board_id='1', item_ids=['10', '11'])
+
+
+# ** test: board_context_bulk_delete_items
+def test_board_context_bulk_delete_items():
+    from tiferet_monday.domain.item import BulkItemOperationResult
+    item_svc = Mock()
+    item_svc.bulk_delete_items.return_value = {'job_id': 'job-2'}
+    ctx = _board_context(Mock())
+    ctx._item_service = item_svc
+    result = ctx.bulk_delete_items(['10'])
+    assert isinstance(result, BulkItemOperationResult)
+    assert result.job_id == 'job-2'
+    item_svc.bulk_delete_items.assert_called_once_with(board_id='1', item_ids=['10'])
+
+
+# ** test: monday_app_bulk_items
+def test_monday_app_bulk_items():
+    from tiferet_monday.contexts.app import MondayApp
+    from tiferet_monday.domain.item import BulkItemOperationResult
+    item_svc = Mock()
+    item_svc.bulk_archive_items.return_value = {'job_id': 'job-1'}
+    item_svc.bulk_delete_items.return_value = {'job_id': 'job-2'}
+    app = MondayApp.__new__(MondayApp)
+    app._api_key = 'test_key'
+    app._item_service = item_svc
+    archived = app.bulk_archive_items(board_id='1', item_ids=['10'])
+    deleted = app.bulk_delete_items(board_id='1', item_ids=['11'])
+    assert isinstance(archived, BulkItemOperationResult) and archived.job_id == 'job-1'
+    assert isinstance(deleted, BulkItemOperationResult) and deleted.job_id == 'job-2'
+    item_svc.bulk_archive_items.assert_called_once_with(board_id='1', item_ids=['10'])
+    item_svc.bulk_delete_items.assert_called_once_with(board_id='1', item_ids=['11'])

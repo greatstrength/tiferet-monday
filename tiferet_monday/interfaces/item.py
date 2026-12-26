@@ -273,3 +273,33 @@ class ItemService(MondayService):
         :rtype: dict
         '''
         raise NotImplementedError()
+
+    # * method: bulk_archive_items
+    @abstractmethod
+    def bulk_archive_items(self, board_id: str, item_ids: List[str]) -> dict:
+        '''
+        Asynchronously archive items on a board.
+
+        :param board_id: The board ID containing the items.
+        :type board_id: str
+        :param item_ids: The item IDs to archive.
+        :type item_ids: List[str]
+        :return: The bulk operation initialization data (job_id).
+        :rtype: dict
+        '''
+        raise NotImplementedError()
+
+    # * method: bulk_delete_items
+    @abstractmethod
+    def bulk_delete_items(self, board_id: str, item_ids: List[str]) -> dict:
+        '''
+        Asynchronously delete items on a board.
+
+        :param board_id: The board ID containing the items.
+        :type board_id: str
+        :param item_ids: The item IDs to delete.
+        :type item_ids: List[str]
+        :return: The bulk operation initialization data (job_id).
+        :rtype: dict
+        '''
+        raise NotImplementedError()

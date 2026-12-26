@@ -17,4 +17,6 @@ from .item import (
     ChangeItemPosition,
     ClearItemUpdates,
     ChangeJsonColumnValue,
+    BulkArchiveItems,
+    BulkDeleteItems,
 )

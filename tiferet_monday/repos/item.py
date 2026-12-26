@@ -677,3 +677,61 @@ class ItemV2Repository(ItemService, MondayApiV2Repository):
             variables=variables,
             start_node=lambda data: data.get('change_column_value', {}),
         )
+
+    # * method: bulk_archive_items
+    def bulk_archive_items(self, board_id: str, item_ids: List[str]) -> dict:
+        '''
+        Asynchronously archive items on a board.
+
+        :param board_id: The board ID containing the items.
+        :type board_id: str
+        :param item_ids: The item IDs to archive.
+        :type item_ids: List[str]
+        :return: The bulk operation initialization data (job_id).
+        :rtype: dict
+        '''
+
+        # Execute the mutation.
+        return self.execute_query(
+            query="""
+                mutation ($boardId: ID!, $itemIds: [ID!]!) {
+                    bulk_archive_items (board_id: $boardId, item_ids: $itemIds) {
+                        job_id
+                    }
+                }
+            """,
+            variables={
+                'boardId': int(board_id),
+                'itemIds': [int(i) for i in item_ids],
+            },
+            start_node=lambda data: data.get('bulk_archive_items') or {},
+        )
+
+    # * method: bulk_delete_items
+    def bulk_delete_items(self, board_id: str, item_ids: List[str]) -> dict:
+        '''
+        Asynchronously delete items on a board.
+
+        :param board_id: The board ID containing the items.
+        :type board_id: str
+        :param item_ids: The item IDs to delete.
+        :type item_ids: List[str]
+        :return: The bulk operation initialization data (job_id).
+        :rtype: dict
+        '''
+
+        # Execute the mutation.
+        return self.execute_query(
+            query="""
+                mutation ($boardId: ID!, $itemIds: [ID!]!) {
+                    bulk_delete_items (board_id: $boardId, item_ids: $itemIds) {
+                        job_id
+                    }
+                }
+            """,
+            variables={
+                'boardId': int(board_id),
+                'itemIds': [int(i) for i in item_ids],
+            },
+            start_node=lambda data: data.get('bulk_delete_items') or {},
+        )

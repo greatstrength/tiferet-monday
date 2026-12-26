@@ -872,3 +872,29 @@ def test_create_board_item_event_positioning():
         position_relative_method='before_at',
         relative_to='10',
     )
+
+
+# *** tests: bulk item lifecycle events
+
+# ** test: bulk_archive_items_event
+def test_bulk_archive_items_event():
+    from tiferet_monday.events import BulkArchiveItems
+    from tiferet_monday.domain.item import BulkItemOperationResult
+    svc = Mock()
+    svc.bulk_archive_items.return_value = {'job_id': 'job-1'}
+    result = BulkArchiveItems(item_service=svc).execute(board_id='1', item_ids=['10', '11'])
+    assert isinstance(result, BulkItemOperationResult)
+    assert result.job_id == 'job-1'
+    svc.bulk_archive_items.assert_called_once_with(board_id='1', item_ids=['10', '11'])
+
+
+# ** test: bulk_delete_items_event
+def test_bulk_delete_items_event():
+    from tiferet_monday.events import BulkDeleteItems
+    from tiferet_monday.domain.item import BulkItemOperationResult
+    svc = Mock()
+    svc.bulk_delete_items.return_value = {}
+    result = BulkDeleteItems(item_service=svc).execute(board_id='1', item_ids=['10'])
+    assert isinstance(result, BulkItemOperationResult)
+    assert result.job_id is None
+    svc.bulk_delete_items.assert_called_once_with(board_id='1', item_ids=['10'])

@@ -185,3 +185,11 @@ def test_file_input_serializes_monday_field_names():
     assert entry.file_type == 'doc'
     assert entry.object_id == '555'
     assert entry.to_api() == {'name': 'Doc', 'fileType': 'doc', 'objectId': '555'}
+
+
+# ** test: bulk_item_operation_result
+def test_bulk_item_operation_result():
+    from tiferet_monday.domain import BulkItemOperationResult
+    result = BulkItemOperationResult.model_validate({'job_id': 12345})
+    assert result.job_id == '12345'
+    assert BulkItemOperationResult().job_id is None

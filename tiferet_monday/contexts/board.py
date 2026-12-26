@@ -11,7 +11,7 @@ from pydantic import Field
 # ** app
 from .settings import MondayContext
 from ..domain.board import Board, Column, Group
-from ..domain.item import ItemPage
+from ..domain.item import ItemPage, BulkItemOperationResult
 from ..domain.settings import MondayDomainObject
 from ..events.board import (
     GetBoard,
@@ -35,6 +35,7 @@ from ..events.board import (
     ChangeColumnMetadata,
     DeleteBoardColumn,
 )
+from ..events.item import BulkArchiveItems, BulkDeleteItems
 
 
 # *** contexts
@@ -697,6 +698,36 @@ class BoardContext(MondayContext):
         # Execute the delete board column event.
         event = DeleteBoardColumn(board_service=self._board_service)
         return event.execute(board_id=self.id, column_id=column_id)
+
+    # * method: bulk_archive_items
+    def bulk_archive_items(self, item_ids: List[str]) -> BulkItemOperationResult:
+        '''
+        Asynchronously archive items on this board.
+
+        :param item_ids: The item IDs to archive.
+        :type item_ids: List[str]
+        :return: The bulk operation result, including the job ID.
+        :rtype: BulkItemOperationResult
+        '''
+
+        # Execute the bulk archive items event.
+        event = BulkArchiveItems(item_service=self._item_service)
+        return event.execute(board_id=self.id, item_ids=item_ids)
+
+    # * method: bulk_delete_items
+    def bulk_delete_items(self, item_ids: List[str]) -> BulkItemOperationResult:
+        '''
+        Asynchronously delete items on this board.
+
+        :param item_ids: The item IDs to delete.
+        :type item_ids: List[str]
+        :return: The bulk operation result, including the job ID.
+        :rtype: BulkItemOperationResult
+        '''
+
+        # Execute the bulk delete items event.
+        event = BulkDeleteItems(item_service=self._item_service)
+        return event.execute(board_id=self.id, item_ids=item_ids)
 
     # * method: __repr__
     def __repr__(self) -> str:

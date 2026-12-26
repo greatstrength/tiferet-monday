@@ -1245,3 +1245,39 @@ def test_board_create_item_default_unchanged(mock_post):
     assert 'position_relative_method' not in payload['query']
     assert 'relative_to' not in payload['query']
     assert payload['variables'] == {'boardId': 1, 'itemName': 'New', 'groupId': None, 'columnValues': None, 'createLabels': False}
+
+
+# *** tests: bulk item lifecycle
+
+# ** test: bulk_archive_items
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_item_bulk_archive(mock_post):
+    mock_post.return_value = _mock_response({'bulk_archive_items': {'job_id': 'job-1'}})
+    repo = ItemV2Repository('test_key')
+    result = repo.bulk_archive_items(board_id='1', item_ids=['10', '11'])
+    assert result == {'job_id': 'job-1'}
+    payload = mock_post.call_args.kwargs['json']
+    assert 'bulk_archive_items (board_id: $boardId, item_ids: $itemIds)' in payload['query']
+    assert '$itemIds: [ID!]!' in payload['query']
+    assert 'job_id' in payload['query']
+    assert payload['variables'] == {'boardId': 1, 'itemIds': [10, 11]}
+
+
+# ** test: bulk_delete_items
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_item_bulk_delete(mock_post):
+    mock_post.return_value = _mock_response({'bulk_delete_items': {'job_id': 'job-2'}})
+    repo = ItemV2Repository('test_key')
+    result = repo.bulk_delete_items(board_id='1', item_ids=['10'])
+    assert result == {'job_id': 'job-2'}
+    payload = mock_post.call_args.kwargs['json']
+    assert 'bulk_delete_items (board_id: $boardId, item_ids: $itemIds)' in payload['query']
+    assert payload['variables'] == {'boardId': 1, 'itemIds': [10]}
+
+
+# ** test: bulk_delete_items_null_payload
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_item_bulk_delete_null_payload_returns_empty_dict(mock_post):
+    mock_post.return_value = _mock_response({'bulk_delete_items': None})
+    repo = ItemV2Repository('test_key')
+    assert repo.bulk_delete_items(board_id='1', item_ids=['10']) == {}

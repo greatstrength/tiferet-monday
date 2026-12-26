@@ -166,3 +166,17 @@ class ItemPage(MondayDomainObject):
     def has_more(self) -> bool:
         '''Whether another page of items is available.'''
         return bool(self.cursor)
+
+
+# ** model: bulk_item_operation_result
+class BulkItemOperationResult(MondayDomainObject):
+    '''
+    Represents the initialization result of an asynchronous bulk item operation
+    (bulk_archive_items / bulk_delete_items), which return BulkDeleteInit.
+    '''
+
+    # * attribute: job_id
+    job_id: Optional[str] = Field(
+        default=None,
+        description='The job ID for polling progress via the job_status query.'
+    )

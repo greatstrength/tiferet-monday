@@ -10,14 +10,14 @@ from .settings import MondayContext
 from .board import BoardContext, BoardItemPage
 from .item import ItemContext
 from ..domain.board import Board
-from ..domain.item import Item
+from ..domain.item import Item, BulkItemOperationResult
 from ..domain.user import Team, Account
 from ..domain.workspace import Workspace
 from ..domain.tag import Tag
 from ..domain.webhook import Webhook
 from ..domain.asset import Asset
 from ..events.board import GetBoard, GetBoards, CreateBoard, QueryBoardItems, QueryBoardItemsByColumnValues
-from ..events.item import GetItems
+from ..events.item import GetItems, BulkArchiveItems, BulkDeleteItems
 from ..events.user import GetUsers, GetMe, GetTeams, GetAccount
 from ..events.update import CreateNotification
 from ..events.workspace import GetWorkspaces, CreateWorkspace as CreateWorkspaceEvent
@@ -580,6 +580,40 @@ class MondayApp(MondayContext):
             column_id=column_id,
             files=files,
         )
+
+    # * method: bulk_archive_items
+    def bulk_archive_items(self, board_id: str, item_ids: List[str]) -> BulkItemOperationResult:
+        '''
+        Asynchronously archive items on a board.
+
+        :param board_id: The board ID containing the items.
+        :type board_id: str
+        :param item_ids: The item IDs to archive.
+        :type item_ids: List[str]
+        :return: The bulk operation result, including the job ID.
+        :rtype: BulkItemOperationResult
+        '''
+
+        # Execute the bulk archive items event.
+        event = BulkArchiveItems(item_service=self._item_service)
+        return event.execute(board_id=board_id, item_ids=item_ids)
+
+    # * method: bulk_delete_items
+    def bulk_delete_items(self, board_id: str, item_ids: List[str]) -> BulkItemOperationResult:
+        '''
+        Asynchronously delete items on a board.
+
+        :param board_id: The board ID containing the items.
+        :type board_id: str
+        :param item_ids: The item IDs to delete.
+        :type item_ids: List[str]
+        :return: The bulk operation result, including the job ID.
+        :rtype: BulkItemOperationResult
+        '''
+
+        # Execute the bulk delete items event.
+        event = BulkDeleteItems(item_service=self._item_service)
+        return event.execute(board_id=board_id, item_ids=item_ids)
 
     # * method: __repr__
     def __repr__(self) -> str:

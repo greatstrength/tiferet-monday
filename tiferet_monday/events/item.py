@@ -8,7 +8,7 @@ from typing import Any, Dict, List, Optional
 # ** app
 from .settings import MondayEvent
 from ..interfaces.item import ItemService
-from ..domain.item import Item
+from ..domain.item import Item, BulkItemOperationResult
 
 
 # *** events
@@ -654,3 +654,85 @@ class ChangeJsonColumnValue(MondayEvent):
             value=value,
             create_labels_if_missing=create_labels_if_missing,
         )
+
+
+# ** event: bulk_archive_items
+class BulkArchiveItems(MondayEvent):
+    '''
+    Event to asynchronously archive items on a board.
+    '''
+
+    # * attribute: item_service
+    item_service: ItemService
+
+    # * init
+    def __init__(self, item_service: ItemService):
+        '''
+        Initialize the BulkArchiveItems event.
+
+        :param item_service: The item service.
+        :type item_service: ItemService
+        '''
+
+        # Set the item service dependency.
+        self.item_service = item_service
+
+    # * method: execute
+    def execute(self, board_id: str, item_ids: List[str], **kwargs) -> BulkItemOperationResult:
+        '''
+        Asynchronously archive items on a board.
+
+        :param board_id: The board ID containing the items.
+        :type board_id: str
+        :param item_ids: The item IDs to archive.
+        :type item_ids: List[str]
+        :return: The bulk operation result.
+        :rtype: BulkItemOperationResult
+        '''
+
+        # Archive the items via the service.
+        data = self.item_service.bulk_archive_items(board_id=board_id, item_ids=item_ids)
+
+        # Return the bulk operation result domain object.
+        return BulkItemOperationResult.model_validate(data or {})
+
+
+# ** event: bulk_delete_items
+class BulkDeleteItems(MondayEvent):
+    '''
+    Event to asynchronously delete items on a board.
+    '''
+
+    # * attribute: item_service
+    item_service: ItemService
+
+    # * init
+    def __init__(self, item_service: ItemService):
+        '''
+        Initialize the BulkDeleteItems event.
+
+        :param item_service: The item service.
+        :type item_service: ItemService
+        '''
+
+        # Set the item service dependency.
+        self.item_service = item_service
+
+    # * method: execute
+    def execute(self, board_id: str, item_ids: List[str], **kwargs) -> BulkItemOperationResult:
+        '''
+        Asynchronously delete items on a board.
+
+        :param board_id: The board ID containing the items.
+        :type board_id: str
+        :param item_ids: The item IDs to delete.
+        :type item_ids: List[str]
+        :return: The bulk operation result.
+        :rtype: BulkItemOperationResult
+        '''
+
+        # Delete the items via the service.
+        data = self.item_service.bulk_delete_items(board_id=board_id, item_ids=item_ids)
+
+        # Return the bulk operation result domain object.
+        return BulkItemOperationResult.model_validate(data or {})
