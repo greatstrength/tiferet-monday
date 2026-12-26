@@ -2,8 +2,12 @@
 
 # *** imports
 
+# ** core
+import json
+
 # ** infra
 import pytest
+import requests
 from unittest.mock import patch, Mock
 
 # ** app
@@ -648,3 +652,140 @@ def test_board_delete_column(mock_post):
     assert 'delete_column (board_id: $boardId, column_id: $columnId)' in payload['query']
     assert 'settings_str' in payload['query']
     assert payload['variables'] == {'boardId': 1, 'columnId': 'status'}
+
+
+# *** tests: multipart file upload transport
+
+UPLOAD_QUERY = 'mutation ($file: File!) { add_file_to_column (item_id: 10, column_id: "files", file: $file) { id } }'
+
+
+def _assert_upload_request(mock_post, expected_name):
+    '''Assert the multipart upload request shape shared by the upload tests.'''
+    kwargs = mock_post.call_args.kwargs
+    assert kwargs['url'] == const.MONDAY_API_FILE_URL
+    assert 'json' not in kwargs
+    assert kwargs['headers']['Authorization'] == 'test_key'
+    assert kwargs['headers'][const.MONDAY_API_VERSION_HEADER] == const.DEFAULT_API_VERSION
+    assert 'Content-Type' not in kwargs['headers']
+    assert kwargs['data']['query'] == UPLOAD_QUERY
+    assert json.loads(kwargs['data']['map']) == {'image': ['variables.file']}
+    assert 'variables' not in kwargs['data']
+    name, content = kwargs['files']['image']
+    assert name == expected_name
+    return content
+
+
+# ** test: upload_from_path
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_execute_file_upload_from_path(mock_post, tmp_path):
+    from tiferet_monday.repos.settings import MondayApiV2Repository
+    path = tmp_path / 'report.txt'
+    path.write_bytes(b'hello path')
+    seen = {}
+
+    def capture(**kwargs):
+        handle = kwargs['files']['image'][1]
+        seen['closed_during'] = handle.closed
+        seen['bytes'] = handle.read()
+        seen['handle'] = handle
+        return _mock_response({'add_file_to_column': {'id': '1'}})
+
+    mock_post.side_effect = lambda *a, **kw: capture(**kw)
+    repo = MondayApiV2Repository('test_key')
+    result = repo.execute_file_upload(
+        query=UPLOAD_QUERY,
+        file=str(path),
+        start_node=lambda data: data.get('add_file_to_column', {}),
+    )
+    assert result == {'id': '1'}
+    _assert_upload_request(mock_post, 'report.txt')
+    assert seen['bytes'] == b'hello path'
+    assert seen['closed_during'] is False
+    assert seen['handle'].closed is True
+
+
+# ** test: upload_from_pathlib_path
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_execute_file_upload_from_pathlib_path(mock_post, tmp_path):
+    from tiferet_monday.repos.settings import MondayApiV2Repository
+    path = tmp_path / 'image.png'
+    path.write_bytes(b'png')
+    mock_post.return_value = _mock_response({'ok': True})
+    repo = MondayApiV2Repository('test_key')
+    repo.execute_file_upload(query=UPLOAD_QUERY, file=path, filename='renamed.png')
+    _assert_upload_request(mock_post, 'renamed.png')
+
+
+# ** test: upload_from_bytes
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_execute_file_upload_from_bytes(mock_post):
+    from tiferet_monday.repos.settings import MondayApiV2Repository
+    mock_post.return_value = _mock_response({'ok': True})
+    repo = MondayApiV2Repository('test_key')
+    repo.execute_file_upload(query=UPLOAD_QUERY, file=b'raw bytes', filename='data.bin', variables={'itemId': 10})
+    content = _assert_upload_request_with_variables(mock_post)
+    assert content == b'raw bytes'
+
+
+def _assert_upload_request_with_variables(mock_post):
+    kwargs = mock_post.call_args.kwargs
+    assert kwargs['files']['image'][0] == 'data.bin'
+    assert json.loads(kwargs['data']['variables']) == {'itemId': 10}
+    return kwargs['files']['image'][1]
+
+
+# ** test: upload_from_stream
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_execute_file_upload_from_stream_keeps_caller_stream_open(mock_post):
+    import io
+    from tiferet_monday.repos.settings import MondayApiV2Repository
+    stream = io.BytesIO(b'stream bytes')
+    stream.name = '/tmp/stream.txt'
+    mock_post.return_value = _mock_response({'ok': True})
+    repo = MondayApiV2Repository('test_key')
+    repo.execute_file_upload(query=UPLOAD_QUERY, file=stream, api_version='2026-10')
+    content = _assert_upload_request(mock_post, 'stream.txt')
+    assert content is stream
+    assert stream.closed is False
+
+
+# ** test: upload_stream_without_name
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_execute_file_upload_stream_without_name_defaults_filename(mock_post):
+    import io
+    from tiferet_monday.repos.settings import MondayApiV2Repository
+    stream = io.BytesIO(b'x')
+    mock_post.return_value = _mock_response({'ok': True})
+    repo = MondayApiV2Repository('test_key')
+    repo.execute_file_upload(query=UPLOAD_QUERY, file=stream)
+    _assert_upload_request(mock_post, 'upload')
+
+
+# ** test: upload_api_error
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_execute_file_upload_raises_api_error(mock_post):
+    from tiferet_monday.repos.settings import MondayApiV2Repository
+    mock_post.return_value = _mock_error_response([{'message': 'File is too large'}])
+    repo = MondayApiV2Repository('test_key')
+    with pytest.raises(MondayApiError) as exc:
+        repo.execute_file_upload(query=UPLOAD_QUERY, file=b'x')
+    assert exc.value.error_code == const.MONDAY_API_ERROR_ID
+
+
+# ** test: upload_closes_path_handle_on_error
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_execute_file_upload_closes_opened_handle_when_request_fails(mock_post, tmp_path):
+    from tiferet_monday.repos.settings import MondayApiV2Repository
+    path = tmp_path / 'fail.txt'
+    path.write_bytes(b'x')
+    seen = {}
+
+    def fail(*args, **kwargs):
+        seen['handle'] = kwargs['files']['image'][1]
+        raise requests.ConnectionError('boom')
+
+    mock_post.side_effect = fail
+    repo = MondayApiV2Repository('test_key')
+    with pytest.raises(requests.ConnectionError):
+        repo.execute_file_upload(query=UPLOAD_QUERY, file=str(path))
+    assert seen['handle'].closed is True

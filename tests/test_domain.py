@@ -142,3 +142,37 @@ def test_item_page_defaults():
     assert page.items == []
     assert page.cursor is None
     assert page.has_more is False
+
+
+# ** test: asset
+def test_asset():
+    from tiferet_monday.domain import Asset
+    asset = Asset.model_validate({
+        'id': '900',
+        'name': 'report.txt',
+        'url': 'https://files.example/report.txt',
+        'public_url': 'https://files.example/public/report.txt',
+        'url_thumbnail': 'https://files.example/thumb/report.txt',
+        'file_extension': '.txt',
+        'file_size': 128,
+        'created_at': '2026-10-01T00:00:00Z',
+        'original_geometry': '100x100',
+        'uploaded_by': {'id': '10', 'name': 'Alice'},
+    })
+    assert asset.id == '900'
+    assert asset.name == 'report.txt'
+    assert asset.file_size == 128
+    assert asset.file_extension == '.txt'
+    assert isinstance(asset.uploaded_by, User)
+    assert asset.uploaded_by.name == 'Alice'
+
+
+# ** test: asset_optional_fields
+def test_asset_optional_fields_default_to_none():
+    from tiferet_monday.domain import Asset
+    asset = Asset.model_validate({'id': 901, 'name': 'notes.md'})
+    assert asset.id == '901'
+    assert asset.url is None
+    assert asset.public_url is None
+    assert asset.url_thumbnail is None
+    assert asset.uploaded_by is None

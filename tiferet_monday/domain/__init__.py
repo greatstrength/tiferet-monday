@@ -10,6 +10,7 @@ from .user import User, Team, Account
 from .workspace import Workspace
 from .tag import Tag
 from .webhook import Webhook
+from .asset import Asset
 from .column_value import (
     ColumnValue,
     StatusValue,

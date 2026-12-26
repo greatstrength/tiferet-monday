@@ -3,7 +3,9 @@
 # *** imports
 
 # ** core
-from typing import Any, Callable, Dict, Optional
+import json
+import os
+from typing import Any, BinaryIO, Callable, Dict, Optional, Union
 
 # ** infra
 import requests
@@ -79,6 +81,98 @@ class MondayApiV2Repository:
 
         # Parse and return the response.
         return self._handle_response(response.json(), start_node=start_node)
+
+    # * method: execute_file_upload
+    def execute_file_upload(self,
+                           query: str,
+                           file: Union[str, os.PathLike, bytes, BinaryIO],
+                           filename: str = None,
+                           variables: Dict[str, Any] = None,
+                           file_variable: str = 'file',
+                           api_version: str = None,
+                           timeout: int = None,
+                           start_node: Callable = lambda data: data) -> Any:
+        '''
+        Execute a GraphQL mutation that uploads a file using the Monday.com multipart file endpoint.
+
+        Follows the GraphQL multipart request format: the query part carries the mutation,
+        the map part maps the uploaded file part (image) to the File variable, and the
+        optional variables part carries any additional query variables.
+
+        :param query: The GraphQL mutation string.
+        :type query: str
+        :param file: The file to upload, as a file path, raw bytes, or a binary file-like object.
+        :type file: Union[str, os.PathLike, bytes, BinaryIO]
+        :param filename: Optional file name. Defaults to the path or stream name, or upload.
+        :type filename: str
+        :param variables: Optional additional query variables (the file variable is mapped separately).
+        :type variables: Dict[str, Any]
+        :param file_variable: The name of the File variable in the mutation.
+        :type file_variable: str
+        :param api_version: Optional API version header.
+        :type api_version: str
+        :param timeout: Optional request timeout.
+        :type timeout: int
+        :param start_node: Function to navigate the response data.
+        :type start_node: Callable
+        :return: The response data.
+        :rtype: Any
+        '''
+
+        # Build request headers. Content-Type is left unset so requests sets the multipart boundary.
+        headers = {
+            'Authorization': self.api_key,
+        }
+
+        # Add the API version header, defaulting when the caller does not override it.
+        headers[const.MONDAY_API_VERSION_HEADER] = api_version or const.DEFAULT_API_VERSION
+
+        # Build the multipart form fields.
+        data = {
+            'query': query,
+            'map': json.dumps({'image': ['variables.' + file_variable]}),
+        }
+        if variables is not None:
+            data['variables'] = json.dumps(variables)
+
+        # Resolve the file content, tracking whether this method opened the handle.
+        opened_handle = None
+        try:
+
+            # Open a file path for binary reading.
+            if isinstance(file, (str, os.PathLike)):
+                opened_handle = open(os.fspath(file), 'rb')
+                content = opened_handle
+                resolved_name = filename or os.path.basename(os.fspath(file))
+
+            # Pass raw bytes through directly.
+            elif isinstance(file, (bytes, bytearray)):
+                content = bytes(file)
+                resolved_name = filename or 'upload'
+
+            # Use a caller-provided binary stream without closing it.
+            else:
+                content = file
+                stream_name = getattr(file, 'name', None)
+                resolved_name = filename or (os.path.basename(stream_name) if isinstance(stream_name, str) else 'upload')
+
+            # Execute the multipart POST request.
+            response = requests.post(
+                url=const.MONDAY_API_FILE_URL,
+                data=data,
+                files={'image': (resolved_name, content)},
+                headers=headers,
+                timeout=timeout,
+            )
+
+        # Close only the file handle opened by this method.
+        finally:
+            if opened_handle is not None:
+                opened_handle.close()
+
+        # Parse and return the response.
+        return self._handle_response(response.json(), start_node=start_node)
+
 
     # * method: _handle_response
     def _handle_response(self, response: Dict[str, Any], start_node: Callable) -> Any:
