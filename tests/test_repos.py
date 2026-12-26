@@ -122,10 +122,15 @@ def test_user_get_teams(mock_post):
 # ** test: get_account
 @patch('tiferet_monday.repos.settings.requests.post')
 def test_user_get_account(mock_post):
-    mock_post.return_value = _mock_response({'me': {'account': {'id': '1', 'name': 'Acme'}}})
+    mock_post.return_value = _mock_response({'account': {'id': '1', 'name': 'Acme'}})
     repo = UserV2Repository('test_key')
     result = repo.get_account()
     assert result['name'] == 'Acme'
+    query = mock_post.call_args.kwargs['json']['query']
+    assert 'account {' in query
+    assert 'me {' not in query
+    for field in ('id', 'name', 'slug', 'tier', 'show_timeline_weekends', 'country_code', 'logo', 'active_members_count', 'created_at', 'first_day_of_the_week', 'sign_up_product_kind', 'is_during_trial', 'is_trial_expired', 'plan {', 'max_users', 'period', 'version', 'products {', 'kind', 'default_workspace_id'):
+        assert field in query
 
 
 # *** tests: update_v2_repository
@@ -2144,3 +2149,11 @@ def test_meta_get_versions_null(mock_post):
     from tiferet_monday.repos.meta import MetaV2Repository
     mock_post.return_value = _mock_response({'versions': None})
     assert MetaV2Repository('test_key').get_versions() == []
+
+
+# ** test: get_account_null
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_user_get_account_null(mock_post):
+    mock_post.return_value = _mock_response({'account': None})
+    repo = UserV2Repository('test_key')
+    assert repo.get_account() is None

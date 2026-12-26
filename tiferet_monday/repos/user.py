@@ -193,28 +193,44 @@ class UserV2Repository(UserService, MondayApiV2Repository):
     # * method: get_account
     def get_account(self) -> Optional[dict]:
         '''
-        Query account information for the current user.
+        Query account information for the current account.
 
         :return: The account data dict, or None.
         :rtype: Optional[dict]
         '''
 
-        # Execute the query via me -> account.
+        # Execute the root account query.
         return self.execute_query(
             query="""
                 query {
-                    me {
-                        account {
-                            id
-                            name
-                            slug
+                    account {
+                        id
+                        name
+                        slug
+                        tier
+                        show_timeline_weekends
+                        country_code
+                        logo
+                        active_members_count
+                        created_at
+                        first_day_of_the_week
+                        sign_up_product_kind
+                        is_during_trial
+                        is_trial_expired
+                        plan {
+                            max_users
+                            period
                             tier
-                            show_timeline_weekends
-                            country_code
-                            logo
+                            version
+                        }
+                        products {
+                            id
+                            kind
+                            tier
+                            default_workspace_id
                         }
                     }
                 }
             """,
-            start_node=lambda data: data.get('me', {}).get('account'),
+            start_node=lambda data: data.get('account'),
         )

@@ -1476,3 +1476,21 @@ def test_meta_events_exported():
     assert hasattr(domain, 'ApiVersion')
     assert hasattr(interfaces, 'MetaService')
     assert hasattr(repos, 'MetaV2Repository')
+
+
+# ** test: get_account_enriched
+def test_get_account_enriched():
+    from tiferet_monday.domain.user import AccountPlan, AccountProduct
+    svc = Mock()
+    svc.get_account.return_value = {
+        'id': '1',
+        'name': 'Acme',
+        'plan': {'max_users': 5, 'period': 'yearly', 'tier': 'pro', 'version': 1},
+        'products': [{'id': '9', 'kind': 'core', 'tier': 'pro', 'default_workspace_id': '7'}],
+    }
+    result = GetAccount(user_service=svc).execute()
+    assert isinstance(result, Account)
+    assert isinstance(result.plan, AccountPlan)
+    assert result.plan.period == 'yearly'
+    assert isinstance(result.products[0], AccountProduct)
+    assert result.products[0].kind == 'core'

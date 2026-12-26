@@ -409,3 +409,47 @@ def test_api_version_defaults():
     assert version.value is None
     assert version.display_name is None
     assert version.kind is None
+
+
+# ** test: account_enriched
+def test_account_enriched():
+    from tiferet_monday.domain import AccountPlan, AccountProduct
+    acct = Account.model_validate({
+        'id': '30',
+        'name': 'Acme Corp',
+        'slug': 'acme',
+        'active_members_count': 3,
+        'created_at': '2024-01-02',
+        'first_day_of_the_week': 'sunday',
+        'sign_up_product_kind': 'core',
+        'is_during_trial': False,
+        'is_trial_expired': True,
+        'plan': {'max_users': 5, 'period': 'monthly', 'tier': 'pro', 'version': 2},
+        'products': [{'id': 9, 'kind': 'core', 'tier': 'pro', 'default_workspace_id': 10234662}],
+    })
+    assert acct.active_members_count == 3
+    assert acct.created_at == '2024-01-02'
+    assert acct.first_day_of_the_week == 'sunday'
+    assert acct.sign_up_product_kind == 'core'
+    assert acct.is_during_trial is False
+    assert acct.is_trial_expired is True
+    assert isinstance(acct.plan, AccountPlan)
+    assert acct.plan.max_users == 5
+    assert acct.plan.version == 2
+    assert isinstance(acct.products[0], AccountProduct)
+    assert acct.products[0].id == '9'
+    assert acct.products[0].default_workspace_id == '10234662'
+
+
+# ** test: account_enriched_defaults
+def test_account_enriched_defaults():
+    acct = Account.model_validate({'id': '30', 'name': 'Acme Corp', 'slug': 'acme', 'tier': 'enterprise'})
+    assert acct.slug == 'acme'
+    assert acct.active_members_count is None
+    assert acct.created_at is None
+    assert acct.first_day_of_the_week is None
+    assert acct.sign_up_product_kind is None
+    assert acct.is_during_trial is None
+    assert acct.is_trial_expired is None
+    assert acct.plan is None
+    assert acct.products is None

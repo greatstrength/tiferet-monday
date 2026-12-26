@@ -14,6 +14,68 @@ from .settings import MondayDomainObject
 
 # *** models
 
+# ** model: account_plan
+class AccountPlan(MondayDomainObject):
+    '''
+    Represents the plan of a Monday.com account.
+    '''
+
+    # * attribute: max_users
+    max_users: Optional[int] = Field(
+        default=None,
+        description='The maximum number of users allowed by the plan.'
+    )
+
+    # * attribute: period
+    period: Optional[str] = Field(
+        default=None,
+        description='The billing period of the plan.'
+    )
+
+    # * attribute: tier
+    tier: Optional[str] = Field(
+        default=None,
+        description='The tier of the plan.'
+    )
+
+    # * attribute: version
+    version: Optional[int] = Field(
+        default=None,
+        description='The version of the plan.'
+    )
+
+
+# ** model: account_product
+class AccountProduct(MondayDomainObject):
+    '''
+    Represents a product installed on a Monday.com account.
+    '''
+
+    # * attribute: id
+    id: Optional[str] = Field(
+        default=None,
+        description='The unique identifier of the account product.'
+    )
+
+    # * attribute: kind
+    kind: Optional[str] = Field(
+        default=None,
+        description='The kind of the account product.'
+    )
+
+    # * attribute: tier
+    tier: Optional[str] = Field(
+        default=None,
+        description='The tier of the account product.'
+    )
+
+    # * attribute: default_workspace_id
+    default_workspace_id: Optional[str] = Field(
+        default=None,
+        description='The default workspace ID of the account product.'
+    )
+
+
 # ** model: account
 class Account(MondayDomainObject):
     '''
@@ -60,6 +122,54 @@ class Account(MondayDomainObject):
     logo: Optional[str] = Field(
         default=None,
         description='The account logo URL.'
+    )
+
+    # * attribute: active_members_count
+    active_members_count: Optional[int] = Field(
+        default=None,
+        description='The number of active members in the account.'
+    )
+
+    # * attribute: created_at
+    created_at: Optional[str] = Field(
+        default=None,
+        description='The creation date of the account.'
+    )
+
+    # * attribute: first_day_of_the_week
+    first_day_of_the_week: Optional[str] = Field(
+        default=None,
+        description='The first day of the week for the account (monday / sunday).'
+    )
+
+    # * attribute: sign_up_product_kind
+    sign_up_product_kind: Optional[str] = Field(
+        default=None,
+        description='The product kind the account signed up with.'
+    )
+
+    # * attribute: is_during_trial
+    is_during_trial: Optional[bool] = Field(
+        default=None,
+        description='Whether the account is currently in a trial period.'
+    )
+
+    # * attribute: is_trial_expired
+    is_trial_expired: Optional[bool] = Field(
+        default=None,
+        description='Whether the account trial has expired.'
+    )
+
+    # * attribute: plan
+    plan: Optional[AccountPlan] = Field(
+        default=None,
+        description='The account plan.'
+    )
+
+    # * attribute: products
+    products: Optional[List[AccountProduct]] = Field(
+        default=None,
+        description='The products installed on the account.'
     )
 
 
