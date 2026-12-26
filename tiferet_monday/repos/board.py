@@ -131,12 +131,168 @@ class BoardV2Repository(BoardService, MondayApiV2Repository):
                 mutation ($boardId: ID!) {
                     archive_board (board_id: $boardId) {
                         id
+                        name
+                        description
+                        board_kind
                         state
+                        workspace_id
+                        permissions
+                        updated_at
                     }
                 }
             """,
             variables={'boardId': int(board_id)},
             start_node=lambda data: data.get('archive_board', {}),
+        )
+
+    # * method: _parse_json_scalar (static)
+    @staticmethod
+    def _parse_json_scalar(value: Any) -> Any:
+        '''
+        Parse a Monday JSON scalar.
+        Monday may return the scalar as an encoded JSON string or as an already-decoded object.
+
+        :param value: The raw JSON scalar.
+        :type value: Any
+        :return: The parsed value.
+        :rtype: Any
+        '''
+
+        # Decode encoded JSON strings.
+        if isinstance(value, str):
+            try:
+                return json.loads(value)
+            except json.JSONDecodeError:
+                return value
+
+        # Return already-decoded values.
+        return value
+
+    # * method: update_board
+    def update_board(self, board_id: str, board_attribute: str, new_value: str) -> Any:
+        '''
+        Update a single board attribute.
+        update_board returns a JSON scalar, so no selection set is requested.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param board_attribute: The board attribute to update (name / description / communication / item_nickname).
+        :type board_attribute: str
+        :param new_value: The new attribute value.
+        :type new_value: str
+        :return: The parsed update_board JSON payload.
+        :rtype: Any
+        '''
+
+        # Execute the mutation.
+        return self.execute_query(
+            query="""
+                mutation ($boardId: ID!, $boardAttribute: BoardAttributes!, $newValue: String!) {
+                    update_board (board_id: $boardId, board_attribute: $boardAttribute, new_value: $newValue)
+                }
+            """,
+            variables={
+                'boardId': int(board_id),
+                'boardAttribute': board_attribute,
+                'newValue': new_value,
+            },
+            start_node=lambda data: self._parse_json_scalar(data.get('update_board')),
+        )
+
+    # * method: duplicate_board
+    def duplicate_board(self,
+                        board_id: str,
+                        duplicate_type: str,
+                        board_name: str = None,
+                        workspace_id: str = None,
+                        folder_id: str = None,
+                        keep_subscribers: bool = None) -> dict:
+        '''
+        Duplicate a board.
+        duplicate_board returns BoardDuplication with a nested board and is_async.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param duplicate_type: The duplication type.
+        :type duplicate_type: str
+        :param board_name: Optional name for the duplicated board.
+        :type board_name: str
+        :param workspace_id: Optional destination workspace ID.
+        :type workspace_id: str
+        :param folder_id: Optional destination folder ID.
+        :type folder_id: str
+        :param keep_subscribers: Optional flag to duplicate subscribers.
+        :type keep_subscribers: bool
+        :return: The BoardDuplication payload (board and is_async).
+        :rtype: dict
+        '''
+
+        # Build variables, omitting unset optional arguments.
+        variables = {
+            'boardId': int(board_id),
+            'duplicateType': duplicate_type,
+        }
+        if board_name is not None:
+            variables['boardName'] = board_name
+        if workspace_id is not None:
+            variables['workspaceId'] = int(workspace_id)
+        if folder_id is not None:
+            variables['folderId'] = int(folder_id)
+        if keep_subscribers is not None:
+            variables['keepSubscribers'] = keep_subscribers
+
+        # Execute the mutation.
+        return self.execute_query(
+            query="""
+                mutation ($boardId: ID!, $duplicateType: DuplicateBoardType!, $boardName: String, $workspaceId: ID, $folderId: ID, $keepSubscribers: Boolean) {
+                    duplicate_board (board_id: $boardId, duplicate_type: $duplicateType, board_name: $boardName, workspace_id: $workspaceId, folder_id: $folderId, keep_subscribers: $keepSubscribers) {
+                        is_async
+                        board {
+                            id
+                            name
+                            description
+                            board_kind
+                            state
+                            workspace_id
+                            permissions
+                            updated_at
+                        }
+                    }
+                }
+            """,
+            variables=variables,
+            start_node=lambda data: data.get('duplicate_board') or {},
+        )
+
+    # * method: delete_board
+    def delete_board(self, board_id: str) -> dict:
+        '''
+        Delete a board.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :return: The deleted board data.
+        :rtype: dict
+        '''
+
+        # Execute the mutation.
+        return self.execute_query(
+            query="""
+                mutation ($boardId: ID!) {
+                    delete_board (board_id: $boardId) {
+                        id
+                        name
+                        description
+                        board_kind
+                        state
+                        workspace_id
+                        permissions
+                        updated_at
+                    }
+                }
+            """,
+            variables={'boardId': int(board_id)},
+            start_node=lambda data: data.get('delete_board', {}),
         )
 
     # * method: query_columns

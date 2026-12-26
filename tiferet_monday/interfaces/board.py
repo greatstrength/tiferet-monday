@@ -66,6 +66,65 @@ class BoardService(MondayService):
         '''
         raise NotImplementedError()
 
+    # * method: update_board
+    @abstractmethod
+    def update_board(self, board_id: str, board_attribute: str, new_value: str) -> Any:
+        '''
+        Update a single board attribute.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param board_attribute: The board attribute to update (name / description / communication / item_nickname).
+        :type board_attribute: str
+        :param new_value: The new attribute value.
+        :type new_value: str
+        :return: The update_board JSON payload (parsed object or raw value).
+        :rtype: Any
+        '''
+        raise NotImplementedError()
+
+    # * method: duplicate_board
+    @abstractmethod
+    def duplicate_board(self,
+                        board_id: str,
+                        duplicate_type: str,
+                        board_name: str = None,
+                        workspace_id: str = None,
+                        folder_id: str = None,
+                        keep_subscribers: bool = None) -> dict:
+        '''
+        Duplicate a board.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param duplicate_type: The duplication type.
+        :type duplicate_type: str
+        :param board_name: Optional name for the duplicated board.
+        :type board_name: str
+        :param workspace_id: Optional destination workspace ID.
+        :type workspace_id: str
+        :param folder_id: Optional destination folder ID.
+        :type folder_id: str
+        :param keep_subscribers: Optional flag to duplicate subscribers.
+        :type keep_subscribers: bool
+        :return: The BoardDuplication payload (board and is_async).
+        :rtype: dict
+        '''
+        raise NotImplementedError()
+
+    # * method: delete_board
+    @abstractmethod
+    def delete_board(self, board_id: str) -> dict:
+        '''
+        Delete a board.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :return: The deleted board data.
+        :rtype: dict
+        '''
+        raise NotImplementedError()
+
     # * method: query_columns
     @abstractmethod
     def query_columns(self, board_id: str) -> List[dict]:

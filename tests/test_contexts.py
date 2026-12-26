@@ -287,3 +287,71 @@ def test_board_context_iter_items_is_lazy():
     svc.query_items_page.assert_not_called()
     assert next(it).id == '1'
     assert svc.query_items_page.call_count == 1
+
+
+# *** tests: board context lifecycle
+
+# ** test: archive
+def test_board_context_archive():
+    from tiferet_monday.contexts.board import BoardContext
+    svc = Mock()
+    svc.archive_board.return_value = {'id': '1', 'name': 'Board', 'state': 'archived'}
+    ctx = _board_context(svc)
+    result = ctx.archive()
+    assert isinstance(result, BoardContext)
+    assert result.id == '1'
+    assert result.state == 'archived'
+    svc.archive_board.assert_called_once_with(board_id='1')
+
+
+# ** test: update
+def test_board_context_update():
+    from tiferet_monday.contexts.board import BoardContext
+    svc = Mock()
+    svc.update_board.return_value = {'id': '1', 'name': 'Renamed', 'state': 'active'}
+    ctx = _board_context(svc)
+    result = ctx.update('name', 'Renamed')
+    assert isinstance(result, BoardContext)
+    assert result.name == 'Renamed'
+    svc.update_board.assert_called_once_with(board_id='1', board_attribute='name', new_value='Renamed')
+
+
+# ** test: duplicate
+def test_board_context_duplicate():
+    from tiferet_monday.contexts.board import BoardContext
+    svc = Mock()
+    svc.duplicate_board.return_value = {
+        'is_async': False,
+        'board': {'id': '2', 'name': 'Board copy', 'state': 'active'},
+    }
+    ctx = _board_context(svc)
+    result = ctx.duplicate(
+        'duplicate_board_with_pulses',
+        board_name='Board copy',
+        workspace_id='9',
+        folder_id='4',
+        keep_subscribers=False,
+    )
+    assert isinstance(result, BoardContext)
+    assert result.id == '2'
+    assert result.name == 'Board copy'
+    svc.duplicate_board.assert_called_once_with(
+        board_id='1',
+        duplicate_type='duplicate_board_with_pulses',
+        board_name='Board copy',
+        workspace_id='9',
+        folder_id='4',
+        keep_subscribers=False,
+    )
+
+
+# ** test: delete
+def test_board_context_delete():
+    from tiferet_monday.contexts.board import BoardContext
+    svc = Mock()
+    svc.delete_board.return_value = {'id': '1', 'name': 'Board', 'state': 'deleted'}
+    ctx = _board_context(svc)
+    result = ctx.delete()
+    assert isinstance(result, BoardContext)
+    assert result.state == 'deleted'
+    svc.delete_board.assert_called_once_with(board_id='1')

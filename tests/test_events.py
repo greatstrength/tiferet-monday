@@ -352,3 +352,86 @@ def test_get_boards():
     assert isinstance(result[0], Board)
     assert result[1].name == 'Board 2'
     svc.get_boards.assert_called_once_with(ids=None, limit=10, page=1)
+
+
+# *** tests: board lifecycle events
+
+BOARD_PAYLOAD = {
+    'id': '1',
+    'name': 'Board',
+    'description': 'Desc',
+    'board_kind': 'public',
+    'state': 'active',
+}
+
+
+# ** test: archive_board_event
+def test_archive_board_event():
+    from tiferet_monday.events.board import ArchiveBoard
+    svc = Mock()
+    svc.archive_board.return_value = dict(BOARD_PAYLOAD, state='archived')
+    result = ArchiveBoard(board_service=svc).execute(board_id='1')
+    assert isinstance(result, Board)
+    assert result.state == 'archived'
+    svc.archive_board.assert_called_once_with(board_id='1')
+
+
+# ** test: update_board_event_from_json_board
+def test_update_board_event_from_json_board():
+    from tiferet_monday.events.board import UpdateBoard
+    svc = Mock()
+    svc.update_board.return_value = dict(BOARD_PAYLOAD, name='Renamed')
+    result = UpdateBoard(board_service=svc).execute(board_id='1', board_attribute='name', new_value='Renamed')
+    assert isinstance(result, Board)
+    assert result.name == 'Renamed'
+    svc.get_boards.assert_not_called()
+    svc.update_board.assert_called_once_with(board_id='1', board_attribute='name', new_value='Renamed')
+
+
+# ** test: update_board_event_rereads_when_json_is_confirmation
+def test_update_board_event_rereads_when_json_is_confirmation():
+    from tiferet_monday.events.board import UpdateBoard
+    svc = Mock()
+    svc.update_board.return_value = {'success': True}
+    svc.get_boards.return_value = [dict(BOARD_PAYLOAD, description='Updated')]
+    result = UpdateBoard(board_service=svc).execute(board_id='1', board_attribute='description', new_value='Updated')
+    assert isinstance(result, Board)
+    assert result.description == 'Updated'
+    svc.get_boards.assert_called_once_with(ids=['1'], limit=1)
+
+
+# ** test: duplicate_board_event
+def test_duplicate_board_event():
+    from tiferet_monday.events.board import DuplicateBoard
+    svc = Mock()
+    svc.duplicate_board.return_value = {
+        'is_async': False,
+        'board': dict(BOARD_PAYLOAD, id='2', name='Board copy'),
+    }
+    result = DuplicateBoard(board_service=svc).execute(
+        board_id='1',
+        duplicate_type='duplicate_board_with_structure',
+        board_name='Board copy',
+    )
+    assert isinstance(result, Board)
+    assert result.id == '2'
+    assert result.name == 'Board copy'
+    svc.duplicate_board.assert_called_once_with(
+        board_id='1',
+        duplicate_type='duplicate_board_with_structure',
+        board_name='Board copy',
+        workspace_id=None,
+        folder_id=None,
+        keep_subscribers=None,
+    )
+
+
+# ** test: delete_board_event
+def test_delete_board_event():
+    from tiferet_monday.events.board import DeleteBoard
+    svc = Mock()
+    svc.delete_board.return_value = dict(BOARD_PAYLOAD, state='deleted')
+    result = DeleteBoard(board_service=svc).execute(board_id='1')
+    assert isinstance(result, Board)
+    assert result.state == 'deleted'
+    svc.delete_board.assert_called_once_with(board_id='1')

@@ -325,3 +325,117 @@ def test_query_items_page_empty_board(mock_post):
     result = repo.query_items_page(board_id='1')
     assert result.items == []
     assert result.has_more is False
+
+
+# *** tests: board lifecycle mutations
+
+BOARD_FIELDS = {
+    'id': '1',
+    'name': 'Board',
+    'description': 'Desc',
+    'board_kind': 'public',
+    'state': 'active',
+    'workspace_id': '9',
+    'permissions': 'everyone',
+    'updated_at': '2026-12-25T00:00:00Z',
+}
+
+
+# ** test: archive_board_returns_board_fields
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_board_archive_returns_board_fields(mock_post):
+    archived = dict(BOARD_FIELDS, state='archived')
+    mock_post.return_value = _mock_response({'archive_board': archived})
+    repo = BoardV2Repository('test_key')
+    result = repo.archive_board(board_id='1')
+    assert result['state'] == 'archived'
+    assert result['name'] == 'Board'
+    payload = mock_post.call_args.kwargs['json']
+    assert 'archive_board (board_id: $boardId)' in payload['query']
+    for field in ('id', 'name', 'description', 'board_kind', 'state', 'workspace_id', 'permissions', 'updated_at'):
+        assert field in payload['query']
+    assert payload['variables'] == {'boardId': 1}
+
+
+# ** test: update_board_parses_json_string
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_board_update_parses_json_string(mock_post):
+    mock_post.return_value = _mock_response({'update_board': '{"success": true}'})
+    repo = BoardV2Repository('test_key')
+    result = repo.update_board(board_id='1', board_attribute='description', new_value='Updated')
+    assert result == {'success': True}
+    payload = mock_post.call_args.kwargs['json']
+    assert 'update_board (board_id: $boardId, board_attribute: $boardAttribute, new_value: $newValue)' in payload['query']
+    assert '$boardAttribute: BoardAttributes!' in payload['query']
+    assert '{' not in payload['query'].split('update_board')[1]
+    assert payload['variables'] == {'boardId': 1, 'boardAttribute': 'description', 'newValue': 'Updated'}
+
+
+# ** test: update_board_accepts_decoded_json
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_board_update_accepts_decoded_json(mock_post):
+    mock_post.return_value = _mock_response({'update_board': {'success': True, 'name': 'Board'}})
+    repo = BoardV2Repository('test_key')
+    result = repo.update_board(board_id='1', board_attribute='name', new_value='Board')
+    assert result['success'] is True
+
+
+# ** test: duplicate_board
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_board_duplicate(mock_post):
+    mock_post.return_value = _mock_response({
+        'duplicate_board': {
+            'is_async': False,
+            'board': dict(BOARD_FIELDS, id='2', name='Board copy'),
+        }
+    })
+    repo = BoardV2Repository('test_key')
+    result = repo.duplicate_board(
+        board_id='1',
+        duplicate_type='duplicate_board_with_structure',
+        board_name='Board copy',
+        workspace_id='9',
+        folder_id='4',
+        keep_subscribers=True,
+    )
+    assert result['is_async'] is False
+    assert result['board']['id'] == '2'
+    payload = mock_post.call_args.kwargs['json']
+    assert 'duplicate_board (' in payload['query']
+    assert 'is_async' in payload['query']
+    assert 'board {' in payload['query']
+    assert '$duplicateType: DuplicateBoardType!' in payload['query']
+    assert payload['variables'] == {
+        'boardId': 1,
+        'duplicateType': 'duplicate_board_with_structure',
+        'boardName': 'Board copy',
+        'workspaceId': 9,
+        'folderId': 4,
+        'keepSubscribers': True,
+    }
+
+
+# ** test: duplicate_board_omits_optional_arguments
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_board_duplicate_omits_optional_arguments(mock_post):
+    mock_post.return_value = _mock_response({'duplicate_board': {'is_async': True, 'board': BOARD_FIELDS}})
+    repo = BoardV2Repository('test_key')
+    result = repo.duplicate_board(board_id='1', duplicate_type='duplicate_board_with_pulses')
+    assert result['is_async'] is True
+    payload = mock_post.call_args.kwargs['json']
+    assert payload['variables'] == {'boardId': 1, 'duplicateType': 'duplicate_board_with_pulses'}
+
+
+# ** test: delete_board
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_board_delete(mock_post):
+    deleted = dict(BOARD_FIELDS, state='deleted')
+    mock_post.return_value = _mock_response({'delete_board': deleted})
+    repo = BoardV2Repository('test_key')
+    result = repo.delete_board(board_id='1')
+    assert result['state'] == 'deleted'
+    assert result['name'] == 'Board'
+    payload = mock_post.call_args.kwargs['json']
+    assert 'delete_board (board_id: $boardId)' in payload['query']
+    assert 'name' in payload['query']
+    assert payload['variables'] == {'boardId': 1}

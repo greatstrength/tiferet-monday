@@ -19,6 +19,10 @@ from ..events.board import (
     QueryBoardGroups,
     QueryBoardItems,
     CreateBoardItem,
+    ArchiveBoard,
+    UpdateBoard,
+    DuplicateBoard,
+    DeleteBoard,
 )
 
 
@@ -261,6 +265,120 @@ class BoardContext(MondayContext):
 
         # Wrap in ItemContext.
         return ItemContext.from_api_data(data, api_key=self._api_key, board_service=self._board_service, item_service=self._item_service)
+
+
+    # * method: _wrap_board
+    def _wrap_board(self, board: Board) -> 'BoardContext':
+        '''
+        Wrap a board domain object in a BoardContext that shares this context's services.
+
+        :param board: The board domain object.
+        :type board: Board
+        :return: The board context.
+        :rtype: BoardContext
+        '''
+
+        # Return a board context bound to the same services.
+        return BoardContext(
+            board=board,
+            api_key=self._api_key,
+            board_service=self._board_service,
+            item_service=self._item_service,
+        )
+
+    # * method: archive
+    def archive(self) -> 'BoardContext':
+        '''
+        Archive this board.
+
+        :return: The archived board context.
+        :rtype: BoardContext
+        '''
+
+        # Execute the archive board event.
+        event = ArchiveBoard(board_service=self._board_service)
+        board = event.execute(board_id=self.id)
+
+        # Return the archived board context.
+        return self._wrap_board(board)
+
+    # * method: update
+    def update(self, board_attribute: str, new_value: str) -> 'BoardContext':
+        '''
+        Update a single attribute on this board.
+
+        :param board_attribute: The board attribute to update (name / description / communication / item_nickname).
+        :type board_attribute: str
+        :param new_value: The new attribute value.
+        :type new_value: str
+        :return: The updated board context.
+        :rtype: BoardContext
+        '''
+
+        # Execute the update board event.
+        event = UpdateBoard(board_service=self._board_service)
+        board = event.execute(
+            board_id=self.id,
+            board_attribute=board_attribute,
+            new_value=new_value,
+        )
+
+        # Return the updated board context.
+        return self._wrap_board(board)
+
+    # * method: duplicate
+    def duplicate(self,
+                  duplicate_type: str,
+                  board_name: str = None,
+                  workspace_id: str = None,
+                  folder_id: str = None,
+                  keep_subscribers: bool = None) -> 'BoardContext':
+        '''
+        Duplicate this board.
+
+        :param duplicate_type: The duplication type (duplicate_board_with_structure / duplicate_board_with_pulses / duplicate_board_with_pulses_and_updates).
+        :type duplicate_type: str
+        :param board_name: Optional name for the duplicated board.
+        :type board_name: str
+        :param workspace_id: Optional destination workspace ID.
+        :type workspace_id: str
+        :param folder_id: Optional destination folder ID.
+        :type folder_id: str
+        :param keep_subscribers: Optional flag to duplicate subscribers.
+        :type keep_subscribers: bool
+        :return: The duplicated board context.
+        :rtype: BoardContext
+        '''
+
+        # Execute the duplicate board event.
+        event = DuplicateBoard(board_service=self._board_service)
+        board = event.execute(
+            board_id=self.id,
+            duplicate_type=duplicate_type,
+            board_name=board_name,
+            workspace_id=workspace_id,
+            folder_id=folder_id,
+            keep_subscribers=keep_subscribers,
+        )
+
+        # Return the duplicated board context.
+        return self._wrap_board(board)
+
+    # * method: delete
+    def delete(self) -> 'BoardContext':
+        '''
+        Delete this board.
+
+        :return: The deleted board context.
+        :rtype: BoardContext
+        '''
+
+        # Execute the delete board event.
+        event = DeleteBoard(board_service=self._board_service)
+        board = event.execute(board_id=self.id)
+
+        # Return the deleted board context.
+        return self._wrap_board(board)
 
     # * method: __repr__
     def __repr__(self) -> str:

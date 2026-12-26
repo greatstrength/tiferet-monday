@@ -320,3 +320,201 @@ class CreateBoardItem(MondayEvent):
             column_values=column_values,
             create_labels_if_missing=create_labels_if_missing,
         )
+
+# ** event: archive_board
+class ArchiveBoard(MondayEvent):
+    '''
+    Event to archive a board.
+    '''
+
+    # * attribute: board_service
+    board_service: BoardService
+
+    # * init
+    def __init__(self, board_service: BoardService):
+        '''
+        Initialize the ArchiveBoard event.
+
+        :param board_service: The board service.
+        :type board_service: BoardService
+        '''
+
+        # Set the board service dependency.
+        self.board_service = board_service
+
+    # * method: execute
+    def execute(self, board_id: str, **kwargs) -> Board:
+        '''
+        Archive a board.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :return: The archived board.
+        :rtype: Board
+        '''
+
+        # Archive the board via the service.
+        data = self.board_service.archive_board(board_id=board_id)
+
+        # Return the board domain object.
+        return Board.model_validate(data)
+
+
+# ** event: update_board
+class UpdateBoard(MondayEvent):
+    '''
+    Event to update a single board attribute.
+    '''
+
+    # * attribute: board_service
+    board_service: BoardService
+
+    # * init
+    def __init__(self, board_service: BoardService):
+        '''
+        Initialize the UpdateBoard event.
+
+        :param board_service: The board service.
+        :type board_service: BoardService
+        '''
+
+        # Set the board service dependency.
+        self.board_service = board_service
+
+    # * method: execute
+    def execute(self, board_id: str, board_attribute: str, new_value: str, **kwargs) -> Board:
+        '''
+        Update a single board attribute.
+        update_board returns a JSON scalar. When that payload is not a board,
+        the board is re-read so callers receive a Board domain object.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param board_attribute: The board attribute to update (name / description / communication / item_nickname).
+        :type board_attribute: str
+        :param new_value: The new attribute value.
+        :type new_value: str
+        :return: The updated board.
+        :rtype: Board
+        '''
+
+        # Update the board via the service.
+        data = self.board_service.update_board(
+            board_id=board_id,
+            board_attribute=board_attribute,
+            new_value=new_value,
+        )
+
+        # Use the JSON payload when it already describes a board.
+        candidate = data.get('board') if isinstance(data, dict) and isinstance(data.get('board'), dict) else data
+        if isinstance(candidate, dict) and candidate.get('id') is not None and candidate.get('name') is not None:
+            return Board.model_validate(candidate)
+
+        # Re-read the board when the JSON payload is only a confirmation.
+        boards = self.board_service.get_boards(ids=[board_id], limit=1)
+        if not boards:
+            raise ValueError(f'Board {board_id} was not found after update.')
+        return Board.model_validate(boards[0])
+
+
+# ** event: duplicate_board
+class DuplicateBoard(MondayEvent):
+    '''
+    Event to duplicate a board.
+    '''
+
+    # * attribute: board_service
+    board_service: BoardService
+
+    # * init
+    def __init__(self, board_service: BoardService):
+        '''
+        Initialize the DuplicateBoard event.
+
+        :param board_service: The board service.
+        :type board_service: BoardService
+        '''
+
+        # Set the board service dependency.
+        self.board_service = board_service
+
+    # * method: execute
+    def execute(self,
+                board_id: str,
+                duplicate_type: str,
+                board_name: str = None,
+                workspace_id: str = None,
+                folder_id: str = None,
+                keep_subscribers: bool = None,
+                **kwargs) -> Board:
+        '''
+        Duplicate a board.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param duplicate_type: The duplication type.
+        :type duplicate_type: str
+        :param board_name: Optional name for the duplicated board.
+        :type board_name: str
+        :param workspace_id: Optional destination workspace ID.
+        :type workspace_id: str
+        :param folder_id: Optional destination folder ID.
+        :type folder_id: str
+        :param keep_subscribers: Optional flag to duplicate subscribers.
+        :type keep_subscribers: bool
+        :return: The duplicated board.
+        :rtype: Board
+        '''
+
+        # Duplicate the board via the service.
+        payload = self.board_service.duplicate_board(
+            board_id=board_id,
+            duplicate_type=duplicate_type,
+            board_name=board_name,
+            workspace_id=workspace_id,
+            folder_id=folder_id,
+            keep_subscribers=keep_subscribers,
+        )
+
+        # Unwrap the nested board from the BoardDuplication payload.
+        board_data = (payload or {}).get('board') or {}
+        return Board.model_validate(board_data)
+
+
+# ** event: delete_board
+class DeleteBoard(MondayEvent):
+    '''
+    Event to delete a board.
+    '''
+
+    # * attribute: board_service
+    board_service: BoardService
+
+    # * init
+    def __init__(self, board_service: BoardService):
+        '''
+        Initialize the DeleteBoard event.
+
+        :param board_service: The board service.
+        :type board_service: BoardService
+        '''
+
+        # Set the board service dependency.
+        self.board_service = board_service
+
+    # * method: execute
+    def execute(self, board_id: str, **kwargs) -> Board:
+        '''
+        Delete a board.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :return: The deleted board.
+        :rtype: Board
+        '''
+
+        # Delete the board via the service.
+        data = self.board_service.delete_board(board_id=board_id)
+
+        # Return the board domain object.
+        return Board.model_validate(data)
