@@ -28,4 +28,9 @@ from .doc import (
     UpdateDocName,
     DuplicateDoc,
     DeleteDoc,
+    CreateDocBlock,
+    CreateDocBlocks,
+    UpdateDocBlock,
+    DeleteDocBlock,
+    DeleteDocBlocks,
 )

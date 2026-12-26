@@ -1059,3 +1059,66 @@ def test_delete_doc_event():
     svc.delete_doc.assert_called_once_with(doc_id='123')
     svc.delete_doc.return_value = {'success': True}
     assert DeleteDoc(doc_service=svc).execute(doc_id='123') is None
+
+
+# *** tests: doc block events
+
+# ** test: create_doc_block_event
+def test_create_doc_block_event():
+    from tiferet_monday.domain.doc import DocumentBlock
+    from tiferet_monday.events.doc import CreateDocBlock
+    svc = Mock()
+    svc.create_doc_block.return_value = {'id': 'b1', 'type': 'normal_text'}
+    content = {'deltaFormat': [{'insert': 'Hello'}]}
+    result = CreateDocBlock(doc_service=svc).execute(doc_id='123', block_type='normal_text', content=content, after_block_id='b0')
+    assert isinstance(result, DocumentBlock)
+    assert result.id == 'b1'
+    svc.create_doc_block.assert_called_once_with(
+        doc_id='123',
+        block_type='normal_text',
+        content=content,
+        after_block_id='b0',
+        parent_block_id=None,
+    )
+
+
+# ** test: create_doc_blocks_event
+def test_create_doc_blocks_event():
+    from tiferet_monday.domain.doc import DocumentBlock
+    from tiferet_monday.events.doc import CreateDocBlocks
+    svc = Mock()
+    svc.create_doc_blocks.return_value = [{'id': 'b1'}, {'id': 'b2'}]
+    blocks_input = [{'divider_block': {}}]
+    result = CreateDocBlocks(doc_service=svc).execute(doc_id='123', blocks_input=blocks_input)
+    assert [b.id for b in result] == ['b1', 'b2']
+    assert isinstance(result[0], DocumentBlock)
+    svc.create_doc_blocks.assert_called_once_with(doc_id='123', blocks_input=blocks_input, after_block_id=None)
+
+
+# ** test: update_doc_block_event
+def test_update_doc_block_event():
+    from tiferet_monday.domain.doc import DocumentBlock
+    from tiferet_monday.events.doc import UpdateDocBlock
+    svc = Mock()
+    svc.update_doc_block.return_value = {'id': 'b1', 'content': {'deltaFormat': []}}
+    result = UpdateDocBlock(doc_service=svc).execute(block_id='b1', content={'deltaFormat': []})
+    assert isinstance(result, DocumentBlock)
+    svc.update_doc_block.assert_called_once_with(block_id='b1', content={'deltaFormat': []})
+
+
+# ** test: delete_doc_block_event
+def test_delete_doc_block_event():
+    from tiferet_monday.events.doc import DeleteDocBlock
+    svc = Mock()
+    svc.delete_doc_block.return_value = {'id': 'b1'}
+    assert DeleteDocBlock(doc_service=svc).execute(block_id='b1') == {'id': 'b1'}
+    svc.delete_doc_block.assert_called_once_with(block_id='b1')
+
+
+# ** test: delete_doc_blocks_event
+def test_delete_doc_blocks_event():
+    from tiferet_monday.events.doc import DeleteDocBlocks
+    svc = Mock()
+    svc.delete_doc_blocks.return_value = [{'id': 'b1'}, {'id': 'b2'}]
+    assert DeleteDocBlocks(doc_service=svc).execute(block_ids=['b1', 'b2']) == [{'id': 'b1'}, {'id': 'b2'}]
+    svc.delete_doc_blocks.assert_called_once_with(block_ids=['b1', 'b2'])

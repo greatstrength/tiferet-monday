@@ -1120,3 +1120,61 @@ def test_doc_context_delete():
     svc.delete_doc.assert_called_once_with(doc_id='123')
     svc.delete_doc.return_value = dict(DOC_CONTEXT_PAYLOAD, name='Deleted Spec')
     assert ctx.delete().name == 'Deleted Spec'
+
+
+# *** tests: doc block contexts
+
+# ** test: doc_context_create_block
+def test_doc_context_create_block():
+    from tiferet_monday.domain.doc import DocumentBlock
+    svc = Mock()
+    svc.create_doc_block.return_value = {'id': 'b1', 'type': 'normal_text'}
+    ctx = _doc_context(svc)
+    content = {'deltaFormat': [{'insert': 'Hello'}]}
+    result = ctx.create_block('normal_text', content, after_block_id='b0', parent_block_id='p1')
+    assert isinstance(result, DocumentBlock)
+    svc.create_doc_block.assert_called_once_with(
+        doc_id='123',
+        block_type='normal_text',
+        content=content,
+        after_block_id='b0',
+        parent_block_id='p1',
+    )
+
+
+# ** test: doc_context_create_blocks
+def test_doc_context_create_blocks():
+    svc = Mock()
+    svc.create_doc_blocks.return_value = [{'id': 'b1'}]
+    ctx = _doc_context(svc)
+    blocks_input = [{'divider_block': {}}]
+    result = ctx.create_blocks(blocks_input, after_block_id='b0')
+    assert result[0].id == 'b1'
+    svc.create_doc_blocks.assert_called_once_with(doc_id='123', blocks_input=blocks_input, after_block_id='b0')
+
+
+# ** test: doc_context_update_block
+def test_doc_context_update_block():
+    svc = Mock()
+    svc.update_doc_block.return_value = {'id': 'b1'}
+    ctx = _doc_context(svc)
+    assert ctx.update_block('b1', '{}').id == 'b1'
+    svc.update_doc_block.assert_called_once_with(block_id='b1', content='{}')
+
+
+# ** test: doc_context_delete_block
+def test_doc_context_delete_block():
+    svc = Mock()
+    svc.delete_doc_block.return_value = {'id': 'b1'}
+    ctx = _doc_context(svc)
+    assert ctx.delete_block('b1') == {'id': 'b1'}
+    svc.delete_doc_block.assert_called_once_with(block_id='b1')
+
+
+# ** test: doc_context_delete_blocks
+def test_doc_context_delete_blocks():
+    svc = Mock()
+    svc.delete_doc_blocks.return_value = [{'id': 'b1'}]
+    ctx = _doc_context(svc)
+    assert ctx.delete_blocks(['b1']) == [{'id': 'b1'}]
+    svc.delete_doc_blocks.assert_called_once_with(block_ids=['b1'])

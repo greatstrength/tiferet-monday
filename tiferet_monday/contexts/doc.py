@@ -3,7 +3,7 @@
 # *** imports
 
 # ** core
-from typing import Any, List, Optional
+from typing import Any, Dict, List, Optional
 
 # ** app
 from .settings import MondayContext
@@ -13,6 +13,11 @@ from ..events.doc import (
     UpdateDocName,
     DuplicateDoc,
     DeleteDoc,
+    CreateDocBlock,
+    CreateDocBlocks,
+    UpdateDocBlock,
+    DeleteDocBlock,
+    DeleteDocBlocks,
 )
 
 
@@ -190,3 +195,98 @@ class DocContext(MondayContext):
 
         # Return the deleted doc context.
         return self._wrap_document(document)
+
+    # * method: create_block
+    def create_block(self,
+                     block_type: str,
+                     content: Any,
+                     after_block_id: str = None,
+                     parent_block_id: str = None) -> DocumentBlock:
+        '''
+        Create a content block in this doc.
+
+        :param block_type: The block content type (DocBlockContentType).
+        :type block_type: str
+        :param content: The block content, as a dict, list, or pre-serialized JSON string.
+        :type content: Any
+        :param after_block_id: Optional block ID to insert the new block after.
+        :type after_block_id: str
+        :param parent_block_id: Optional parent block ID for nested blocks.
+        :type parent_block_id: str
+        :return: The created document block.
+        :rtype: DocumentBlock
+        '''
+
+        # Execute the create doc block event.
+        event = CreateDocBlock(doc_service=self._doc_service)
+        return event.execute(
+            doc_id=self.id,
+            block_type=block_type,
+            content=content,
+            after_block_id=after_block_id,
+            parent_block_id=parent_block_id,
+        )
+
+    # * method: create_blocks
+    def create_blocks(self, blocks_input: List[dict], after_block_id: str = None) -> List[DocumentBlock]:
+        '''
+        Create multiple content blocks in this doc.
+
+        :param blocks_input: The CreateBlockInput entries.
+        :type blocks_input: List[dict]
+        :param after_block_id: Optional block ID to insert the new blocks after.
+        :type after_block_id: str
+        :return: List of created document blocks.
+        :rtype: List[DocumentBlock]
+        '''
+
+        # Execute the create doc blocks event.
+        event = CreateDocBlocks(doc_service=self._doc_service)
+        return event.execute(doc_id=self.id, blocks_input=blocks_input, after_block_id=after_block_id)
+
+    # * method: update_block
+    def update_block(self, block_id: str, content: Any) -> DocumentBlock:
+        '''
+        Update the content of a block in this doc.
+
+        :param block_id: The block ID.
+        :type block_id: str
+        :param content: The new block content, as a dict, list, or pre-serialized JSON string.
+        :type content: Any
+        :return: The updated document block.
+        :rtype: DocumentBlock
+        '''
+
+        # Execute the update doc block event.
+        event = UpdateDocBlock(doc_service=self._doc_service)
+        return event.execute(block_id=block_id, content=content)
+
+    # * method: delete_block
+    def delete_block(self, block_id: str) -> Dict[str, Any]:
+        '''
+        Delete a block in this doc.
+
+        :param block_id: The block ID.
+        :type block_id: str
+        :return: The deleted document block data (id).
+        :rtype: Dict[str, Any]
+        '''
+
+        # Execute the delete doc block event.
+        event = DeleteDocBlock(doc_service=self._doc_service)
+        return event.execute(block_id=block_id)
+
+    # * method: delete_blocks
+    def delete_blocks(self, block_ids: List[str]) -> List[Dict[str, Any]]:
+        '''
+        Delete multiple blocks in this doc.
+
+        :param block_ids: The block IDs to delete.
+        :type block_ids: List[str]
+        :return: List of deleted document block data dicts (id).
+        :rtype: List[Dict[str, Any]]
+        '''
+
+        # Execute the delete doc blocks event.
+        event = DeleteDocBlocks(doc_service=self._doc_service)
+        return event.execute(block_ids=block_ids)

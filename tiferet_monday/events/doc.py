@@ -411,3 +411,224 @@ class DeleteDoc(MondayEvent):
         if candidate is not None:
             return Document.model_validate(candidate)
         return None
+
+
+# *** events: doc blocks
+
+# ** event: create_doc_block
+class CreateDocBlock(MondayEvent):
+    '''
+    Event to create a content block in a doc.
+    '''
+
+    # * attribute: doc_service
+    doc_service: DocService
+
+    # * init
+    def __init__(self, doc_service: DocService):
+        '''
+        Initialize the CreateDocBlock event.
+
+        :param doc_service: The doc service.
+        :type doc_service: DocService
+        '''
+
+        # Set the doc service dependency.
+        self.doc_service = doc_service
+
+    # * method: execute
+    def execute(self,
+                doc_id: str,
+                block_type: str,
+                content: Any,
+                after_block_id: str = None,
+                parent_block_id: str = None,
+                **kwargs) -> DocumentBlock:
+        '''
+        Create a content block in a doc.
+
+        :param doc_id: The document ID.
+        :type doc_id: str
+        :param block_type: The block content type (DocBlockContentType).
+        :type block_type: str
+        :param content: The block content, as a dict, list, or pre-serialized JSON string.
+        :type content: Any
+        :param after_block_id: Optional block ID to insert the new block after.
+        :type after_block_id: str
+        :param parent_block_id: Optional parent block ID for nested blocks.
+        :type parent_block_id: str
+        :return: The created document block.
+        :rtype: DocumentBlock
+        '''
+
+        # Create the block via the service.
+        data = self.doc_service.create_doc_block(
+            doc_id=doc_id,
+            block_type=block_type,
+            content=content,
+            after_block_id=after_block_id,
+            parent_block_id=parent_block_id,
+        )
+
+        # Return the document block domain object.
+        return DocumentBlock.model_validate(data)
+
+
+# ** event: create_doc_blocks
+class CreateDocBlocks(MondayEvent):
+    '''
+    Event to create multiple content blocks in a doc.
+    '''
+
+    # * attribute: doc_service
+    doc_service: DocService
+
+    # * init
+    def __init__(self, doc_service: DocService):
+        '''
+        Initialize the CreateDocBlocks event.
+
+        :param doc_service: The doc service.
+        :type doc_service: DocService
+        '''
+
+        # Set the doc service dependency.
+        self.doc_service = doc_service
+
+    # * method: execute
+    def execute(self, doc_id: str, blocks_input: List[dict], after_block_id: str = None, **kwargs) -> List[DocumentBlock]:
+        '''
+        Create multiple content blocks in a doc.
+
+        :param doc_id: The document ID.
+        :type doc_id: str
+        :param blocks_input: The CreateBlockInput entries.
+        :type blocks_input: List[dict]
+        :param after_block_id: Optional block ID to insert the new blocks after.
+        :type after_block_id: str
+        :return: List of created document blocks.
+        :rtype: List[DocumentBlock]
+        '''
+
+        # Create the blocks via the service.
+        data = self.doc_service.create_doc_blocks(
+            doc_id=doc_id,
+            blocks_input=blocks_input,
+            after_block_id=after_block_id,
+        )
+
+        # Return document block domain objects.
+        return [DocumentBlock.model_validate(block) for block in data]
+
+
+# ** event: update_doc_block
+class UpdateDocBlock(MondayEvent):
+    '''
+    Event to update the content of a doc block.
+    '''
+
+    # * attribute: doc_service
+    doc_service: DocService
+
+    # * init
+    def __init__(self, doc_service: DocService):
+        '''
+        Initialize the UpdateDocBlock event.
+
+        :param doc_service: The doc service.
+        :type doc_service: DocService
+        '''
+
+        # Set the doc service dependency.
+        self.doc_service = doc_service
+
+    # * method: execute
+    def execute(self, block_id: str, content: Any, **kwargs) -> DocumentBlock:
+        '''
+        Update the content of a doc block.
+
+        :param block_id: The block ID.
+        :type block_id: str
+        :param content: The new block content, as a dict, list, or pre-serialized JSON string.
+        :type content: Any
+        :return: The updated document block.
+        :rtype: DocumentBlock
+        '''
+
+        # Update the block via the service.
+        data = self.doc_service.update_doc_block(block_id=block_id, content=content)
+
+        # Return the document block domain object.
+        return DocumentBlock.model_validate(data)
+
+
+# ** event: delete_doc_block
+class DeleteDocBlock(MondayEvent):
+    '''
+    Event to delete a doc block.
+    '''
+
+    # * attribute: doc_service
+    doc_service: DocService
+
+    # * init
+    def __init__(self, doc_service: DocService):
+        '''
+        Initialize the DeleteDocBlock event.
+
+        :param doc_service: The doc service.
+        :type doc_service: DocService
+        '''
+
+        # Set the doc service dependency.
+        self.doc_service = doc_service
+
+    # * method: execute
+    def execute(self, block_id: str, **kwargs) -> Dict[str, Any]:
+        '''
+        Delete a doc block.
+
+        :param block_id: The block ID.
+        :type block_id: str
+        :return: The deleted document block data (id).
+        :rtype: Dict[str, Any]
+        '''
+
+        # Delete the block via the service and return the id payload.
+        return self.doc_service.delete_doc_block(block_id=block_id)
+
+
+# ** event: delete_doc_blocks
+class DeleteDocBlocks(MondayEvent):
+    '''
+    Event to delete multiple doc blocks.
+    '''
+
+    # * attribute: doc_service
+    doc_service: DocService
+
+    # * init
+    def __init__(self, doc_service: DocService):
+        '''
+        Initialize the DeleteDocBlocks event.
+
+        :param doc_service: The doc service.
+        :type doc_service: DocService
+        '''
+
+        # Set the doc service dependency.
+        self.doc_service = doc_service
+
+    # * method: execute
+    def execute(self, block_ids: List[str], **kwargs) -> List[Dict[str, Any]]:
+        '''
+        Delete multiple doc blocks.
+
+        :param block_ids: The block IDs to delete.
+        :type block_ids: List[str]
+        :return: List of deleted document block data dicts (id).
+        :rtype: List[Dict[str, Any]]
+        '''
+
+        # Delete the blocks via the service and return the id payloads.
+        return self.doc_service.delete_doc_blocks(block_ids=block_ids)

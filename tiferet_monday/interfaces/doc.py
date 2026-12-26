@@ -121,3 +121,87 @@ class DocService(MondayService):
         :rtype: Any
         '''
         raise NotImplementedError()
+
+    # * method: create_doc_block
+    @abstractmethod
+    def create_doc_block(self,
+                         doc_id: str,
+                         block_type: str,
+                         content: Any,
+                         after_block_id: str = None,
+                         parent_block_id: str = None) -> dict:
+        '''
+        Create a content block in a doc.
+
+        :param doc_id: The document ID.
+        :type doc_id: str
+        :param block_type: The block content type (DocBlockContentType).
+        :type block_type: str
+        :param content: The block content, as a dict, list, or pre-serialized JSON string.
+        :type content: Any
+        :param after_block_id: Optional block ID to insert the new block after.
+        :type after_block_id: str
+        :param parent_block_id: Optional parent block ID for nested blocks.
+        :type parent_block_id: str
+        :return: The created document block data.
+        :rtype: dict
+        '''
+        raise NotImplementedError()
+
+    # * method: create_doc_blocks
+    @abstractmethod
+    def create_doc_blocks(self, doc_id: str, blocks_input: List[dict], after_block_id: str = None) -> List[dict]:
+        '''
+        Create multiple content blocks in a doc.
+
+        :param doc_id: The document ID.
+        :type doc_id: str
+        :param blocks_input: The CreateBlockInput entries.
+        :type blocks_input: List[dict]
+        :param after_block_id: Optional block ID to insert the new blocks after.
+        :type after_block_id: str
+        :return: List of created document block data dicts.
+        :rtype: List[dict]
+        '''
+        raise NotImplementedError()
+
+    # * method: update_doc_block
+    @abstractmethod
+    def update_doc_block(self, block_id: str, content: Any) -> dict:
+        '''
+        Update the content of a doc block.
+
+        :param block_id: The block ID.
+        :type block_id: str
+        :param content: The new block content, as a dict, list, or pre-serialized JSON string.
+        :type content: Any
+        :return: The updated document block data.
+        :rtype: dict
+        '''
+        raise NotImplementedError()
+
+    # * method: delete_doc_block
+    @abstractmethod
+    def delete_doc_block(self, block_id: str) -> dict:
+        '''
+        Delete a doc block.
+
+        :param block_id: The block ID.
+        :type block_id: str
+        :return: The deleted document block data (id).
+        :rtype: dict
+        '''
+        raise NotImplementedError()
+
+    # * method: delete_doc_blocks
+    @abstractmethod
+    def delete_doc_blocks(self, block_ids: List[str]) -> List[dict]:
+        '''
+        Delete multiple doc blocks.
+
+        :param block_ids: The block IDs to delete.
+        :type block_ids: List[str]
+        :return: List of deleted document block data dicts (id).
+        :rtype: List[dict]
+        '''
+        raise NotImplementedError()

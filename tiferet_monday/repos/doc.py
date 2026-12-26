@@ -356,3 +356,187 @@ class DocV2Repository(DocService, MondayApiV2Repository):
             variables={'docId': int(doc_id)},
             start_node=lambda data: parse_json_scalar(data.get('delete_doc')),
         )
+
+    # * method: create_doc_block
+    def create_doc_block(self,
+                         doc_id: str,
+                         block_type: str,
+                         content: Any,
+                         after_block_id: str = None,
+                         parent_block_id: str = None) -> dict:
+        '''
+        Create a content block in a doc.
+        Serializes dict or list content with json.dumps; passes strings through unchanged.
+
+        :param doc_id: The document ID.
+        :type doc_id: str
+        :param block_type: The block content type (DocBlockContentType).
+        :type block_type: str
+        :param content: The block content, as a dict, list, or pre-serialized JSON string.
+        :type content: Any
+        :param after_block_id: Optional block ID to insert the new block after.
+        :type after_block_id: str
+        :param parent_block_id: Optional parent block ID for nested blocks.
+        :type parent_block_id: str
+        :return: The created document block data.
+        :rtype: dict
+        '''
+
+        # Build variables, omitting unset optional arguments.
+        variables = {
+            'docId': int(doc_id),
+            'type': block_type,
+            'content': serialize_json(content),
+        }
+        decls = []
+        args = []
+        if after_block_id is not None:
+            variables['afterBlockId'] = after_block_id
+            decls.append('$afterBlockId: String')
+            args.append('after_block_id: $afterBlockId')
+        if parent_block_id is not None:
+            variables['parentBlockId'] = parent_block_id
+            decls.append('$parentBlockId: String')
+            args.append('parent_block_id: $parentBlockId')
+        decl = ''.join(', ' + d for d in decls)
+        arg = ''.join(', ' + a for a in args)
+
+        # Execute the mutation.
+        return self.execute_query(
+            query=f"""
+                mutation ($docId: ID!, $type: DocBlockContentType!, $content: JSON!{decl}) {{
+                    create_doc_block (doc_id: $docId, type: $type, content: $content{arg}) {{
+                        {DOCUMENT_BLOCK_FIELDS}
+                    }}
+                }}
+            """,
+            variables=variables,
+            start_node=lambda data: data.get('create_doc_block') or {},
+        )
+
+    # * method: create_doc_blocks
+    def create_doc_blocks(self, doc_id: str, blocks_input: List[dict], after_block_id: str = None) -> List[dict]:
+        '''
+        Create multiple content blocks in a doc.
+        create_doc_blocks returns DocumentBlockV2, whose content is a BlockContent union list,
+        so the block metadata fields are selected without content.
+
+        :param doc_id: The document ID.
+        :type doc_id: str
+        :param blocks_input: The CreateBlockInput entries.
+        :type blocks_input: List[dict]
+        :param after_block_id: Optional block ID to insert the new blocks after.
+        :type after_block_id: str
+        :return: List of created document block data dicts.
+        :rtype: List[dict]
+        '''
+
+        # Build variables, omitting after_block_id when unset.
+        variables = {
+            'docId': int(doc_id),
+            'blocksInput': list(blocks_input),
+        }
+        decl = ''
+        arg = ''
+        if after_block_id is not None:
+            variables['afterBlockId'] = after_block_id
+            decl = ', $afterBlockId: String'
+            arg = ', afterBlockId: $afterBlockId'
+
+        # Execute the mutation.
+        return self.execute_query(
+            query=f"""
+                mutation ($docId: ID!, $blocksInput: [CreateBlockInput!]!{decl}) {{
+                    create_doc_blocks (docId: $docId, blocksInput: $blocksInput{arg}) {{
+                        id
+                        doc_id
+                        parent_block_id
+                        type
+                        position
+                        created_at
+                        updated_at
+                        created_by {{
+                            id
+                            name
+                        }}
+                    }}
+                }}
+            """,
+            variables=variables,
+            start_node=lambda data: [block for block in (data.get('create_doc_blocks') or []) if block],
+        )
+
+    # * method: update_doc_block
+    def update_doc_block(self, block_id: str, content: Any) -> dict:
+        '''
+        Update the content of a doc block.
+        Serializes dict or list content with json.dumps; passes strings through unchanged.
+
+        :param block_id: The block ID.
+        :type block_id: str
+        :param content: The new block content, as a dict, list, or pre-serialized JSON string.
+        :type content: Any
+        :return: The updated document block data.
+        :rtype: dict
+        '''
+
+        # Execute the mutation.
+        return self.execute_query(
+            query=f"""
+                mutation ($blockId: String!, $content: JSON!) {{
+                    update_doc_block (block_id: $blockId, content: $content) {{
+                        {DOCUMENT_BLOCK_FIELDS}
+                    }}
+                }}
+            """,
+            variables={'blockId': block_id, 'content': serialize_json(content)},
+            start_node=lambda data: data.get('update_doc_block') or {},
+        )
+
+    # * method: delete_doc_block
+    def delete_doc_block(self, block_id: str) -> dict:
+        '''
+        Delete a doc block.
+
+        :param block_id: The block ID.
+        :type block_id: str
+        :return: The deleted document block data (id).
+        :rtype: dict
+        '''
+
+        # Execute the mutation.
+        return self.execute_query(
+            query="""
+                mutation ($blockId: String!) {
+                    delete_doc_block (block_id: $blockId) {
+                        id
+                    }
+                }
+            """,
+            variables={'blockId': block_id},
+            start_node=lambda data: data.get('delete_doc_block') or {},
+        )
+
+    # * method: delete_doc_blocks
+    def delete_doc_blocks(self, block_ids: List[str]) -> List[dict]:
+        '''
+        Delete multiple doc blocks.
+
+        :param block_ids: The block IDs to delete.
+        :type block_ids: List[str]
+        :return: List of deleted document block data dicts (id).
+        :rtype: List[dict]
+        '''
+
+        # Execute the mutation.
+        return self.execute_query(
+            query="""
+                mutation ($blockIds: [ID!]!) {
+                    delete_doc_blocks (block_ids: $blockIds) {
+                        id
+                    }
+                }
+            """,
+            variables={'blockIds': list(block_ids)},
+            start_node=lambda data: [block for block in (data.get('delete_doc_blocks') or []) if block],
+        )

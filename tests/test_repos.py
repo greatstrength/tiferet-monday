@@ -1462,3 +1462,95 @@ def test_doc_delete_doc(mock_post):
     payload = mock_post.call_args.kwargs['json']
     assert 'delete_doc (docId: $docId)' in payload['query']
     assert payload['variables'] == {'docId': 123}
+
+
+# *** tests: doc block CRUD
+
+# ** test: create_doc_block
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_doc_create_doc_block_serializes_dict_content(mock_post):
+    from tiferet_monday.repos.doc import DocV2Repository
+    mock_post.return_value = _mock_response({'create_doc_block': DOC_BLOCK_PAYLOAD})
+    repo = DocV2Repository('test_key')
+    content = {'deltaFormat': [{'insert': 'Hello'}]}
+    result = repo.create_doc_block(doc_id='123', block_type='normal_text', content=content, after_block_id='b0', parent_block_id='p1')
+    assert result == DOC_BLOCK_PAYLOAD
+    payload = mock_post.call_args.kwargs['json']
+    assert 'mutation ($docId: ID!, $type: DocBlockContentType!, $content: JSON!, $afterBlockId: String, $parentBlockId: String)' in payload['query']
+    assert 'create_doc_block (doc_id: $docId, type: $type, content: $content, after_block_id: $afterBlockId, parent_block_id: $parentBlockId)' in payload['query']
+    assert payload['variables'] == {
+        'docId': 123,
+        'type': 'normal_text',
+        'content': json.dumps(content),
+        'afterBlockId': 'b0',
+        'parentBlockId': 'p1',
+    }
+
+
+# ** test: create_doc_block_string_content
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_doc_create_doc_block_passes_string_content(mock_post):
+    from tiferet_monday.repos.doc import DocV2Repository
+    mock_post.return_value = _mock_response({'create_doc_block': None})
+    repo = DocV2Repository('test_key')
+    assert repo.create_doc_block(doc_id='123', block_type='divider', content='{}') == {}
+    payload = mock_post.call_args.kwargs['json']
+    assert 'after_block_id: $afterBlockId' not in payload['query']
+    assert 'parent_block_id: $parentBlockId' not in payload['query']
+    assert payload['variables'] == {'docId': 123, 'type': 'divider', 'content': '{}'}
+
+
+# ** test: create_doc_blocks
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_doc_create_doc_blocks(mock_post):
+    from tiferet_monday.repos.doc import DocV2Repository
+    mock_post.return_value = _mock_response({'create_doc_blocks': [{'id': 'b1', 'type': 'normal_text'}, None]})
+    repo = DocV2Repository('test_key')
+    blocks_input = [{'text_block': {'delta_format': [{'insert': 'Hello'}]}}]
+    result = repo.create_doc_blocks(doc_id='123', blocks_input=blocks_input, after_block_id='b0')
+    assert result == [{'id': 'b1', 'type': 'normal_text'}]
+    payload = mock_post.call_args.kwargs['json']
+    assert 'mutation ($docId: ID!, $blocksInput: [CreateBlockInput!]!, $afterBlockId: String)' in payload['query']
+    assert 'create_doc_blocks (docId: $docId, blocksInput: $blocksInput, afterBlockId: $afterBlockId)' in payload['query']
+    assert 'content' not in payload['query']
+    assert payload['variables'] == {'docId': 123, 'blocksInput': blocks_input, 'afterBlockId': 'b0'}
+
+
+# ** test: update_doc_block
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_doc_update_doc_block(mock_post):
+    from tiferet_monday.repos.doc import DocV2Repository
+    mock_post.return_value = _mock_response({'update_doc_block': DOC_BLOCK_PAYLOAD})
+    repo = DocV2Repository('test_key')
+    content = {'deltaFormat': [{'insert': 'Updated'}]}
+    result = repo.update_doc_block(block_id='b1', content=content)
+    assert result == DOC_BLOCK_PAYLOAD
+    payload = mock_post.call_args.kwargs['json']
+    assert 'mutation ($blockId: String!, $content: JSON!)' in payload['query']
+    assert 'update_doc_block (block_id: $blockId, content: $content)' in payload['query']
+    assert payload['variables'] == {'blockId': 'b1', 'content': json.dumps(content)}
+
+
+# ** test: delete_doc_block
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_doc_delete_doc_block(mock_post):
+    from tiferet_monday.repos.doc import DocV2Repository
+    mock_post.return_value = _mock_response({'delete_doc_block': {'id': 'b1'}})
+    repo = DocV2Repository('test_key')
+    assert repo.delete_doc_block(block_id='b1') == {'id': 'b1'}
+    payload = mock_post.call_args.kwargs['json']
+    assert 'delete_doc_block (block_id: $blockId)' in payload['query']
+    assert payload['variables'] == {'blockId': 'b1'}
+
+
+# ** test: delete_doc_blocks
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_doc_delete_doc_blocks(mock_post):
+    from tiferet_monday.repos.doc import DocV2Repository
+    mock_post.return_value = _mock_response({'delete_doc_blocks': [{'id': 'b1'}, {'id': 'b2'}]})
+    repo = DocV2Repository('test_key')
+    assert repo.delete_doc_blocks(block_ids=['b1', 'b2']) == [{'id': 'b1'}, {'id': 'b2'}]
+    payload = mock_post.call_args.kwargs['json']
+    assert 'mutation ($blockIds: [ID!]!)' in payload['query']
+    assert 'delete_doc_blocks (block_ids: $blockIds)' in payload['query']
+    assert payload['variables'] == {'blockIds': ['b1', 'b2']}
