@@ -3,7 +3,7 @@
 # *** imports
 
 # ** core
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Iterator, List, Optional
 
 # ** infra
 from pydantic import Field
@@ -158,6 +158,52 @@ class BoardContext(MondayContext):
 
         # Return the items from a single page.
         return self.get_items_page(limit=limit, cursor=cursor).items
+
+    # * method: iter_items
+    def iter_items(self, page_size: int = 25, max_items: int = None) -> Iterator['ItemContext']:
+        '''
+        Lazily iterate items from this board across cursor-paginated pages.
+        Fetches one page at a time via QueryBoardItems and stops when the cursor
+        is exhausted, a page returns no items, or max_items items have been yielded.
+
+        :param page_size: Number of items requested per page.
+        :type page_size: int
+        :param max_items: Optional maximum number of items to yield.
+        :type max_items: int
+        :return: Iterator of ItemContext objects.
+        :rtype: Iterator[ItemContext]
+        '''
+
+        # Yield nothing when the cap is zero or negative.
+        if max_items is not None and max_items <= 0:
+            return
+
+        # Walk pages until the cursor is exhausted or the cap is reached.
+        yielded = 0
+        cursor = None
+        seen_cursors = set()
+        while True:
+
+            # Request only as many items as are still needed.
+            limit = page_size
+            if max_items is not None:
+                limit = min(page_size, max_items - yielded)
+
+            # Fetch a single page.
+            page = self.get_items_page(limit=limit, cursor=cursor)
+
+            # Yield items from the page, stopping at the cap.
+            for item in page.items:
+                yield item
+                yielded += 1
+                if max_items is not None and yielded >= max_items:
+                    return
+
+            # Stop when there is no next page, the page was empty, or the cursor repeated.
+            if not page.items or not page.has_more or page.cursor in seen_cursors:
+                return
+            seen_cursors.add(page.cursor)
+            cursor = page.cursor
 
     # * method: get_columns
     def get_columns(self) -> List[Column]:

@@ -173,3 +173,117 @@ def test_board_context_get_items_with_cursor():
     result = ctx.get_items(limit=5, cursor='abc')
     assert [i.id for i in result] == ['12']
     svc.query_items_page.assert_called_once_with(board_id='1', limit=5, cursor='abc')
+
+
+# *** tests: board context iter_items
+
+# ** test: iter_items_multi_page
+def test_board_context_iter_items_multi_page():
+    svc = Mock()
+    svc.query_items_page.side_effect = [
+        _raw_page(['1', '2'], cursor='c1'),
+        _raw_page(['3', '4'], cursor='c2'),
+        _raw_page(['5']),
+    ]
+    ctx = _board_context(svc)
+    result = list(ctx.iter_items(page_size=2))
+    assert [i.id for i in result] == ['1', '2', '3', '4', '5']
+    assert all(isinstance(i, ItemContext) for i in result)
+    assert svc.query_items_page.call_count == 3
+    calls = [c.kwargs for c in svc.query_items_page.call_args_list]
+    assert [c['cursor'] for c in calls] == [None, 'c1', 'c2']
+    assert all(c['limit'] == 2 for c in calls)
+
+
+# ** test: iter_items_single_page
+def test_board_context_iter_items_single_page():
+    svc = Mock()
+    svc.query_items_page.return_value = _raw_page(['1', '2'])
+    ctx = _board_context(svc)
+    result = list(ctx.iter_items())
+    assert [i.id for i in result] == ['1', '2']
+    svc.query_items_page.assert_called_once_with(board_id='1', limit=25, cursor=None)
+
+
+# ** test: iter_items_empty_board
+def test_board_context_iter_items_empty_board():
+    svc = Mock()
+    svc.query_items_page.return_value = _raw_page([])
+    ctx = _board_context(svc)
+    assert list(ctx.iter_items()) == []
+    assert svc.query_items_page.call_count == 1
+
+
+# ** test: iter_items_max_items_early_stop
+def test_board_context_iter_items_max_items_early_stop():
+    svc = Mock()
+    svc.query_items_page.side_effect = [
+        _raw_page(['1', '2'], cursor='c1'),
+        _raw_page(['3', '4'], cursor='c2'),
+        _raw_page(['5', '6']),
+    ]
+    ctx = _board_context(svc)
+    result = list(ctx.iter_items(page_size=2, max_items=3))
+    assert [i.id for i in result] == ['1', '2', '3']
+    assert svc.query_items_page.call_count == 2
+
+
+# ** test: iter_items_max_items_exact_page_boundary
+def test_board_context_iter_items_max_items_on_page_boundary():
+    svc = Mock()
+    svc.query_items_page.side_effect = [
+        _raw_page(['1', '2'], cursor='c1'),
+        _raw_page(['3', '4'], cursor='c2'),
+    ]
+    ctx = _board_context(svc)
+    result = list(ctx.iter_items(page_size=2, max_items=2))
+    assert [i.id for i in result] == ['1', '2']
+    assert svc.query_items_page.call_count == 1
+
+
+# ** test: iter_items_max_items_zero
+def test_board_context_iter_items_max_items_zero():
+    svc = Mock()
+    ctx = _board_context(svc)
+    assert list(ctx.iter_items(max_items=0)) == []
+    assert list(ctx.iter_items(max_items=-1)) == []
+    svc.query_items_page.assert_not_called()
+
+
+# ** test: iter_items_empty_page_with_cursor_stops
+def test_board_context_iter_items_empty_page_with_cursor_stops():
+    svc = Mock()
+    svc.query_items_page.side_effect = [
+        _raw_page(['1'], cursor='c1'),
+        _raw_page([], cursor='c2'),
+        _raw_page(['9']),
+    ]
+    ctx = _board_context(svc)
+    result = list(ctx.iter_items(page_size=1))
+    assert [i.id for i in result] == ['1']
+    assert svc.query_items_page.call_count == 2
+
+
+# ** test: iter_items_repeated_cursor_stops
+def test_board_context_iter_items_repeated_cursor_stops():
+    svc = Mock()
+    svc.query_items_page.side_effect = [
+        _raw_page(['1'], cursor='c1'),
+        _raw_page(['2'], cursor='c1'),
+        _raw_page(['3']),
+    ]
+    ctx = _board_context(svc)
+    result = list(ctx.iter_items(page_size=1))
+    assert [i.id for i in result] == ['1', '2']
+    assert svc.query_items_page.call_count == 2
+
+
+# ** test: iter_items_is_lazy
+def test_board_context_iter_items_is_lazy():
+    svc = Mock()
+    svc.query_items_page.side_effect = [_raw_page(['1', '2'], cursor='c1'), _raw_page(['3'])]
+    ctx = _board_context(svc)
+    it = ctx.iter_items(page_size=2)
+    svc.query_items_page.assert_not_called()
+    assert next(it).id == '1'
+    assert svc.query_items_page.call_count == 1
