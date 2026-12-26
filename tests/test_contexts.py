@@ -1224,3 +1224,64 @@ def test_monday_app_import_doc_from_html():
         folder_id='3',
         title='Title',
     )
+
+
+# ** test: item_context_create_update
+def test_item_context_create_update():
+    from tiferet_monday.domain.item import Update
+    update_svc = Mock()
+    update_svc.create_update.return_value = {'id': '2', 'body': 'Reply'}
+    ctx = _item_context(Mock())
+    ctx._update_service = update_svc
+    mentions = [{'id': '123', 'type': 'User'}]
+    result = ctx.create_update('Reply', parent_id='9', mentions_list=mentions, original_creation_date='2026-01-01', use_app_info=False)
+    assert isinstance(result, Update)
+    assert result.body == 'Reply'
+    update_svc.create_update.assert_called_once_with(
+        item_id='10',
+        body='Reply',
+        parent_id='9',
+        mentions_list=mentions,
+        original_creation_date='2026-01-01',
+        use_app_info=False,
+    )
+
+
+# ** test: monday_app_get_updates
+def test_monday_app_get_updates():
+    from tiferet_monday import MondayApp
+    from tiferet_monday.domain.item import Update
+    svc = Mock()
+    svc.query_updates.return_value = [{'id': '1', 'body': 'Hi'}]
+    app = MondayApp(api_key='test_key')
+    app._update_service = svc
+    result = app.get_updates(limit=5, ids=['1'], from_date='2026-01-01', to_date='2026-12-31')
+    assert isinstance(result[0], Update)
+    svc.query_updates.assert_called_once_with(
+        item_id=None,
+        limit=5,
+        page=1,
+        ids=['1'],
+        from_date='2026-01-01',
+        to_date='2026-12-31',
+    )
+
+
+# ** test: monday_app_create_update
+def test_monday_app_create_update():
+    from tiferet_monday import MondayApp
+    from tiferet_monday.domain.item import Update
+    svc = Mock()
+    svc.create_update.return_value = {'id': '2', 'body': 'Comment'}
+    app = MondayApp(api_key='test_key')
+    app._update_service = svc
+    result = app.create_update('100', 'Comment', parent_id='9')
+    assert isinstance(result, Update)
+    svc.create_update.assert_called_once_with(
+        item_id='100',
+        body='Comment',
+        parent_id='9',
+        mentions_list=None,
+        original_creation_date=None,
+        use_app_info=None,
+    )

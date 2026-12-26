@@ -39,6 +39,57 @@ class Reply(MondayDomainObject):
     )
 
 
+
+# ** model: like
+class Like(MondayDomainObject):
+    '''
+    Represents a reaction (like) on a Monday.com update or reply.
+    '''
+
+    # * attribute: id
+    id: str = Field(
+        ...,
+        description='The unique identifier of the reaction.'
+    )
+
+    # * attribute: creator_id
+    creator_id: Optional[str] = Field(
+        default=None,
+        description='The unique identifier of the user who reacted.'
+    )
+
+    # * attribute: reaction_type
+    reaction_type: Optional[str] = Field(
+        default=None,
+        description='The reaction type.'
+    )
+
+    # * attribute: created_at
+    created_at: Optional[str] = Field(
+        default=None,
+        description='The creation date of the reaction.'
+    )
+
+    # * attribute: updated_at
+    updated_at: Optional[str] = Field(
+        default=None,
+        description='The last update date of the reaction.'
+    )
+
+
+# ** model: update_pin
+class UpdatePin(MondayDomainObject):
+    '''
+    Represents pin-to-top data for a Monday.com update.
+    '''
+
+    # * attribute: item_id
+    item_id: str = Field(
+        ...,
+        description='The item ID on which the update is pinned to the top.'
+    )
+
+
 # ** model: update
 class Update(MondayDomainObject):
     '''
@@ -79,6 +130,36 @@ class Update(MondayDomainObject):
     replies: List[Reply] = Field(
         default_factory=list,
         description='A list of replies to this update.'
+    )
+
+    # * attribute: created_at
+    created_at: Optional[str] = Field(
+        default=None,
+        description='The creation date of the update.'
+    )
+
+    # * attribute: updated_at
+    updated_at: Optional[str] = Field(
+        default=None,
+        description='The last edit date of the update.'
+    )
+
+    # * attribute: edited_at
+    edited_at: Optional[str] = Field(
+        default=None,
+        description='The date the update was edited.'
+    )
+
+    # * attribute: pinned_to_top
+    pinned_to_top: List[UpdatePin] = Field(
+        default_factory=list,
+        description='The pin-to-top entries for this update.'
+    )
+
+    # * attribute: likes
+    likes: List[Like] = Field(
+        default_factory=list,
+        description='The reactions on this update.'
     )
 
 

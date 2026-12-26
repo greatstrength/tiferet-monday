@@ -4,7 +4,7 @@
 
 # ** core
 from abc import abstractmethod
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 
 # ** app
 from .settings import MondayService
@@ -23,9 +23,12 @@ class UpdateService(MondayService):
     def query_updates(self,
                       item_id: str = None,
                       limit: int = 25,
-                      page: int = 1) -> List[dict]:
+                      page: int = 1,
+                      ids: Optional[List[str]] = None,
+                      from_date: Optional[str] = None,
+                      to_date: Optional[str] = None) -> List[dict]:
         '''
-        Query updates (comments), optionally filtered by item.
+        Query updates (comments), optionally filtered by item, update IDs, or creation date.
 
         :param item_id: Optional item ID to filter updates.
         :type item_id: str
@@ -33,6 +36,12 @@ class UpdateService(MondayService):
         :type limit: int
         :param page: Page number.
         :type page: int
+        :param ids: Optional update IDs to filter.
+        :type ids: Optional[List[str]]
+        :param from_date: Optional inclusive start date (ISO 8601, YYYY-MM-DD or YYYY-MM-DDTHH:mm). Applied to the global updates query.
+        :type from_date: Optional[str]
+        :param to_date: Optional inclusive end date (ISO 8601, YYYY-MM-DD or YYYY-MM-DDTHH:mm). Applied to the global updates query.
+        :type to_date: Optional[str]
         :return: List of update data dicts.
         :rtype: List[dict]
         '''
@@ -40,7 +49,13 @@ class UpdateService(MondayService):
 
     # * method: create_update
     @abstractmethod
-    def create_update(self, item_id: str, body: str, parent_id: str = None) -> dict:
+    def create_update(self,
+                      item_id: str,
+                      body: str,
+                      parent_id: str = None,
+                      mentions_list: Optional[List[Dict[str, Any]]] = None,
+                      original_creation_date: Optional[str] = None,
+                      use_app_info: Optional[bool] = None) -> dict:
         '''
         Create an update (comment) on an item, optionally as a reply.
 
@@ -50,6 +65,12 @@ class UpdateService(MondayService):
         :type body: str
         :param parent_id: Optional parent update ID (for replies).
         :type parent_id: str
+        :param mentions_list: Optional mentions, each with id and type (User, Team, Project, Board, Agent).
+        :type mentions_list: Optional[List[Dict[str, Any]]]
+        :param original_creation_date: Optional original creation date of the update.
+        :type original_creation_date: Optional[str]
+        :param use_app_info: Optional flag to use app info for the post creator.
+        :type use_app_info: Optional[bool]
         :return: The created update data.
         :rtype: dict
         '''

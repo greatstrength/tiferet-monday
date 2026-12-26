@@ -284,3 +284,36 @@ def test_import_doc_from_html_result():
     result = ImportDocFromHtmlResult.model_validate({'success': True, 'doc_id': 123})
     assert result.doc_id == '123'
     assert result.error is None
+
+
+# ** test: update_metadata_defaults
+def test_update_metadata_defaults():
+    update = Update.model_validate({'id': '200', 'body': 'Hello'})
+    assert update.created_at is None
+    assert update.updated_at is None
+    assert update.edited_at is None
+    assert update.pinned_to_top == []
+    assert update.likes == []
+
+
+# ** test: update_metadata_fields
+def test_update_metadata_fields():
+    from tiferet_monday.domain.item import Like, UpdatePin
+    update = Update.model_validate({
+        'id': 200,
+        'body': 'Hello',
+        'created_at': '2026-01-02T03:04:05Z',
+        'updated_at': '2026-01-03T03:04:05Z',
+        'edited_at': '2026-01-03T03:04:05Z',
+        'pinned_to_top': [{'item_id': 100}],
+        'likes': [{'id': 9, 'creator_id': 10, 'reaction_type': 'Like', 'created_at': '2026-01-02T03:04:05Z'}],
+    })
+    assert update.id == '200'
+    assert update.created_at == '2026-01-02T03:04:05Z'
+    assert update.updated_at == '2026-01-03T03:04:05Z'
+    assert update.edited_at == '2026-01-03T03:04:05Z'
+    assert isinstance(update.pinned_to_top[0], UpdatePin)
+    assert update.pinned_to_top[0].item_id == '100'
+    assert isinstance(update.likes[0], Like)
+    assert update.likes[0].id == '9'
+    assert update.likes[0].reaction_type == 'Like'

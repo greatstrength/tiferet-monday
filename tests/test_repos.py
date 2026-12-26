@@ -1626,3 +1626,88 @@ def test_doc_import_doc_from_html_required_only(mock_post):
     payload = mock_post.call_args.kwargs['json']
     assert 'mutation ($workspaceId: ID!, $html: String!)' in payload['query']
     assert payload['variables'] == {'workspaceId': 7, 'html': '<p>x</p>'}
+
+
+# ** test: query_updates_filters
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_update_query_filters(mock_post):
+    mock_post.return_value = _mock_response({'updates': [{'id': '1', 'body': 'Hi'}]})
+    repo = UpdateV2Repository('test_key')
+    result = repo.query_updates(limit=5, ids=['1', '2'], from_date='2026-01-01', to_date='2026-12-31')
+    assert result[0]['id'] == '1'
+    payload = mock_post.call_args.kwargs['json']
+    assert '$ids: [ID!]' in payload['query']
+    assert '$fromDate: String' in payload['query']
+    assert '$toDate: String' in payload['query']
+    assert 'from_date: $fromDate' in payload['query']
+    assert 'to_date: $toDate' in payload['query']
+    assert 'created_at' in payload['query']
+    assert 'pinned_to_top' in payload['query']
+    assert 'likes' in payload['query']
+    assert payload['variables'] == {'limit': 5, 'page': 1, 'ids': [1, 2], 'fromDate': '2026-01-01', 'toDate': '2026-12-31'}
+
+
+# ** test: query_updates_global_omits_optional_filters
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_update_query_global_omits_optional_filters(mock_post):
+    mock_post.return_value = _mock_response({'updates': []})
+    repo = UpdateV2Repository('test_key')
+    repo.query_updates(limit=5)
+    payload = mock_post.call_args.kwargs['json']
+    assert 'from_date' not in payload['query']
+    assert 'to_date' not in payload['query']
+    assert '$ids' not in payload['query']
+    assert payload['variables'] == {'limit': 5, 'page': 1}
+
+
+# ** test: query_updates_by_item_ids
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_update_query_by_item_ids(mock_post):
+    mock_post.return_value = _mock_response({'items': [{'updates': [{'id': '2'}]}]})
+    repo = UpdateV2Repository('test_key')
+    result = repo.query_updates(item_id='100', limit=5, ids=['2'])
+    assert result[0]['id'] == '2'
+    payload = mock_post.call_args.kwargs['json']
+    assert 'ids: $ids' in payload['query']
+    assert 'from_date' not in payload['query']
+    assert payload['variables'] == {'itemId': 100, 'limit': 5, 'ids': [2]}
+
+
+# ** test: create_update_options
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_update_create_options(mock_post):
+    mock_post.return_value = _mock_response({'create_update': {'id': '3', 'body': 'Hi'}})
+    repo = UpdateV2Repository('test_key')
+    mentions = [{'id': '123', 'type': 'User'}]
+    result = repo.create_update(
+        item_id='100',
+        body='Hi',
+        parent_id='9',
+        mentions_list=mentions,
+        original_creation_date='2026-01-01',
+        use_app_info=False,
+    )
+    assert result['id'] == '3'
+    payload = mock_post.call_args.kwargs['json']
+    assert '$mentionsList: [UpdateMention]' in payload['query']
+    assert '$originalCreationDate: String' in payload['query']
+    assert '$useAppInfo: Boolean' in payload['query']
+    assert 'parent_id: $parentId' in payload['query']
+    assert payload['variables']['mentionsList'] == mentions
+    assert payload['variables']['originalCreationDate'] == '2026-01-01'
+    assert payload['variables']['useAppInfo'] is False
+    assert payload['variables']['parentId'] == 9
+
+
+# ** test: create_update_omits_optional_options
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_update_create_omits_optional_options(mock_post):
+    mock_post.return_value = _mock_response({'create_update': {'id': '3', 'body': 'Hi'}})
+    repo = UpdateV2Repository('test_key')
+    repo.create_update(item_id='100', body='Hi')
+    payload = mock_post.call_args.kwargs['json']
+    assert 'mentions_list' not in payload['query']
+    assert 'original_creation_date' not in payload['query']
+    assert 'use_app_info' not in payload['query']
+    assert 'parent_id' not in payload['query']
+    assert payload['variables'] == {'itemId': 100, 'body': 'Hi'}

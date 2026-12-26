@@ -3,7 +3,7 @@
 # *** imports
 
 # ** core
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 
 # ** app
 from .settings import MondayEvent
@@ -39,6 +39,9 @@ class QueryUpdates(MondayEvent):
                 item_id: str = None,
                 limit: int = 25,
                 page: int = 1,
+                ids: Optional[List[str]] = None,
+                from_date: Optional[str] = None,
+                to_date: Optional[str] = None,
                 **kwargs) -> List[Update]:
         '''
         Query updates. Returns Update domain objects.
@@ -49,6 +52,12 @@ class QueryUpdates(MondayEvent):
         :type limit: int
         :param page: Page number.
         :type page: int
+        :param ids: Optional update IDs to filter.
+        :type ids: Optional[List[str]]
+        :param from_date: Optional inclusive start date (ISO 8601).
+        :type from_date: Optional[str]
+        :param to_date: Optional inclusive end date (ISO 8601).
+        :type to_date: Optional[str]
         :return: List of Update domain objects.
         :rtype: List[Update]
         '''
@@ -58,6 +67,9 @@ class QueryUpdates(MondayEvent):
             item_id=item_id,
             limit=limit,
             page=page,
+            ids=ids,
+            from_date=from_date,
+            to_date=to_date,
         )
 
         # Return update domain objects.
@@ -86,7 +98,14 @@ class CreateUpdate(MondayEvent):
         self.update_service = update_service
 
     # * method: execute
-    def execute(self, item_id: str, body: str, parent_id: str = None, **kwargs) -> Update:
+    def execute(self,
+                item_id: str,
+                body: str,
+                parent_id: str = None,
+                mentions_list: Optional[List[Dict[str, Any]]] = None,
+                original_creation_date: Optional[str] = None,
+                use_app_info: Optional[bool] = None,
+                **kwargs) -> Update:
         '''
         Create an update on an item.
 
@@ -96,6 +115,12 @@ class CreateUpdate(MondayEvent):
         :type body: str
         :param parent_id: Optional parent update ID (for replies).
         :type parent_id: str
+        :param mentions_list: Optional mentions, each with id and type.
+        :type mentions_list: Optional[List[Dict[str, Any]]]
+        :param original_creation_date: Optional original creation date of the update.
+        :type original_creation_date: Optional[str]
+        :param use_app_info: Optional flag to use app info for the post creator.
+        :type use_app_info: Optional[bool]
         :return: The created Update domain object.
         :rtype: Update
         '''
@@ -105,6 +130,9 @@ class CreateUpdate(MondayEvent):
             item_id=item_id,
             body=body,
             parent_id=parent_id,
+            mentions_list=mentions_list,
+            original_creation_date=original_creation_date,
+            use_app_info=use_app_info,
         )
 
         # Return the update domain object.

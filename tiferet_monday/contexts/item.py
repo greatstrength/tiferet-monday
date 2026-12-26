@@ -27,7 +27,7 @@ from ..events.item import (
     ClearItemUpdates,
     ChangeJsonColumnValue,
 )
-from ..events.update import QueryUpdates
+from ..events.update import QueryUpdates, CreateUpdate
 from ..events.asset import AddFileToColumn, QueryItemAssets, UpdateAssetsOnItem
 
 # ** infra
@@ -262,6 +262,44 @@ class ItemContext(MondayContext):
 
         # Return as Update domain object.
         return Update.model_validate(data)
+
+
+    # * method: create_update
+    def create_update(self,
+                      body: str,
+                      parent_id: str = None,
+                      mentions_list: Optional[List[Dict[str, Any]]] = None,
+                      original_creation_date: Optional[str] = None,
+                      use_app_info: Optional[bool] = None) -> Update:
+        '''
+        Create an update (comment) on this item, optionally as a reply.
+        Uses the update service so replies, mentions, and creation options are supported.
+        Distinct from add_update, which creates a plain update through the item service.
+
+        :param body: The update body text.
+        :type body: str
+        :param parent_id: Optional parent update ID (for replies).
+        :type parent_id: str
+        :param mentions_list: Optional mentions, each with id and type.
+        :type mentions_list: Optional[List[Dict[str, Any]]]
+        :param original_creation_date: Optional original creation date of the update.
+        :type original_creation_date: Optional[str]
+        :param use_app_info: Optional flag to use app info for the post creator.
+        :type use_app_info: Optional[bool]
+        :return: The created Update domain object.
+        :rtype: Update
+        '''
+
+        # Execute the create update event.
+        event = CreateUpdate(update_service=self._update_service)
+        return event.execute(
+            item_id=self.id,
+            body=body,
+            parent_id=parent_id,
+            mentions_list=mentions_list,
+            original_creation_date=original_creation_date,
+            use_app_info=use_app_info,
+        )
 
     # * method: archive
     def archive(self) -> 'ItemContext':

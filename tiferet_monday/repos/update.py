@@ -3,7 +3,7 @@
 # *** imports
 
 # ** core
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 
 # ** app
 from .settings import MondayApiV2Repository
@@ -30,11 +30,41 @@ class UpdateV2Repository(UpdateService, MondayApiV2Repository):
         # Initialize the parent repository.
         MondayApiV2Repository.__init__(self, monday_api_key)
 
+    # * constant: update_fields
+    UPDATE_FIELDS = """
+                        id
+                        body
+                        text_body
+                        creator_id
+                        item_id
+                        created_at
+                        updated_at
+                        edited_at
+                        pinned_to_top {
+                            item_id
+                        }
+                        likes {
+                            id
+                            creator_id
+                            reaction_type
+                            created_at
+                            updated_at
+                        }
+                        replies {
+                            id
+                            creator_id
+                            body
+                        }
+    """
+
     # * method: query_updates
     def query_updates(self,
                       item_id: str = None,
                       limit: int = 25,
-                      page: int = 1) -> List[dict]:
+                      page: int = 1,
+                      ids: Optional[List[str]] = None,
+                      from_date: Optional[str] = None,
+                      to_date: Optional[str] = None) -> List[dict]:
         '''
         Query updates from the Monday.com API.
 
@@ -44,65 +74,84 @@ class UpdateV2Repository(UpdateService, MondayApiV2Repository):
         :type limit: int
         :param page: Page number.
         :type page: int
+        :param ids: Optional update IDs to filter.
+        :type ids: Optional[List[str]]
+        :param from_date: Optional inclusive start date (ISO 8601). Applied to the global updates query only, since Item.updates does not accept date filters.
+        :type from_date: Optional[str]
+        :param to_date: Optional inclusive end date (ISO 8601). Applied to the global updates query only, since Item.updates does not accept date filters.
+        :type to_date: Optional[str]
         :return: List of update data dicts.
         :rtype: List[dict]
         '''
 
         # If item_id is provided, query updates via items.
         if item_id:
+            variables = {
+                'itemId': int(item_id),
+                'limit': limit,
+            }
+            decls = []
+            args = []
+            if ids is not None:
+                variables['ids'] = [int(update_id) for update_id in ids]
+                decls.append('$ids: [ID!]')
+                args.append('ids: $ids')
+            decl = (', ' + ', '.join(decls)) if decls else ''
+            arg = (', ' + ', '.join(args)) if args else ''
+            query = (
+                'query ($itemId: ID!, $limit: Int!' + decl + ') {'
+                ' items (ids: [$itemId]) {'
+                ' updates (limit: $limit' + arg + ') {'
+                + self.UPDATE_FIELDS +
+                ' } } }'
+            )
             return self.execute_query(
-                query="""
-                    query ($itemId: ID!, $limit: Int!) {
-                        items (ids: [$itemId]) {
-                            updates (limit: $limit) {
-                                id
-                                body
-                                text_body
-                                creator_id
-                                item_id
-                                replies {
-                                    id
-                                    creator_id
-                                    body
-                                }
-                            }
-                        }
-                    }
-                """,
-                variables={
-                    'itemId': int(item_id),
-                    'limit': limit,
-                },
-                start_node=lambda data: data.get('items', [{}])[0].get('updates', []),
+                query=query,
+                variables=variables,
+                start_node=lambda data: (data.get('items') or [{}])[0].get('updates', []) if data.get('items') else [],
             )
 
         # Otherwise, query updates globally.
+        variables = {
+            'limit': limit,
+            'page': page,
+        }
+        decls = []
+        args = []
+        if ids is not None:
+            variables['ids'] = [int(update_id) for update_id in ids]
+            decls.append('$ids: [ID!]')
+            args.append('ids: $ids')
+        if from_date is not None:
+            variables['fromDate'] = from_date
+            decls.append('$fromDate: String')
+            args.append('from_date: $fromDate')
+        if to_date is not None:
+            variables['toDate'] = to_date
+            decls.append('$toDate: String')
+            args.append('to_date: $toDate')
+        decl = (', ' + ', '.join(decls)) if decls else ''
+        arg = (', ' + ', '.join(args)) if args else ''
+        query = (
+            'query ($limit: Int!, $page: Int!' + decl + ') {'
+            ' updates (limit: $limit, page: $page' + arg + ') {'
+            + self.UPDATE_FIELDS +
+            ' } }'
+        )
         return self.execute_query(
-            query="""
-                query ($limit: Int!, $page: Int!) {
-                    updates (limit: $limit, page: $page) {
-                        id
-                        body
-                        text_body
-                        creator_id
-                        item_id
-                        replies {
-                            id
-                            creator_id
-                            body
-                        }
-                    }
-                }
-            """,
-            variables={
-                'limit': limit,
-                'page': page,
-            },
-            start_node=lambda data: data.get('updates', []),
+            query=query,
+            variables=variables,
+            start_node=lambda data: data.get('updates') or [],
         )
 
     # * method: create_update
-    def create_update(self, item_id: str, body: str, parent_id: str = None) -> dict:
+    def create_update(self,
+                      item_id: str,
+                      body: str,
+                      parent_id: str = None,
+                      mentions_list: Optional[List[Dict[str, Any]]] = None,
+                      original_creation_date: Optional[str] = None,
+                      use_app_info: Optional[bool] = None) -> dict:
         '''
         Create an update (comment) on an item.
 
@@ -112,6 +161,12 @@ class UpdateV2Repository(UpdateService, MondayApiV2Repository):
         :type body: str
         :param parent_id: Optional parent update ID (for replies).
         :type parent_id: str
+        :param mentions_list: Optional mentions, each with id and type (User, Team, Project, Board, Agent).
+        :type mentions_list: Optional[List[Dict[str, Any]]]
+        :param original_creation_date: Optional original creation date of the update.
+        :type original_creation_date: Optional[str]
+        :param use_app_info: Optional flag to use app info for the post creator.
+        :type use_app_info: Optional[bool]
         :return: The created update data.
         :rtype: dict
         '''
@@ -122,13 +177,25 @@ class UpdateV2Repository(UpdateService, MondayApiV2Repository):
             'body': body,
         }
 
-        # Build dynamic params for optional parent_id.
+        # Build dynamic params for optional arguments.
         params = '$itemId: ID!, $body: String!'
         args = 'item_id: $itemId, body: $body'
         if parent_id:
             variables['parentId'] = int(parent_id)
             params += ', $parentId: ID'
             args += ', parent_id: $parentId'
+        if mentions_list is not None:
+            variables['mentionsList'] = mentions_list
+            params += ', $mentionsList: [UpdateMention]'
+            args += ', mentions_list: $mentionsList'
+        if original_creation_date is not None:
+            variables['originalCreationDate'] = original_creation_date
+            params += ', $originalCreationDate: String'
+            args += ', original_creation_date: $originalCreationDate'
+        if use_app_info is not None:
+            variables['useAppInfo'] = use_app_info
+            params += ', $useAppInfo: Boolean'
+            args += ', use_app_info: $useAppInfo'
 
         # Execute the mutation.
         return self.execute_query(
@@ -140,6 +207,19 @@ class UpdateV2Repository(UpdateService, MondayApiV2Repository):
                         text_body
                         creator_id
                         item_id
+                        created_at
+                        updated_at
+                        edited_at
+                        pinned_to_top {{
+                            item_id
+                        }}
+                        likes {{
+                            id
+                            creator_id
+                            reaction_type
+                            created_at
+                            updated_at
+                        }}
                     }}
                 }}
             """,

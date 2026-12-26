@@ -11,7 +11,7 @@ from .board import BoardContext, BoardItemPage
 from .item import ItemContext
 from .doc import DocContext
 from ..domain.board import Board
-from ..domain.item import Item, BulkItemOperationResult
+from ..domain.item import Item, Update, BulkItemOperationResult
 from ..domain.user import Team, Account
 from ..domain.workspace import Workspace
 from ..domain.tag import Tag
@@ -21,7 +21,7 @@ from ..domain.doc import ImportDocFromHtmlResult
 from ..events.board import GetBoard, GetBoards, CreateBoard, QueryBoardItems, QueryBoardItemsByColumnValues
 from ..events.item import GetItems, BulkArchiveItems, BulkDeleteItems
 from ..events.user import GetUsers, GetMe, GetTeams, GetAccount
-from ..events.update import CreateNotification
+from ..events.update import CreateNotification, QueryUpdates, CreateUpdate
 from ..events.workspace import GetWorkspaces, CreateWorkspace as CreateWorkspaceEvent
 from ..events.tag import GetTags, CreateOrGetTag
 from ..events.webhook import CreateWebhook as CreateWebhookEvent, DeleteWebhook
@@ -753,6 +753,83 @@ class MondayApp(MondayContext):
         # Execute the bulk delete items event.
         event = BulkDeleteItems(item_service=self._item_service)
         return event.execute(board_id=board_id, item_ids=item_ids)
+
+
+    # * method: get_updates
+    def get_updates(self,
+                    item_id: str = None,
+                    limit: int = 25,
+                    page: int = 1,
+                    ids: List[str] = None,
+                    from_date: str = None,
+                    to_date: str = None) -> List[Update]:
+        '''
+        Query updates (comments), optionally filtered by item, update IDs, or creation date.
+
+        :param item_id: Optional item ID to filter updates.
+        :type item_id: str
+        :param limit: Number of updates to retrieve.
+        :type limit: int
+        :param page: Page number.
+        :type page: int
+        :param ids: Optional update IDs to filter.
+        :type ids: List[str]
+        :param from_date: Optional inclusive start date (ISO 8601). Applied to the global updates query.
+        :type from_date: str
+        :param to_date: Optional inclusive end date (ISO 8601). Applied to the global updates query.
+        :type to_date: str
+        :return: List of Update domain objects.
+        :rtype: List[Update]
+        '''
+
+        # Execute the query updates event.
+        event = QueryUpdates(update_service=self._update_service)
+        return event.execute(
+            item_id=item_id,
+            limit=limit,
+            page=page,
+            ids=ids,
+            from_date=from_date,
+            to_date=to_date,
+        )
+
+    # * method: create_update
+    def create_update(self,
+                      item_id: str,
+                      body: str,
+                      parent_id: str = None,
+                      mentions_list: Optional[List[Dict[str, Any]]] = None,
+                      original_creation_date: Optional[str] = None,
+                      use_app_info: Optional[bool] = None) -> Update:
+        '''
+        Create an update (comment) on an item, optionally as a reply.
+
+        :param item_id: The item ID.
+        :type item_id: str
+        :param body: The update body text.
+        :type body: str
+        :param parent_id: Optional parent update ID (for replies).
+        :type parent_id: str
+        :param mentions_list: Optional mentions, each with id and type.
+        :type mentions_list: Optional[List[Dict[str, Any]]]
+        :param original_creation_date: Optional original creation date of the update.
+        :type original_creation_date: Optional[str]
+        :param use_app_info: Optional flag to use app info for the post creator.
+        :type use_app_info: Optional[bool]
+        :return: The created Update domain object.
+        :rtype: Update
+        '''
+
+        # Execute the create update event.
+        event = CreateUpdate(update_service=self._update_service)
+        return event.execute(
+            item_id=item_id,
+            body=body,
+            parent_id=parent_id,
+            mentions_list=mentions_list,
+            original_creation_date=original_creation_date,
+            use_app_info=use_app_info,
+        )
 
     # * method: __repr__
     def __repr__(self) -> str:

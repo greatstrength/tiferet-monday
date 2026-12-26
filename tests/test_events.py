@@ -1166,3 +1166,43 @@ def test_import_doc_from_html_event():
         folder_id=None,
         title='Title',
     )
+
+
+# ** test: query_updates_filters
+def test_query_updates_filters():
+    svc = Mock()
+    svc.query_updates.return_value = [{'id': '1', 'body': 'Hi', 'created_at': '2026-01-02'}]
+    result = QueryUpdates(update_service=svc).execute(limit=5, ids=['1'], from_date='2026-01-01', to_date='2026-12-31')
+    assert result[0].created_at == '2026-01-02'
+    svc.query_updates.assert_called_once_with(
+        item_id=None,
+        limit=5,
+        page=1,
+        ids=['1'],
+        from_date='2026-01-01',
+        to_date='2026-12-31',
+    )
+
+
+# ** test: create_update_event_options
+def test_create_update_event_options():
+    svc = Mock()
+    svc.create_update.return_value = {'id': '2', 'body': 'Comment'}
+    mentions = [{'id': '123', 'type': 'User'}]
+    result = CreateUpdate(update_service=svc).execute(
+        item_id='100',
+        body='Comment',
+        parent_id='9',
+        mentions_list=mentions,
+        original_creation_date='2026-01-01',
+        use_app_info=True,
+    )
+    assert isinstance(result, Update)
+    svc.create_update.assert_called_once_with(
+        item_id='100',
+        body='Comment',
+        parent_id='9',
+        mentions_list=mentions,
+        original_creation_date='2026-01-01',
+        use_app_info=True,
+    )
