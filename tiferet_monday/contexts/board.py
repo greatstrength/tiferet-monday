@@ -10,7 +10,7 @@ from pydantic import Field
 
 # ** app
 from .settings import MondayContext
-from ..domain.board import Board, Column, Group, RequiredColumns, BoardDependencies, DependencyColumnConfigResult
+from ..domain.board import Board, Column, Group, RequiredColumns, BoardDependencies, DependencyColumnConfigResult, AutomationsPage, BoardAutomationDeleteResult
 from ..domain.analytics import AggregateQueryResult, ItemsHistoryResultSet, AggregateHistoryResultSet
 from ..domain.item import ItemPage, BulkItemOperationResult, ItemDependency
 from ..domain.settings import MondayDomainObject
@@ -42,6 +42,8 @@ from ..events.board import (
     RemoveRequiredColumn,
     GetBoardDependencies,
     GetDependencyColumnConfig,
+    QueryBoardAutomations,
+    DeleteBoardAutomation,
     ChangeColumnTitle,
     ChangeColumnMetadata,
     DeleteBoardColumn,
@@ -1154,6 +1156,41 @@ class BoardContext(MondayContext):
         # Execute the get dependency column config event for this board.
         event = GetDependencyColumnConfig(board_service=self._board_service)
         return event.execute(board_id=self.id, account_id=account_id, user_id=user_id)
+
+
+    # * method: get_automations
+    def get_automations(self, ids: List[str] = None, limit: int = None, cursor: str = None) -> AutomationsPage:
+        '''
+        Retrieve a page of automations for this board.
+
+        :param ids: Optional list of automation IDs to filter by.
+        :type ids: List[str]
+        :param limit: Optional maximum number of automations per page.
+        :type limit: int
+        :param cursor: Optional cursor for the next page.
+        :type cursor: str
+        :return: The AutomationsPage domain object.
+        :rtype: AutomationsPage
+        '''
+
+        # Execute the query board automations event for this board.
+        event = QueryBoardAutomations(board_service=self._board_service)
+        return event.execute(ids=ids, board_ids=[self.id], limit=limit, cursor=cursor)
+
+    # * method: delete_automation
+    def delete_automation(self, automation_id: str) -> BoardAutomationDeleteResult:
+        '''
+        Delete an automation on this board.
+
+        :param automation_id: The automation ID.
+        :type automation_id: str
+        :return: The BoardAutomationDeleteResult domain object.
+        :rtype: BoardAutomationDeleteResult
+        '''
+
+        # Execute the delete board automation event for this board.
+        event = DeleteBoardAutomation(board_service=self._board_service)
+        return event.execute(automation_id=automation_id, board_id=self.id)
 
 
     # * method: __repr__

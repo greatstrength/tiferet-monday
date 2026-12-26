@@ -8,7 +8,7 @@ from typing import Any, Dict, List, Optional
 # ** app
 from .settings import MondayEvent
 from ..interfaces.board import BoardService
-from ..domain.board import Board, Column, Group, RequiredColumns, BoardDependencies, DependencyColumnConfigResult
+from ..domain.board import Board, Column, Group, RequiredColumns, BoardDependencies, DependencyColumnConfigResult, AutomationsPage, BoardAutomationDeleteResult
 from ..domain.item import ItemPage
 from ..domain.analytics import AggregateQueryResult, ItemsHistoryResultSet, AggregateHistoryResultSet
 
@@ -1682,3 +1682,98 @@ class GetDependencyColumnConfig(MondayEvent):
         # Drop null configuration records and return the domain object.
         cleaned = _drop_nulls(data, ('dependency_columns',))
         return DependencyColumnConfigResult.model_validate(cleaned)
+
+
+# ** event: query_board_automations
+class QueryBoardAutomations(MondayEvent):
+    '''
+    Event to retrieve a page of board automations.
+    '''
+
+    # * attribute: board_service
+    board_service: BoardService
+
+    # * init
+    def __init__(self, board_service: BoardService):
+        '''
+        Initialize the QueryBoardAutomations event.
+
+        :param board_service: The board service.
+        :type board_service: BoardService
+        '''
+
+        # Set the board service dependency.
+        self.board_service = board_service
+
+    # * method: execute
+    def execute(self, ids: List[str] = None, board_ids: List[str] = None, limit: int = None, cursor: str = None, **kwargs) -> AutomationsPage:
+        '''
+        Retrieve a page of board automations.
+
+        :param ids: Optional list of automation IDs to filter by.
+        :type ids: List[str]
+        :param board_ids: Optional list of board IDs to filter by.
+        :type board_ids: List[str]
+        :param limit: Optional maximum number of automations per page.
+        :type limit: int
+        :param cursor: Optional cursor for the next page.
+        :type cursor: str
+        :return: The AutomationsPage domain object.
+        :rtype: AutomationsPage
+        '''
+
+        # Query the board automations via the service.
+        data = self.board_service.get_board_automations(
+            ids=ids,
+            board_ids=board_ids,
+            limit=limit,
+            cursor=cursor,
+        )
+
+        # Drop null automation items and return the domain object.
+        cleaned = _drop_nulls(data, ('items',))
+        return AutomationsPage.model_validate(cleaned)
+
+
+# ** event: delete_board_automation
+class DeleteBoardAutomation(MondayEvent):
+    '''
+    Event to delete a board automation.
+    '''
+
+    # * attribute: board_service
+    board_service: BoardService
+
+    # * init
+    def __init__(self, board_service: BoardService):
+        '''
+        Initialize the DeleteBoardAutomation event.
+
+        :param board_service: The board service.
+        :type board_service: BoardService
+        '''
+
+        # Set the board service dependency.
+        self.board_service = board_service
+
+    # * method: execute
+    def execute(self, automation_id: str, board_id: str, **kwargs) -> BoardAutomationDeleteResult:
+        '''
+        Delete a board automation.
+
+        :param automation_id: The automation ID.
+        :type automation_id: str
+        :param board_id: The board ID.
+        :type board_id: str
+        :return: The BoardAutomationDeleteResult domain object.
+        :rtype: BoardAutomationDeleteResult
+        '''
+
+        # Delete the board automation via the service.
+        data = self.board_service.delete_board_automation(
+            automation_id=automation_id,
+            board_id=board_id,
+        )
+
+        # Return the delete result domain object.
+        return BoardAutomationDeleteResult.model_validate(data or {})

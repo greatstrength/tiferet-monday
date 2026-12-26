@@ -11,7 +11,7 @@ from .board import BoardContext, BoardItemPage
 from .item import ItemContext
 from .doc import DocContext
 from .workspace import WorkspaceContext
-from ..domain.board import Board, Column, RequiredColumns, BoardDependencies, DependencyColumnConfigResult
+from ..domain.board import Board, Column, RequiredColumns, BoardDependencies, DependencyColumnConfigResult, AutomationsPage, BoardAutomationDeleteResult
 from ..domain.item import Item, Update, BulkItemOperationResult, ItemDependency
 from ..domain.user import Team, Account
 from ..domain.workspace import Workspace, Folder
@@ -29,7 +29,7 @@ from ..domain.search import (
     SearchUserResults,
     SearchWorkspaceResults,
 )
-from ..events.board import GetBoard, GetBoards, CreateBoard, QueryBoardItems, QueryBoardItemsByColumnValues, AggregateBoardItems, QueryItemsHistory, AggregateItemsHistory, UpdateBoardColumn, GetColumnTypeSchema, CreateStatusColumn, UpdateStatusColumn, CreateDropdownColumn, UpdateDropdownColumn, AddRequiredColumn, RemoveRequiredColumn, GetBoardDependencies, GetDependencyColumnConfig
+from ..events.board import GetBoard, GetBoards, CreateBoard, QueryBoardItems, QueryBoardItemsByColumnValues, AggregateBoardItems, QueryItemsHistory, AggregateItemsHistory, UpdateBoardColumn, GetColumnTypeSchema, CreateStatusColumn, UpdateStatusColumn, CreateDropdownColumn, UpdateDropdownColumn, AddRequiredColumn, RemoveRequiredColumn, GetBoardDependencies, GetDependencyColumnConfig, QueryBoardAutomations, DeleteBoardAutomation
 from ..events.item import GetItems, BulkArchiveItems, BulkDeleteItems, SetItemDescriptionContent, GetItemDependency, UpdateDependencyColumn, BatchUpdateDependencyColumn
 from ..events.user import GetUsers, GetMe, GetTeams, GetAccount
 from ..events.update import CreateNotification, QueryUpdates, CreateUpdate, EditUpdate, DeleteUpdate, LikeUpdate, UnlikeUpdate, PinUpdateToTop, UnpinUpdateFromTop
@@ -1871,6 +1871,45 @@ class MondayApp(MondayContext):
         # Execute the get dependency column config event.
         event = GetDependencyColumnConfig(board_service=self._board_service)
         return event.execute(board_id=board_id, account_id=account_id, user_id=user_id)
+
+
+    # * method: get_board_automations
+    def get_board_automations(self, ids: List[str] = None, board_ids: List[str] = None, limit: int = None, cursor: str = None) -> AutomationsPage:
+        '''
+        Retrieve a page of board automations.
+
+        :param ids: Optional list of automation IDs to filter by.
+        :type ids: List[str]
+        :param board_ids: Optional list of board IDs to filter by.
+        :type board_ids: List[str]
+        :param limit: Optional maximum number of automations per page.
+        :type limit: int
+        :param cursor: Optional cursor for the next page.
+        :type cursor: str
+        :return: The AutomationsPage domain object.
+        :rtype: AutomationsPage
+        '''
+
+        # Execute the query board automations event.
+        event = QueryBoardAutomations(board_service=self._board_service)
+        return event.execute(ids=ids, board_ids=board_ids, limit=limit, cursor=cursor)
+
+    # * method: delete_board_automation
+    def delete_board_automation(self, automation_id: str, board_id: str) -> BoardAutomationDeleteResult:
+        '''
+        Delete a board automation.
+
+        :param automation_id: The automation ID.
+        :type automation_id: str
+        :param board_id: The board ID.
+        :type board_id: str
+        :return: The BoardAutomationDeleteResult domain object.
+        :rtype: BoardAutomationDeleteResult
+        '''
+
+        # Execute the delete board automation event.
+        event = DeleteBoardAutomation(board_service=self._board_service)
+        return event.execute(automation_id=automation_id, board_id=board_id)
 
 
     # * method: __repr__

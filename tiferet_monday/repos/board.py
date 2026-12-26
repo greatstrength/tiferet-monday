@@ -1541,3 +1541,87 @@ class BoardV2Repository(BoardService, MondayApiV2Repository):
             variables={'boardId': str(board_id), 'accountId': str(account_id), 'userId': str(user_id)},
             start_node=lambda data: data.get('dependency_column_config'),
         )
+
+
+    # * method: get_board_automations
+    def get_board_automations(self, ids: List[str] = None, board_ids: List[str] = None, limit: int = None, cursor: str = None) -> dict:
+        '''
+        Query a page of board automations.
+
+        :param ids: Optional list of automation IDs to filter by.
+        :type ids: List[str]
+        :param board_ids: Optional list of board IDs to filter by.
+        :type board_ids: List[str]
+        :param limit: Optional maximum number of automations per page.
+        :type limit: int
+        :param cursor: Optional cursor for the next page.
+        :type cursor: str
+        :return: The automations page data dict.
+        :rtype: dict
+        '''
+
+        # Build variables, omitting unset optional arguments.
+        variables = {}
+        if ids is not None:
+            variables['ids'] = [str(i) for i in ids]
+        if board_ids is not None:
+            variables['boardIds'] = [str(b) for b in board_ids]
+        if limit is not None:
+            variables['limit'] = limit
+        if cursor is not None:
+            variables['cursor'] = cursor
+
+        # Execute the query.
+        return self.execute_query(
+            query="""
+                query ($ids: [ID!], $boardIds: [ID!], $limit: Int, $cursor: String) {
+                    board_automations (ids: $ids, board_ids: $boardIds, limit: $limit, cursor: $cursor) {
+                        cursor
+                        items {
+                            id
+                            user_id
+                            active
+                            title
+                            description
+                            created_at
+                            updated_at
+                            workflow_host_data
+                            workflow_blocks
+                            workflow_variables
+                            importance
+                            notice_message
+                            template_reference_id
+                        }
+                        legacy_automations
+                    }
+                }
+            """,
+            variables=variables,
+            start_node=lambda data: data.get('board_automations') or {},
+        )
+
+    # * method: delete_board_automation
+    def delete_board_automation(self, automation_id: str, board_id: str) -> dict:
+        '''
+        Delete a board automation.
+
+        :param automation_id: The automation ID.
+        :type automation_id: str
+        :param board_id: The board ID.
+        :type board_id: str
+        :return: The board automation delete result data dict.
+        :rtype: dict
+        '''
+
+        # Execute the mutation.
+        return self.execute_query(
+            query="""
+                mutation ($id: ID!, $boardId: ID!) {
+                    delete_board_automation (id: $id, board_id: $boardId) {
+                        is_success
+                    }
+                }
+            """,
+            variables={'id': str(automation_id), 'boardId': str(board_id)},
+            start_node=lambda data: data.get('delete_board_automation') or {},
+        )

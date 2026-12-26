@@ -250,3 +250,126 @@ class DependencyColumnConfigResult(MondayDomainObject):
         default_factory=list,
         description='The dependency column configurations.'
     )
+
+
+# ** model: board_automation
+class BoardAutomation(MondayDomainObject):
+    '''
+    Represents a board automation.
+    '''
+
+    # * attribute: id
+    id: Optional[str] = Field(
+        default=None,
+        description='The automation ID.'
+    )
+
+    # * attribute: user_id
+    user_id: Optional[str] = Field(
+        default=None,
+        description='The creator user ID.'
+    )
+
+    # * attribute: active
+    active: Optional[bool] = Field(
+        default=None,
+        description='Whether the automation is active.'
+    )
+
+    # * attribute: title
+    title: Optional[str] = Field(
+        default=None,
+        description='The automation title.'
+    )
+
+    # * attribute: description
+    description: Optional[str] = Field(
+        default=None,
+        description='The automation description.'
+    )
+
+    # * attribute: created_at
+    created_at: Optional[str] = Field(
+        default=None,
+        description='The creation timestamp.'
+    )
+
+    # * attribute: updated_at
+    updated_at: Optional[str] = Field(
+        default=None,
+        description='The last update timestamp.'
+    )
+
+    # * attribute: workflow_host_data
+    workflow_host_data: Optional[Any] = Field(
+        default=None,
+        description='The host data (board ID and type).'
+    )
+
+    # * attribute: workflow_blocks
+    workflow_blocks: Optional[Any] = Field(
+        default=None,
+        description='The workflow block definitions.'
+    )
+
+    # * attribute: workflow_variables
+    workflow_variables: Optional[Any] = Field(
+        default=None,
+        description='The workflow variable definitions.'
+    )
+
+    # * attribute: importance
+    importance: Optional[int] = Field(
+        default=None,
+        description='The automation importance level.'
+    )
+
+    # * attribute: notice_message
+    notice_message: Optional[str] = Field(
+        default=None,
+        description='The notice message for the automation.'
+    )
+
+    # * attribute: template_reference_id
+    template_reference_id: Optional[str] = Field(
+        default=None,
+        description='The template reference ID if created from a template.'
+    )
+
+
+# ** model: automations_page
+class AutomationsPage(MondayDomainObject):
+    '''
+    Represents a page of automations with a cursor for pagination.
+    '''
+
+    # * attribute: cursor
+    cursor: Optional[str] = Field(
+        default=None,
+        description='The opaque cursor for fetching the next page, or None if there are no more results.'
+    )
+
+    # * attribute: items
+    items: List[BoardAutomation] = Field(
+        default_factory=list,
+        description='The automations in this page.'
+    )
+
+    # * attribute: legacy_automations
+    legacy_automations: Optional[Any] = Field(
+        default=None,
+        description='The read-only automations on the board that were set up in an older way.'
+    )
+
+
+# ** model: board_automation_delete_result
+class BoardAutomationDeleteResult(MondayDomainObject):
+    '''
+    Represents the result of deleting a board automation.
+    '''
+
+    # * attribute: is_success
+    is_success: Optional[bool] = Field(
+        default=None,
+        description='Whether the deletion was successful.'
+    )

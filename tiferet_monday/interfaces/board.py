@@ -621,3 +621,38 @@ class BoardService(MondayService):
         :rtype: Optional[dict]
         '''
         raise NotImplementedError()
+
+
+    # * method: get_board_automations
+    @abstractmethod
+    def get_board_automations(self, ids: List[str] = None, board_ids: List[str] = None, limit: int = None, cursor: str = None) -> dict:
+        '''
+        Query a page of board automations.
+
+        :param ids: Optional list of automation IDs to filter by.
+        :type ids: List[str]
+        :param board_ids: Optional list of board IDs to filter by.
+        :type board_ids: List[str]
+        :param limit: Optional maximum number of automations per page.
+        :type limit: int
+        :param cursor: Optional cursor for the next page.
+        :type cursor: str
+        :return: The automations page data dict.
+        :rtype: dict
+        '''
+        raise NotImplementedError()
+
+    # * method: delete_board_automation
+    @abstractmethod
+    def delete_board_automation(self, automation_id: str, board_id: str) -> dict:
+        '''
+        Delete a board automation.
+
+        :param automation_id: The automation ID.
+        :type automation_id: str
+        :param board_id: The board ID.
+        :type board_id: str
+        :return: The board automation delete result data dict.
+        :rtype: dict
+        '''
+        raise NotImplementedError()

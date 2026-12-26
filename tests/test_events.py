@@ -1897,3 +1897,40 @@ def test_board_dependency_events_exported():
         assert hasattr(events, name)
     for name in ('BoardDependencies', 'DependencyColumnConfig', 'DependencyColumnConfigResult'):
         assert hasattr(domain, name)
+
+# *** tests: board automation events
+
+# ** test: query_board_automations_event
+def test_query_board_automations_event():
+    from tiferet_monday.events.board import QueryBoardAutomations
+    from tiferet_monday.domain.board import AutomationsPage, BoardAutomation
+    svc = Mock()
+    svc.get_board_automations.return_value = {'cursor': None, 'items': [None, {'id': '7', 'active': True, 'title': 'Notify', 'workflow_blocks': [{'type': 'trigger'}]}], 'legacy_automations': [{'id': 'legacy'}]}
+    result = QueryBoardAutomations(board_service=svc).execute(board_ids=['1'], limit=5)
+    assert isinstance(result, AutomationsPage)
+    assert len(result.items) == 1
+    assert isinstance(result.items[0], BoardAutomation)
+    assert result.items[0].workflow_blocks == [{'type': 'trigger'}]
+    assert result.legacy_automations == [{'id': 'legacy'}]
+    svc.get_board_automations.assert_called_once_with(ids=None, board_ids=['1'], limit=5, cursor=None)
+
+
+# ** test: delete_board_automation_event
+def test_delete_board_automation_event():
+    from tiferet_monday.events.board import DeleteBoardAutomation
+    from tiferet_monday.domain.board import BoardAutomationDeleteResult
+    svc = Mock()
+    svc.delete_board_automation.return_value = {'is_success': True}
+    result = DeleteBoardAutomation(board_service=svc).execute(automation_id='7', board_id='1')
+    assert isinstance(result, BoardAutomationDeleteResult)
+    assert result.is_success is True
+    svc.delete_board_automation.assert_called_once_with(automation_id='7', board_id='1')
+
+
+# ** test: board automation events exported
+def test_board_automation_events_exported():
+    from tiferet_monday import events, domain
+    for name in ('QueryBoardAutomations', 'DeleteBoardAutomation'):
+        assert hasattr(events, name)
+    for name in ('BoardAutomation', 'AutomationsPage', 'BoardAutomationDeleteResult'):
+        assert hasattr(domain, name)

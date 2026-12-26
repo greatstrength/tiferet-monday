@@ -703,3 +703,18 @@ def test_board_dependencies_and_dependency_column_config():
     assert config.board_id == '1'
     assert config.dependency_columns[0].id == '5'
     assert DependencyColumnConfigResult.model_validate({}).dependency_columns == []
+
+# ** test: board automations page
+def test_board_automations_page():
+    from tiferet_monday.domain.board import AutomationsPage, BoardAutomationDeleteResult
+    page = AutomationsPage.model_validate({'cursor': 'next', 'items': [{'id': 7, 'user_id': 3, 'active': False, 'importance': 1, 'template_reference_id': 9}], 'legacy_automations': None})
+    assert page.cursor == 'next'
+    assert page.items[0].id == '7'
+    assert page.items[0].user_id == '3'
+    assert page.items[0].template_reference_id == '9'
+    assert page.items[0].active is False
+    empty = AutomationsPage.model_validate({})
+    assert empty.items == []
+    assert empty.cursor is None
+    assert BoardAutomationDeleteResult.model_validate({'is_success': True}).is_success is True
+    assert BoardAutomationDeleteResult.model_validate({}).is_success is None

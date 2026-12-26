@@ -2187,3 +2187,38 @@ def test_monday_app_board_dependencies():
     assert isinstance(config, DependencyColumnConfigResult)
     assert config.dependency_columns == []
     app._board_service.get_dependency_column_config.assert_called_once_with(board_id='1', account_id='2', user_id='3')
+
+# *** tests: board automation contexts
+
+# ** test: board context automations
+def test_board_context_automations():
+    from tiferet_monday.domain.board import AutomationsPage, BoardAutomationDeleteResult
+    svc = Mock()
+    svc.get_board_automations.return_value = {'cursor': 'next', 'items': [{'id': '7'}]}
+    svc.delete_board_automation.return_value = {'is_success': True}
+    ctx = _board_context(svc)
+    page = ctx.get_automations(ids=['7'], limit=2, cursor='abc')
+    assert isinstance(page, AutomationsPage)
+    assert page.cursor == 'next'
+    svc.get_board_automations.assert_called_once_with(ids=['7'], board_ids=['1'], limit=2, cursor='abc')
+    deleted = ctx.delete_automation('7')
+    assert isinstance(deleted, BoardAutomationDeleteResult)
+    assert deleted.is_success is True
+    svc.delete_board_automation.assert_called_once_with(automation_id='7', board_id='1')
+
+
+# ** test: monday app board automations
+def test_monday_app_board_automations():
+    from tiferet_monday.contexts.app import MondayApp
+    from tiferet_monday.domain.board import AutomationsPage, BoardAutomationDeleteResult
+    app = MondayApp(api_key='test_key')
+    app._board_service = Mock()
+    app._board_service.get_board_automations.return_value = {'items': []}
+    app._board_service.delete_board_automation.return_value = {'is_success': False}
+    page = app.get_board_automations(board_ids=['1'])
+    assert isinstance(page, AutomationsPage)
+    app._board_service.get_board_automations.assert_called_once_with(ids=None, board_ids=['1'], limit=None, cursor=None)
+    deleted = app.delete_board_automation('7', '1')
+    assert isinstance(deleted, BoardAutomationDeleteResult)
+    assert deleted.is_success is False
+    app._board_service.delete_board_automation.assert_called_once_with(automation_id='7', board_id='1')

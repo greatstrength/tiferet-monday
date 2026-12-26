@@ -2791,3 +2791,40 @@ def test_board_get_dependency_column_config(mock_post):
     assert 'dependency_column_config (board_id: $boardId, account_id: $accountId, user_id: $userId)' in payload['query']
     assert 'config_type' in payload['query']
     assert payload['variables'] == {'boardId': '1', 'accountId': '2', 'userId': '3'}
+
+# *** tests: board automation queries and delete mutation
+
+# ** test: board_automations repo
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_board_get_board_automations(mock_post):
+    mock_post.return_value = _mock_response({'board_automations': {'cursor': 'next', 'items': [{'id': '7', 'title': 'Notify'}], 'legacy_automations': []}})
+    repo = BoardV2Repository('test_key')
+    result = repo.get_board_automations(ids=['7'], board_ids=['1'], limit=10, cursor='abc')
+    assert result['cursor'] == 'next'
+    payload = mock_post.call_args.kwargs['json']
+    assert 'board_automations (ids: $ids, board_ids: $boardIds, limit: $limit, cursor: $cursor)' in payload['query']
+    assert 'legacy_automations' in payload['query']
+    assert 'workflow_blocks' in payload['query']
+    assert payload['variables'] == {'ids': ['7'], 'boardIds': ['1'], 'limit': 10, 'cursor': 'abc'}
+
+
+# ** test: board_automations repo omits optional args
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_board_get_board_automations_omits_optional(mock_post):
+    mock_post.return_value = _mock_response({'board_automations': None})
+    repo = BoardV2Repository('test_key')
+    assert repo.get_board_automations() == {}
+    payload = mock_post.call_args.kwargs['json']
+    assert payload['variables'] == {}
+
+
+# ** test: delete_board_automation repo
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_board_delete_board_automation(mock_post):
+    mock_post.return_value = _mock_response({'delete_board_automation': {'is_success': True}})
+    repo = BoardV2Repository('test_key')
+    result = repo.delete_board_automation(automation_id='7', board_id='1')
+    assert result['is_success'] is True
+    payload = mock_post.call_args.kwargs['json']
+    assert 'delete_board_automation (id: $id, board_id: $boardId)' in payload['query']
+    assert payload['variables'] == {'id': '7', 'boardId': '1'}

@@ -88,6 +88,8 @@ from .board import (
     RemoveRequiredColumn,
     GetBoardDependencies,
     GetDependencyColumnConfig,
+    QueryBoardAutomations,
+    DeleteBoardAutomation,
 )
 
 from .search import (

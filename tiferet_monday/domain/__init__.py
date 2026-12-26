@@ -4,7 +4,7 @@
 
 # ** app
 from .settings import MondayDomainObject
-from .board import Board, Column, Group, RequiredColumns, BoardDependencies, DependencyColumnConfig, DependencyColumnConfigResult
+from .board import Board, Column, Group, RequiredColumns, BoardDependencies, DependencyColumnConfig, DependencyColumnConfigResult, BoardAutomation, AutomationsPage, BoardAutomationDeleteResult
 from .item import Item, ItemPage, Update, Reply, Like, UpdatePin, BulkItemOperationResult, DependencyEdge, ItemDependency
 from .user import User, Team, Account, AccountPlan, AccountProduct, PhotoUrl
 from .workspace import Workspace, Folder
