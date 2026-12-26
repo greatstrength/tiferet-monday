@@ -5,13 +5,67 @@
 # ** core
 import json
 import os
-from typing import Any, BinaryIO, Callable, Dict, Optional, Union
+from typing import Any, BinaryIO, Callable, Dict, List, Union
 
 # ** infra
 import requests
+from tiferet.assets import TiferetAPIError
+from tiferet.interfaces import ServiceError
 
 # ** app
-from ..assets import const
+from ..assets import const, error
+
+
+# *** classes
+
+# ** class: monday_api_error
+class MondayApiError(TiferetAPIError):
+    '''
+    Structured error for a request that Monday.com received and rejected.
+    Extends the Tiferet TiferetAPIError, so an app session passes it through
+    to the caller without further formatting.
+    '''
+
+    # * attribute: errors
+    errors: List[Any]
+
+    # * attribute: retry_in_seconds
+    retry_in_seconds: int | None
+
+    # * init
+    def __init__(self,
+                 error_code: str,
+                 message: str = None,
+                 retry_in_seconds: int = None,
+                 errors: List[Any] = None,
+                 **kwargs):
+        '''
+        Initialize the Monday API error.
+
+        :param error_code: The error code.
+        :type error_code: str
+        :param message: The error message.
+        :type message: str
+        :param retry_in_seconds: The delay before a retry, when Monday.com supplies one.
+        :type retry_in_seconds: int
+        :param errors: The raw errors from the response payload.
+        :type errors: List[Any]
+        :param kwargs: Additional error keyword arguments.
+        :type kwargs: dict
+        '''
+
+        # Set the response errors and the retry delay.
+        self.errors = errors or []
+        self.retry_in_seconds = retry_in_seconds
+
+        # Initialize the structured API error.
+        super().__init__(
+            error_code,
+            message,
+            errors=self.errors,
+            retry_in_seconds=retry_in_seconds,
+            **kwargs,
+        )
 
 
 # *** repos
@@ -72,7 +126,7 @@ class MondayApiV2Repository:
         headers[const.MONDAY_API_VERSION_HEADER] = api_version or const.DEFAULT_API_VERSION
 
         # Execute the POST request.
-        response = requests.post(
+        response = self._post(
             url=const.MONDAY_API_BASE_URL,
             json={'query': query, 'variables': variables or {}},
             headers=headers,
@@ -80,7 +134,7 @@ class MondayApiV2Repository:
         )
 
         # Parse and return the response.
-        return self._handle_response(response.json(), start_node=start_node)
+        return self._handle_response(response, start_node=start_node)
 
     # * method: execute_file_upload
     def execute_file_upload(self,
@@ -157,7 +211,7 @@ class MondayApiV2Repository:
                 resolved_name = filename or (os.path.basename(stream_name) if isinstance(stream_name, str) else 'upload')
 
             # Execute the multipart POST request.
-            response = requests.post(
+            response = self._post(
                 url=const.MONDAY_API_FILE_URL,
                 data=data,
                 files={'image': (resolved_name, content)},
@@ -171,8 +225,32 @@ class MondayApiV2Repository:
                 opened_handle.close()
 
         # Parse and return the response.
-        return self._handle_response(response.json(), start_node=start_node)
+        return self._handle_response(response, start_node=start_node)
 
+
+    # * method: _post
+    def _post(self, **kwargs) -> Dict[str, Any]:
+        '''
+        Send a POST request and parse the JSON response.
+
+        :param kwargs: The keyword arguments for requests.post.
+        :type kwargs: dict
+        :return: The parsed response payload.
+        :rtype: Dict[str, Any]
+        '''
+
+        # Send the request and parse the response body.
+        try:
+            return requests.post(**kwargs).json()
+
+        # Raise a service error when the request fails or the body is not JSON.
+        except requests.RequestException as e:
+            ServiceError.raise_for(
+                self,
+                error.MONDAY_API_REQUEST_FAILED_ID,
+                f'The Monday.com API request failed: {type(e).__name__}.',
+                cause=e,
+            )
 
     # * method: _handle_response
     def _handle_response(self, response: Dict[str, Any], start_node: Callable) -> Any:
@@ -190,50 +268,31 @@ class MondayApiV2Repository:
         # Check for errors in the response.
         if 'errors' in response:
 
-            # Check for complexity budget exhausted error.
+            # Check for a complexity budget error. Some errors are plain strings.
+            errors = response['errors']
             complexity_error = next(
-                (e for e in response['errors']
-                 if e.get('extensions', {}).get('code') == const.COMPLEXITY_BUDGET_EXHAUSTED_ID),
+                (e for e in errors
+                 if isinstance(e, dict)
+                 and (e.get('extensions') or {}).get('code') == error.COMPLEXITY_BUDGET_EXHAUSTED_ID),
                 None
             )
 
             # Raise a structured error for non-complexity errors.
             if not complexity_error:
                 raise MondayApiError(
-                    const.MONDAY_API_ERROR_ID,
+                    error.MONDAY_API_ERROR_ID,
                     str(response),
+                    errors=errors,
                 )
 
             # Raise complexity budget error with retry hint.
-            retry_seconds = complexity_error.get('extensions', {}).get('retry_in_seconds', 60)
             raise MondayApiError(
-                const.COMPLEXITY_BUDGET_EXHAUSTED_ID,
+                error.COMPLEXITY_BUDGET_EXHAUSTED_ID,
                 str(response),
-                retry_seconds,
+                retry_in_seconds=complexity_error['extensions'].get('retry_in_seconds', 60),
+                errors=errors,
             )
 
         # Return the navigated response data.
         data = response.get('data', {})
         return start_node(data)
-
-
-# ** class: monday_api_error
-class MondayApiError(Exception):
-    '''
-    Structured error for Monday.com API failures.
-    '''
-
-    # * init
-    def __init__(self, error_code: str, message: str, *args):
-        '''
-        Initialize the API error.
-
-        :param error_code: The error code constant.
-        :type error_code: str
-        :param message: The error message.
-        :type message: str
-        '''
-
-        # Set the error code and call super.
-        self.error_code = error_code
-        super().__init__(message, *args)

@@ -9,6 +9,8 @@ import json
 import pytest
 import requests
 from unittest.mock import patch, Mock
+from tiferet.assets import TiferetAPIError
+from tiferet.interfaces import ServiceError
 
 # ** app
 from tiferet_monday.repos.board import BoardV2Repository
@@ -19,7 +21,7 @@ from tiferet_monday.repos.workspace import WorkspaceV2Repository
 from tiferet_monday.repos.tag import TagV2Repository
 from tiferet_monday.repos.webhook import WebhookV2Repository
 from tiferet_monday.repos.core import MondayApiError
-from tiferet_monday.assets import const
+from tiferet_monday.assets import const, error
 from tiferet_monday.domain.item import ItemPage
 
 
@@ -305,7 +307,7 @@ def test_api_error_raised(mock_post):
     repo = BoardV2Repository('test_key')
     with pytest.raises(MondayApiError) as exc_info:
         repo.get_boards()
-    assert exc_info.value.error_code == const.MONDAY_API_ERROR_ID
+    assert exc_info.value.error_code == error.MONDAY_API_ERROR_ID
 
 
 # ** test: complexity_budget_error
@@ -313,12 +315,72 @@ def test_api_error_raised(mock_post):
 def test_complexity_budget_error(mock_post):
     mock_post.return_value = _mock_error_response([{
         'message': 'Budget exhausted',
-        'extensions': {'code': const.COMPLEXITY_BUDGET_EXHAUSTED_ID, 'retry_in_seconds': 30}
+        'extensions': {'code': error.COMPLEXITY_BUDGET_EXHAUSTED_ID, 'retry_in_seconds': 30}
     }])
     repo = BoardV2Repository('test_key')
     with pytest.raises(MondayApiError) as exc_info:
         repo.get_boards()
-    assert exc_info.value.error_code == const.COMPLEXITY_BUDGET_EXHAUSTED_ID
+    assert exc_info.value.error_code == error.COMPLEXITY_BUDGET_EXHAUSTED_ID
+    assert exc_info.value.retry_in_seconds == 30
+
+
+# ** test: api_error_structure
+@patch('tiferet_monday.repos.core.requests.post')
+def test_api_error_structure(mock_post):
+    '''MondayApiError is a TiferetAPIError that keeps the message and the raw errors.'''
+    errors = [{'message': 'Something went wrong', 'extensions': None}]
+    mock_post.return_value = _mock_error_response(errors)
+    with pytest.raises(TiferetAPIError) as exc_info:
+        BoardV2Repository('test_key').get_boards()
+    assert isinstance(exc_info.value, MondayApiError)
+    assert exc_info.value.errors == errors
+    assert exc_info.value.retry_in_seconds is None
+    assert 'Something went wrong' in exc_info.value.message
+    assert 'Something went wrong' in str(exc_info.value)
+
+
+# ** test: api_error_string_errors
+@patch('tiferet_monday.repos.core.requests.post')
+def test_api_error_string_errors(mock_post):
+    '''Errors that Monday.com returns as plain strings still raise a MondayApiError.'''
+    mock_post.return_value = _mock_error_response(['Not Authenticated'])
+    with pytest.raises(MondayApiError) as exc_info:
+        BoardV2Repository('test_key').get_boards()
+    assert exc_info.value.error_code == error.MONDAY_API_ERROR_ID
+    assert exc_info.value.errors == ['Not Authenticated']
+
+
+# ** test: request_failure_raises_service_error
+@patch('tiferet_monday.repos.core.requests.post')
+def test_request_failure_raises_service_error(mock_post):
+    '''Transport failures raise a ServiceError chained to the requests exception.'''
+    cause = requests.ConnectionError('no route')
+    mock_post.side_effect = cause
+    with pytest.raises(ServiceError) as exc_info:
+        BoardV2Repository('test_key').get_boards()
+    assert exc_info.value.error_code == error.MONDAY_API_REQUEST_FAILED_ID
+    assert exc_info.value.class_name == 'BoardV2Repository'
+    assert exc_info.value.__cause__ is cause
+
+
+# ** test: non_json_response_raises_service_error
+@patch('tiferet_monday.repos.core.requests.post')
+def test_non_json_response_raises_service_error(mock_post):
+    '''A response body that is not JSON raises a ServiceError.'''
+    response = requests.Response()
+    response.status_code = 502
+    response._content = b'<html>Bad Gateway</html>'
+    mock_post.return_value = response
+    with pytest.raises(ServiceError) as exc_info:
+        BoardV2Repository('test_key').get_boards()
+    assert exc_info.value.error_code == error.MONDAY_API_REQUEST_FAILED_ID
+
+
+# ** test: default_errors_catalog
+def test_default_errors_catalog():
+    '''Every domain error ID is catalogued; the transport error is not, by design.'''
+    ids = {value for name, value in vars(error).items() if name.endswith('_ID')}
+    assert ids - set(error.MONDAY_DEFAULT_ERRORS) == {error.MONDAY_API_REQUEST_FAILED_ID}
 
 
 # ** test: query_items_page_includes_state
@@ -848,7 +910,7 @@ def test_execute_file_upload_raises_api_error(mock_post):
     repo = MondayApiV2Repository('test_key')
     with pytest.raises(MondayApiError) as exc:
         repo.execute_file_upload(query=UPLOAD_QUERY, file=b'x')
-    assert exc.value.error_code == const.MONDAY_API_ERROR_ID
+    assert exc.value.error_code == error.MONDAY_API_ERROR_ID
 
 
 # ** test: upload_closes_path_handle_on_error
@@ -865,7 +927,7 @@ def test_execute_file_upload_closes_opened_handle_when_request_fails(mock_post, 
 
     mock_post.side_effect = fail
     repo = MondayApiV2Repository('test_key')
-    with pytest.raises(requests.ConnectionError):
+    with pytest.raises(ServiceError):
         repo.execute_file_upload(query=UPLOAD_QUERY, file=str(path))
     assert seen['handle'].closed is True
 

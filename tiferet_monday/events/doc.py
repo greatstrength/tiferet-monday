@@ -7,6 +7,7 @@ from typing import Any, Dict, List, Optional
 
 # ** app
 from .core import MondayEvent
+from ..assets import error
 from ..interfaces.doc import DocService
 from ..domain.doc import (
     Document,
@@ -323,8 +324,12 @@ class UpdateDocName(MondayEvent):
 
         # Re-read the doc when the JSON payload is only a confirmation.
         docs = self.doc_service.query_docs(ids=[doc_id], limit=1)
-        if not docs:
-            raise ValueError(f'Doc {doc_id} was not found after update.')
+        self.verify(
+            bool(docs),
+            error.DOCUMENT_NOT_FOUND_ID,
+            f'Doc {doc_id} was not found after update.',
+            doc_id=doc_id,
+        )
         return DocumentMondayObject.model_validate(docs[0]).map()
 
 
@@ -374,11 +379,19 @@ class DuplicateDoc(MondayEvent):
 
         # Read the duplicated doc by the ID carried in the payload.
         new_id = document_id_from_json_payload(data)
-        if new_id is None:
-            raise ValueError(f'Duplicated doc ID was not returned for doc {doc_id}.')
+        self.verify(
+            new_id is not None,
+            error.DOCUMENT_DUPLICATE_ID_MISSING_ID,
+            f'Duplicated doc ID was not returned for doc {doc_id}.',
+            doc_id=doc_id,
+        )
         docs = self.doc_service.query_docs(ids=[new_id], limit=1)
-        if not docs:
-            raise ValueError(f'Duplicated doc {new_id} was not found.')
+        self.verify(
+            bool(docs),
+            error.DOCUMENT_NOT_FOUND_ID,
+            f'Duplicated doc {new_id} was not found.',
+            doc_id=new_id,
+        )
         return DocumentMondayObject.model_validate(docs[0]).map()
 
 

@@ -4,9 +4,11 @@
 
 # ** infra
 import pytest
+from tiferet.assets import TiferetError
 from unittest.mock import Mock
 
 # ** app
+from tiferet_monday.assets import error
 from tiferet_monday.domain.item import Item, ItemPage
 from tiferet_monday.events.board import GetBoard, GetBoards, CreateBoard, QueryBoardColumns, QueryBoardGroups, QueryBoardItems, CreateBoardItem
 from tiferet_monday.events.item import GetItems, GetItemDetail, QueryColumnValues, ChangeColumnValue, CreateSubitem, ArchiveItem, DeleteItem, MoveItemToGroup, ChangeMultipleColumnValues, CreateItemUpdate
@@ -1048,8 +1050,10 @@ def test_update_doc_name_event_missing_after_update_raises():
     svc = Mock()
     svc.update_doc_name.return_value = True
     svc.query_docs.return_value = []
-    with pytest.raises(ValueError):
+    with pytest.raises(TiferetError) as exc_info:
         UpdateDocName(doc_service=svc).execute(doc_id='123', name='Renamed')
+    assert exc_info.value.error_code == error.DOCUMENT_NOT_FOUND_ID
+    assert exc_info.value.kwargs == {'doc_id': '123'}
 
 
 # ** test: duplicate_doc_event_nested_document
@@ -1088,8 +1092,32 @@ def test_duplicate_doc_event_without_id_raises():
     from tiferet_monday.events.doc import DuplicateDoc
     svc = Mock()
     svc.duplicate_doc.return_value = {'success': True}
-    with pytest.raises(ValueError):
+    with pytest.raises(TiferetError) as exc_info:
         DuplicateDoc(doc_service=svc).execute(doc_id='123')
+    assert exc_info.value.error_code == error.DOCUMENT_DUPLICATE_ID_MISSING_ID
+
+
+# ** test: duplicate_doc_not_found
+def test_duplicate_doc_not_found():
+    from tiferet_monday.events.doc import DuplicateDoc
+    svc = Mock()
+    svc.duplicate_doc.return_value = {'doc_id': 124}
+    svc.query_docs.return_value = []
+    with pytest.raises(TiferetError) as exc_info:
+        DuplicateDoc(doc_service=svc).execute(doc_id='123')
+    assert exc_info.value.error_code == error.DOCUMENT_NOT_FOUND_ID
+    assert exc_info.value.kwargs == {'doc_id': '124'}
+
+
+# ** test: update_board_not_found
+def test_update_board_not_found():
+    from tiferet_monday.events.board import UpdateBoard
+    svc = Mock()
+    svc.update_board.return_value = {'success': True}
+    svc.get_boards.return_value = []
+    with pytest.raises(TiferetError) as exc_info:
+        UpdateBoard(board_service=svc).execute(board_id='1', board_attribute='name', new_value='B')
+    assert exc_info.value.error_code == error.BOARD_NOT_FOUND_ID
 
 
 # ** test: delete_doc_event

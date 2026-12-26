@@ -7,6 +7,7 @@ from typing import Any, Dict, List, Optional
 
 # ** app
 from .core import MondayEvent
+from ..assets import error
 from ..interfaces.board import BoardService
 from ..domain.board import Board, Column, Group, RequiredColumns, BoardDependencies, DependencyColumnConfigResult, AutomationsPage, BoardAutomationDeleteResult, ExportResult, ExportJobStatusInfo
 from ..domain.item import ItemPage
@@ -513,8 +514,12 @@ class UpdateBoard(MondayEvent):
 
         # Re-read the board when the JSON payload is only a confirmation.
         boards = self.board_service.get_boards(ids=[board_id], limit=1)
-        if not boards:
-            raise ValueError(f'Board {board_id} was not found after update.')
+        self.verify(
+            bool(boards),
+            error.BOARD_NOT_FOUND_ID,
+            f'Board {board_id} was not found after update.',
+            board_id=board_id,
+        )
         return BoardMondayObject.model_validate(boards[0]).map()
 
 
