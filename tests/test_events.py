@@ -1238,3 +1238,84 @@ def test_like_unlike_pin_unpin_events():
     svc.unlike_update.assert_called_once_with(update_id='1')
     svc.pin_to_top.assert_called_once_with(update_id='1', item_id='10')
     svc.unpin_from_top.assert_called_once_with(update_id='1', item_id=None)
+
+
+# *** tests: workspace update and get events
+
+WS_EVENT_PAYLOAD = {
+    'id': '10234662',
+    'name': 'Projects',
+    'kind': 'open',
+    'is_default_workspace': False,
+}
+
+
+# ** test: get_workspaces_passes_filters
+def test_get_workspaces_passes_filters():
+    svc = Mock()
+    svc.get_workspaces.return_value = [WS_EVENT_PAYLOAD]
+    result = GetWorkspaces(workspace_service=svc).execute(
+        limit=10,
+        state='all',
+        order_by='created_at',
+        membership_kind='member',
+        query_params={'account_product_kind': 'crm'},
+    )
+    assert isinstance(result[0], Workspace)
+    assert result[0].is_default_workspace is False
+    svc.get_workspaces.assert_called_once_with(
+        ids=None,
+        kind=None,
+        limit=10,
+        page=1,
+        state='all',
+        order_by='created_at',
+        membership_kind='member',
+        query_params={'account_product_kind': 'crm'},
+    )
+
+
+# ** test: get_workspace
+def test_get_workspace_event():
+    from tiferet_monday.events.workspace import GetWorkspace
+    svc = Mock()
+    svc.get_workspaces.return_value = [WS_EVENT_PAYLOAD]
+    result = GetWorkspace(workspace_service=svc).execute(workspace_id='10234662')
+    assert isinstance(result, Workspace)
+    assert result.id == '10234662'
+    svc.get_workspaces.assert_called_once_with(ids=['10234662'], limit=1, state='all')
+
+
+# ** test: get_workspace_missing
+def test_get_workspace_event_missing():
+    from tiferet_monday.events.workspace import GetWorkspace
+    svc = Mock()
+    svc.get_workspaces.return_value = []
+    assert GetWorkspace(workspace_service=svc).execute(workspace_id='999') is None
+
+
+# ** test: create_workspace_account_product
+def test_create_workspace_event_account_product():
+    svc = Mock()
+    svc.create_workspace.return_value = {'id': '2', 'name': 'New WS'}
+    result = CreateWorkspace(workspace_service=svc).execute(name='New WS', account_product_id='55')
+    assert isinstance(result, Workspace)
+    svc.create_workspace.assert_called_once_with(name='New WS', kind='open', description=None, account_product_id='55')
+
+
+# ** test: update_workspace
+def test_update_workspace_event():
+    from tiferet_monday.events.workspace import UpdateWorkspace
+    svc = Mock()
+    svc.update_workspace.return_value = {'id': '1', 'name': 'Renamed'}
+    result = UpdateWorkspace(workspace_service=svc).execute(workspace_id='1', attributes={'name': 'Renamed'})
+    assert isinstance(result, Workspace)
+    assert result.name == 'Renamed'
+    svc.update_workspace.assert_called_once_with(workspace_id='1', attributes={'name': 'Renamed'})
+
+
+# ** test: workspace_events_exported
+def test_workspace_events_exported():
+    from tiferet_monday import events
+    for name in ('GetWorkspaces', 'GetWorkspace', 'CreateWorkspace', 'UpdateWorkspace', 'DeleteWorkspace'):
+        assert hasattr(events, name)

@@ -1785,3 +1785,118 @@ def test_update_unpin_from_top_without_item(mock_post):
     assert 'unpin_from_top (id: $updateId)' in payload['query']
     assert 'item_id: $itemId' not in payload['query']
     assert payload['variables'] == {'updateId': 1}
+
+
+# *** tests: workspace updates and query filters
+
+WS_FIELDS = ('id', 'name', 'kind', 'description', 'state', 'created_at', 'is_default_workspace')
+
+
+# ** test: get_workspaces_default_query_unchanged
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_workspace_get_default_query_unchanged(mock_post):
+    mock_post.return_value = _mock_response({'workspaces': [{'id': '1', 'name': 'WS'}]})
+    repo = WorkspaceV2Repository('test_key')
+    repo.get_workspaces()
+    payload = mock_post.call_args.kwargs['json']
+    assert 'query ($limit: Int!, $page: Int!)' in payload['query']
+    assert 'workspaces (limit: $limit, page: $page)' in payload['query']
+    assert payload['variables'] == {'limit': 25, 'page': 1}
+    for field in WS_FIELDS:
+        assert field in payload['query']
+
+
+# ** test: get_workspaces_with_filters
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_workspace_get_with_filters(mock_post):
+    mock_post.return_value = _mock_response({'workspaces': [{'id': '1', 'name': 'WS', 'is_default_workspace': True}]})
+    repo = WorkspaceV2Repository('test_key')
+    result = repo.get_workspaces(
+        ids=['1'],
+        kind='open',
+        limit=10,
+        page=2,
+        state='all',
+        order_by='created_at',
+        membership_kind='member',
+        query_params={'account_product_kind': 'core'},
+    )
+    assert result[0]['is_default_workspace'] is True
+    payload = mock_post.call_args.kwargs['json']
+    assert 'query ($limit: Int!, $page: Int!, $ids: [ID!], $kind: WorkspaceKind, $state: State, $orderBy: WorkspacesOrderBy, $membershipKind: WorkspaceMembershipKind, $queryParams: WorkspacesQueryInput)' in payload['query']
+    assert 'workspaces (limit: $limit, page: $page, ids: $ids, kind: $kind, state: $state, order_by: $orderBy, membership_kind: $membershipKind, query_params: $queryParams)' in payload['query']
+    assert payload['variables'] == {
+        'limit': 10,
+        'page': 2,
+        'ids': [1],
+        'kind': 'open',
+        'state': 'all',
+        'order_by': 'created_at',
+        'membership_kind': 'member',
+        'query_params': {'account_product_kind': 'core'},
+    }
+
+
+# ** test: get_workspaces_null_payload
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_workspace_get_null_payload_returns_empty(mock_post):
+    mock_post.return_value = _mock_response({'workspaces': None})
+    repo = WorkspaceV2Repository('test_key')
+    assert repo.get_workspaces(ids=['999']) == []
+
+
+# ** test: create_workspace_with_account_product
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_workspace_create_with_account_product(mock_post):
+    mock_post.return_value = _mock_response({'create_workspace': {'id': '2', 'name': 'New'}})
+    repo = WorkspaceV2Repository('test_key')
+    repo.create_workspace(name='New', description='Desc', account_product_id='55')
+    payload = mock_post.call_args.kwargs['json']
+    assert 'mutation ($name: String!, $kind: WorkspaceKind!, $description: String, $accountProductId: ID)' in payload['query']
+    assert 'create_workspace (name: $name, kind: $kind, description: $description, account_product_id: $accountProductId)' in payload['query']
+    assert payload['variables'] == {'name': 'New', 'kind': 'open', 'description': 'Desc', 'accountProductId': 55}
+
+
+# ** test: create_workspace_default_omits_account_product
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_workspace_create_default_omits_account_product(mock_post):
+    mock_post.return_value = _mock_response({'create_workspace': {'id': '2', 'name': 'New'}})
+    repo = WorkspaceV2Repository('test_key')
+    repo.create_workspace(name='New')
+    payload = mock_post.call_args.kwargs['json']
+    assert 'mutation ($name: String!, $kind: WorkspaceKind!)' in payload['query']
+    assert 'account_product_id' not in payload['query']
+    assert payload['variables'] == {'name': 'New', 'kind': 'open'}
+
+
+# ** test: update_workspace
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_workspace_update(mock_post):
+    mock_post.return_value = _mock_response({'update_workspace': {'id': '1', 'name': 'Renamed'}})
+    repo = WorkspaceV2Repository('test_key')
+    result = repo.update_workspace(workspace_id='1', attributes={'name': 'Renamed', 'kind': 'closed'})
+    assert result['name'] == 'Renamed'
+    payload = mock_post.call_args.kwargs['json']
+    assert 'mutation ($id: ID, $attributes: UpdateWorkspaceAttributesInput!)' in payload['query']
+    assert 'update_workspace (id: $id, attributes: $attributes)' in payload['query']
+    assert payload['variables'] == {'id': 1, 'attributes': {'name': 'Renamed', 'kind': 'closed'}}
+    for field in WS_FIELDS:
+        assert field in payload['query']
+
+
+# ** test: update_workspace_null_payload
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_workspace_update_null_payload(mock_post):
+    mock_post.return_value = _mock_response({'update_workspace': None})
+    repo = WorkspaceV2Repository('test_key')
+    assert repo.update_workspace(workspace_id='1', attributes={'name': 'X'}) == {}
+
+
+# ** test: delete_workspace
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_workspace_delete(mock_post):
+    mock_post.return_value = _mock_response({'delete_workspace': {'id': '1'}})
+    repo = WorkspaceV2Repository('test_key')
+    assert repo.delete_workspace(workspace_id='1') == {'id': '1'}
+    payload = mock_post.call_args.kwargs['json']
+    assert payload['variables'] == {'workspaceId': 1}

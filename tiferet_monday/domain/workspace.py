@@ -35,7 +35,7 @@ class Workspace(MondayDomainObject):
     # * attribute: kind
     kind: Optional[str] = Field(
         default=None,
-        description='The workspace kind (open / closed).'
+        description='The workspace kind (open / closed / template).'
     )
 
     # * attribute: description
@@ -54,4 +54,10 @@ class Workspace(MondayDomainObject):
     created_at: Optional[str] = Field(
         default=None,
         description='The workspace creation date.'
+    )
+
+    # * attribute: is_default_workspace
+    is_default_workspace: Optional[bool] = Field(
+        default=None,
+        description='Whether this is the default workspace of the product or account.'
     )

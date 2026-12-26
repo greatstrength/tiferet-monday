@@ -317,3 +317,13 @@ def test_update_metadata_fields():
     assert isinstance(update.likes[0], Like)
     assert update.likes[0].id == '9'
     assert update.likes[0].reaction_type == 'Like'
+
+
+# *** tests: workspace default flag
+
+# ** test: workspace_is_default_workspace
+def test_workspace_is_default_workspace():
+    ws = Workspace.model_validate({'id': 40, 'name': 'Marketing', 'is_default_workspace': True})
+    assert ws.id == '40'
+    assert ws.is_default_workspace is True
+    assert Workspace.model_validate({'id': '40', 'name': 'Marketing'}).is_default_workspace is None

@@ -45,3 +45,11 @@ from .update import (
     PinUpdateToTop,
     UnpinUpdateFromTop,
 )
+
+from .workspace import (
+    GetWorkspaces,
+    GetWorkspace,
+    CreateWorkspace,
+    UpdateWorkspace,
+    DeleteWorkspace,
+)

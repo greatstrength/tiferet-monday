@@ -10,6 +10,7 @@ from .settings import MondayContext
 from .board import BoardContext, BoardItemPage
 from .item import ItemContext
 from .doc import DocContext
+from .workspace import WorkspaceContext
 from ..domain.board import Board
 from ..domain.item import Item, Update, BulkItemOperationResult
 from ..domain.user import Team, Account
@@ -22,7 +23,7 @@ from ..events.board import GetBoard, GetBoards, CreateBoard, QueryBoardItems, Qu
 from ..events.item import GetItems, BulkArchiveItems, BulkDeleteItems
 from ..events.user import GetUsers, GetMe, GetTeams, GetAccount
 from ..events.update import CreateNotification, QueryUpdates, CreateUpdate, EditUpdate, DeleteUpdate, LikeUpdate, UnlikeUpdate, PinUpdateToTop, UnpinUpdateFromTop
-from ..events.workspace import GetWorkspaces, CreateWorkspace as CreateWorkspaceEvent
+from ..events.workspace import GetWorkspaces, GetWorkspace, CreateWorkspace as CreateWorkspaceEvent, UpdateWorkspace, DeleteWorkspace as DeleteWorkspaceEvent
 from ..events.tag import GetTags, CreateOrGetTag
 from ..events.webhook import CreateWebhook as CreateWebhookEvent, DeleteWebhook
 from ..events.asset import (
@@ -510,42 +511,152 @@ class MondayApp(MondayContext):
         )
 
     # * method: get_workspaces
-    def get_workspaces(self, ids: List[str] = None, kind: str = None, limit: int = 25) -> List[Workspace]:
+    def get_workspaces(self,
+                       ids: List[str] = None,
+                       kind: str = None,
+                       limit: int = 25,
+                       page: int = 1,
+                       state: str = None,
+                       order_by: str = None,
+                       membership_kind: str = None,
+                       query_params: Dict[str, Any] = None) -> List[WorkspaceContext]:
         '''
-        Retrieve workspaces.
+        Retrieve workspaces. Returns a list of WorkspaceContext objects.
 
         :param ids: Optional list of workspace IDs.
         :type ids: List[str]
-        :param kind: Optional kind filter (open / closed).
+        :param kind: Optional kind filter (open / closed / template).
         :type kind: str
         :param limit: Number of workspaces.
         :type limit: int
-        :return: List of Workspace domain objects.
-        :rtype: List[Workspace]
+        :param page: Page number.
+        :type page: int
+        :param state: Optional state filter (all / active / archived / deleted).
+        :type state: str
+        :param order_by: Optional ordering (created_at).
+        :type order_by: str
+        :param membership_kind: Optional membership kind filter (all / member).
+        :type membership_kind: str
+        :param query_params: Optional WorkspacesQueryInput filter, e.g. {'account_product_kind': 'core'}.
+        :type query_params: Dict[str, Any]
+        :return: List of WorkspaceContext objects.
+        :rtype: List[WorkspaceContext]
         '''
 
         # Execute the get workspaces event.
         event = GetWorkspaces(workspace_service=self._workspace_service)
-        return event.execute(ids=ids, kind=kind, limit=limit)
+        workspaces = event.execute(
+            ids=ids,
+            kind=kind,
+            limit=limit,
+            page=page,
+            state=state,
+            order_by=order_by,
+            membership_kind=membership_kind,
+            query_params=query_params,
+        )
+
+        # Wrap each workspace in a WorkspaceContext.
+        return [self._wrap_workspace(workspace) for workspace in workspaces]
+
+    # * method: get_workspace
+    def get_workspace(self, workspace_id: str) -> Optional[WorkspaceContext]:
+        '''
+        Retrieve a workspace by ID. Returns a WorkspaceContext for chained operations.
+
+        :param workspace_id: The workspace ID.
+        :type workspace_id: str
+        :return: The WorkspaceContext, or None if not found.
+        :rtype: Optional[WorkspaceContext]
+        '''
+
+        # Execute the get workspace event.
+        event = GetWorkspace(workspace_service=self._workspace_service)
+        workspace = event.execute(workspace_id=workspace_id)
+
+        # Return None if not found.
+        if not workspace:
+            return None
+
+        # Wrap in WorkspaceContext.
+        return self._wrap_workspace(workspace)
 
     # * method: create_workspace
-    def create_workspace(self, name: str, kind: str = 'open', description: str = None) -> Workspace:
+    def create_workspace(self, name: str, kind: str = 'open', description: str = None, account_product_id: str = None) -> WorkspaceContext:
         '''
-        Create a new workspace.
+        Create a new workspace. Returns a WorkspaceContext for chained operations.
 
         :param name: The workspace name.
         :type name: str
-        :param kind: The workspace kind (open / closed).
+        :param kind: The workspace kind (open / closed / template).
         :type kind: str
         :param description: Optional description.
         :type description: str
-        :return: The created Workspace domain object.
-        :rtype: Workspace
+        :param account_product_id: Optional account product ID.
+        :type account_product_id: str
+        :return: The created WorkspaceContext.
+        :rtype: WorkspaceContext
         '''
 
         # Execute the create workspace event.
         event = CreateWorkspaceEvent(workspace_service=self._workspace_service)
-        return event.execute(name=name, kind=kind, description=description)
+        workspace = event.execute(name=name, kind=kind, description=description, account_product_id=account_product_id)
+
+        # Wrap in WorkspaceContext.
+        return self._wrap_workspace(workspace)
+
+    # * method: update_workspace
+    def update_workspace(self, workspace_id: str, attributes: Dict[str, Any]) -> WorkspaceContext:
+        '''
+        Update an existing workspace. Returns a WorkspaceContext for chained operations.
+
+        :param workspace_id: The workspace ID.
+        :type workspace_id: str
+        :param attributes: The UpdateWorkspaceAttributesInput attributes (name / description / kind / account_product_id).
+        :type attributes: Dict[str, Any]
+        :return: The updated WorkspaceContext.
+        :rtype: WorkspaceContext
+        '''
+
+        # Execute the update workspace event.
+        event = UpdateWorkspace(workspace_service=self._workspace_service)
+        workspace = event.execute(workspace_id=workspace_id, attributes=attributes)
+
+        # Wrap in WorkspaceContext.
+        return self._wrap_workspace(workspace)
+
+    # * method: delete_workspace
+    def delete_workspace(self, workspace_id: str) -> dict:
+        '''
+        Delete a workspace.
+
+        :param workspace_id: The workspace ID.
+        :type workspace_id: str
+        :return: The deleted workspace data (id).
+        :rtype: dict
+        '''
+
+        # Execute the delete workspace event.
+        event = DeleteWorkspaceEvent(workspace_service=self._workspace_service)
+        return event.execute(workspace_id=workspace_id)
+
+    # * method: _wrap_workspace
+    def _wrap_workspace(self, workspace: Workspace) -> WorkspaceContext:
+        '''
+        Wrap a workspace domain object in a workspace context bound to this app's services.
+
+        :param workspace: The workspace domain object.
+        :type workspace: Workspace
+        :return: The workspace context.
+        :rtype: WorkspaceContext
+        '''
+
+        # Return a workspace context bound to this app's services.
+        return WorkspaceContext(
+            workspace=workspace,
+            api_key=self._api_key,
+            workspace_service=self._workspace_service,
+        )
 
     # * method: get_tags
     def get_tags(self, ids: List[str] = None) -> List[Tag]:

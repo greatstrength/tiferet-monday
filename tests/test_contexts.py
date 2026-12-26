@@ -1359,3 +1359,165 @@ def test_monday_app_reactions_and_pins():
     svc.unlike_update.assert_called_once_with(update_id='1')
     svc.pin_to_top.assert_called_once_with(update_id='1', item_id='10')
     svc.unpin_from_top.assert_called_once_with(update_id='1', item_id=None)
+
+
+# *** tests: workspace contexts
+
+WS_CONTEXT_PAYLOAD = {
+    'id': '10234662',
+    'name': 'Projects',
+    'kind': 'open',
+    'description': 'Project workspace',
+    'state': 'active',
+    'created_at': '2026-01-01',
+    'is_default_workspace': True,
+}
+
+
+def _workspace_context(workspace_service):
+    '''Build a WorkspaceContext with a mocked workspace service.'''
+    from tiferet_monday.contexts.workspace import WorkspaceContext
+    from tiferet_monday.domain.workspace import Workspace
+    return WorkspaceContext(
+        workspace=Workspace.model_validate(WS_CONTEXT_PAYLOAD),
+        api_key='test_key',
+        workspace_service=workspace_service,
+    )
+
+
+# ** test: workspace_context_properties
+def test_workspace_context_properties():
+    ctx = _workspace_context(Mock())
+    assert ctx.id == '10234662'
+    assert ctx.name == 'Projects'
+    assert ctx.kind == 'open'
+    assert ctx.description == 'Project workspace'
+    assert ctx.state == 'active'
+    assert ctx.created_at == '2026-01-01'
+    assert ctx.is_default_workspace is True
+    assert ctx.workspace.name == 'Projects'
+
+
+# ** test: workspace_context_update
+def test_workspace_context_update():
+    from tiferet_monday import WorkspaceContext
+    svc = Mock()
+    svc.update_workspace.return_value = dict(WS_CONTEXT_PAYLOAD, name='Renamed')
+    ctx = _workspace_context(svc)
+    result = ctx.update({'name': 'Renamed'})
+    assert isinstance(result, WorkspaceContext)
+    assert result.name == 'Renamed'
+    assert result._workspace_service is svc
+    svc.update_workspace.assert_called_once_with(workspace_id='10234662', attributes={'name': 'Renamed'})
+
+
+# ** test: workspace_context_delete
+def test_workspace_context_delete():
+    svc = Mock()
+    svc.delete_workspace.return_value = {'id': '10234662'}
+    ctx = _workspace_context(svc)
+    result = ctx.delete()
+    assert result is ctx
+    svc.delete_workspace.assert_called_once_with(workspace_id='10234662')
+
+
+# ** test: monday_app_get_workspaces
+def test_monday_app_get_workspaces():
+    from tiferet_monday import MondayApp, WorkspaceContext
+    svc = Mock()
+    svc.get_workspaces.return_value = [WS_CONTEXT_PAYLOAD]
+    app = MondayApp(api_key='test_key')
+    app._workspace_service = svc
+    result = app.get_workspaces(limit=10)
+    assert isinstance(result[0], WorkspaceContext)
+    assert result[0].id == '10234662'
+    assert result[0]._workspace_service is svc
+    svc.get_workspaces.assert_called_once_with(
+        ids=None,
+        kind=None,
+        limit=10,
+        page=1,
+        state=None,
+        order_by=None,
+        membership_kind=None,
+        query_params=None,
+    )
+
+
+# ** test: monday_app_get_workspaces_filters
+def test_monday_app_get_workspaces_filters():
+    from tiferet_monday import MondayApp
+    svc = Mock()
+    svc.get_workspaces.return_value = []
+    app = MondayApp(api_key='test_key')
+    app._workspace_service = svc
+    assert app.get_workspaces(kind='open', state='all', order_by='created_at', membership_kind='all', query_params={'account_product_kind': 'core'}, page=2) == []
+    svc.get_workspaces.assert_called_once_with(
+        ids=None,
+        kind='open',
+        limit=25,
+        page=2,
+        state='all',
+        order_by='created_at',
+        membership_kind='all',
+        query_params={'account_product_kind': 'core'},
+    )
+
+
+# ** test: monday_app_get_workspace
+def test_monday_app_get_workspace():
+    from tiferet_monday import MondayApp, WorkspaceContext
+    svc = Mock()
+    svc.get_workspaces.return_value = [WS_CONTEXT_PAYLOAD]
+    app = MondayApp(api_key='test_key')
+    app._workspace_service = svc
+    result = app.get_workspace('10234662')
+    assert isinstance(result, WorkspaceContext)
+    assert result.name == 'Projects'
+    svc.get_workspaces.return_value = []
+    assert app.get_workspace('999') is None
+
+
+# ** test: monday_app_create_workspace
+def test_monday_app_create_workspace():
+    from tiferet_monday import MondayApp, WorkspaceContext
+    svc = Mock()
+    svc.create_workspace.return_value = WS_CONTEXT_PAYLOAD
+    app = MondayApp(api_key='test_key')
+    app._workspace_service = svc
+    result = app.create_workspace(name='Projects', account_product_id='55')
+    assert isinstance(result, WorkspaceContext)
+    assert result.id == '10234662'
+    svc.create_workspace.assert_called_once_with(name='Projects', kind='open', description=None, account_product_id='55')
+
+
+# ** test: monday_app_update_workspace
+def test_monday_app_update_workspace():
+    from tiferet_monday import MondayApp, WorkspaceContext
+    svc = Mock()
+    svc.update_workspace.return_value = dict(WS_CONTEXT_PAYLOAD, description='Updated')
+    app = MondayApp(api_key='test_key')
+    app._workspace_service = svc
+    result = app.update_workspace('10234662', {'description': 'Updated'})
+    assert isinstance(result, WorkspaceContext)
+    assert result.description == 'Updated'
+    svc.update_workspace.assert_called_once_with(workspace_id='10234662', attributes={'description': 'Updated'})
+
+
+# ** test: monday_app_delete_workspace
+def test_monday_app_delete_workspace():
+    from tiferet_monday import MondayApp
+    svc = Mock()
+    svc.delete_workspace.return_value = {'id': '10234662'}
+    app = MondayApp(api_key='test_key')
+    app._workspace_service = svc
+    assert app.delete_workspace('10234662') == {'id': '10234662'}
+    svc.delete_workspace.assert_called_once_with(workspace_id='10234662')
+
+
+# ** test: monday_context_wires_workspace_service
+def test_monday_context_wires_workspace_service():
+    from tiferet_monday import MondayApp
+    from tiferet_monday.repos.workspace import WorkspaceV2Repository
+    app = MondayApp(api_key='test_key')
+    assert isinstance(app._workspace_service, WorkspaceV2Repository)
