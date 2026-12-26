@@ -2450,3 +2450,21 @@ def test_board_analytics_null(mock_post):
     assert repo.query_items_history({}) is None
     mock_post.return_value = _mock_response({'aggregate_history': None})
     assert repo.aggregate_history({}) is None
+
+
+# ** test: user queries select 2026-10 photo_url, kind, and status
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_user_queries_select_2026_10_fields(mock_post):
+    mock_post.return_value = _mock_response({'users': [{'id': '1', 'name': 'Alice'}]})
+    repo = UserV2Repository('test_key')
+    repo.get_users(limit=10)
+    users_query = mock_post.call_args.kwargs['json']['query']
+    mock_post.return_value = _mock_response({'me': {'id': '1', 'name': 'Me'}})
+    repo.get_me()
+    me_query = mock_post.call_args.kwargs['json']['query']
+    for query in (users_query, me_query):
+        assert 'photo_url {' in query
+        for field in ('original', 'small', 'thumb', 'thumb_small', 'tiny', 'kind', 'status'):
+            assert field in query
+        for removed in ('photo_original', 'photo_thumb', 'is_guest', 'is_admin', 'is_view_only', 'is_pending', 'enabled'):
+            assert removed not in query

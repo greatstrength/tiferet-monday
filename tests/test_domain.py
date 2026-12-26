@@ -607,3 +607,59 @@ def test_analytics_defaults():
     assert hist.results == [] and hist.after is None and hist.range_limit_reason is None
     agg = AggregateHistoryResultSet.model_validate({})
     assert agg.results == [] and agg.source_boards == [] and agg.earliest_available is None
+
+
+# ** test: user_photo_url_populates_legacy_photo_fields
+def test_user_photo_url_populates_legacy_photo_fields():
+    from tiferet_monday.domain.user import PhotoUrl
+    user = User.model_validate({
+        'id': '10',
+        'name': 'Alice',
+        'email': 'alice@example.com',
+        'kind': 'admin',
+        'status': 'ACTIVE',
+        'photo_url': {
+            'original': 'https://example.com/original.png',
+            'small': 'https://example.com/small.png',
+            'thumb': 'https://example.com/thumb.png',
+            'thumb_small': 'https://example.com/thumb_small.png',
+            'tiny': 'https://example.com/tiny.png',
+        },
+    })
+    assert isinstance(user.photo_url, PhotoUrl)
+    assert user.photo_url.original == 'https://example.com/original.png'
+    assert user.photo_url.small == 'https://example.com/small.png'
+    assert user.photo_url.thumb == 'https://example.com/thumb.png'
+    assert user.photo_url.thumb_small == 'https://example.com/thumb_small.png'
+    assert user.photo_url.tiny == 'https://example.com/tiny.png'
+    assert user.photo_original == 'https://example.com/original.png'
+    assert user.photo_thumb == 'https://example.com/thumb.png'
+    assert user.kind == 'admin'
+    assert user.status == 'ACTIVE'
+    assert user.is_admin is None
+
+
+# ** test: user_legacy_photo_fields_are_preserved
+def test_user_legacy_photo_fields_are_preserved():
+    user = User.model_validate({
+        'id': '10',
+        'name': 'Alice',
+        'photo_original': 'https://example.com/legacy-original.png',
+        'photo_thumb': 'https://example.com/legacy-thumb.png',
+        'is_admin': True,
+        'photo_url': {
+            'original': 'https://example.com/original.png',
+            'thumb': 'https://example.com/thumb.png',
+        },
+    })
+    assert user.photo_original == 'https://example.com/legacy-original.png'
+    assert user.photo_thumb == 'https://example.com/legacy-thumb.png'
+    assert user.is_admin is True
+
+
+# ** test: photo_url_exported
+def test_photo_url_exported():
+    from tiferet_monday.domain import PhotoUrl
+    photo = PhotoUrl.model_validate({'original': 'https://example.com/original.png'})
+    assert photo.original == 'https://example.com/original.png'
+    assert photo.thumb is None

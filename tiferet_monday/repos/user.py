@@ -91,18 +91,20 @@ class UserV2Repository(UserService, MondayApiV2Repository):
                         email
                         phone
                         mobile_phone
-                        photo_original
-                        photo_thumb
+                        photo_url {{
+                            original
+                            small
+                            thumb
+                            thumb_small
+                            tiny
+                        }}
                         title
                         birthday
                         country_code
                         location
                         time_zone_identifier
-                        is_guest
-                        is_admin
-                        is_view_only
-                        is_pending
-                        enabled
+                        kind
+                        status
                         created_at
                         url
                     }}
@@ -131,18 +133,20 @@ class UserV2Repository(UserService, MondayApiV2Repository):
                         email
                         phone
                         mobile_phone
-                        photo_original
-                        photo_thumb
+                        photo_url {
+                            original
+                            small
+                            thumb
+                            thumb_small
+                            tiny
+                        }
                         title
                         birthday
                         country_code
                         location
                         time_zone_identifier
-                        is_guest
-                        is_admin
-                        is_view_only
-                        is_pending
-                        enabled
+                        kind
+                        status
                         created_at
                         url
                     }

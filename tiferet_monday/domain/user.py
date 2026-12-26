@@ -6,7 +6,7 @@
 from typing import Optional, List
 
 # ** infra
-from pydantic import Field
+from pydantic import Field, model_validator
 
 # ** app
 from .settings import MondayDomainObject
@@ -198,6 +198,44 @@ class Team(MondayDomainObject):
     )
 
 
+
+# ** model: photo_url
+class PhotoUrl(MondayDomainObject):
+    '''
+    Represents the photo URLs of a Monday.com user by size.
+    '''
+
+    # * attribute: original
+    original: Optional[str] = Field(
+        default=None,
+        description='The URL of the user photo in original size.'
+    )
+
+    # * attribute: small
+    small: Optional[str] = Field(
+        default=None,
+        description='The URL of the user photo in small size.'
+    )
+
+    # * attribute: thumb
+    thumb: Optional[str] = Field(
+        default=None,
+        description='The URL of the user photo in thumbnail size.'
+    )
+
+    # * attribute: thumb_small
+    thumb_small: Optional[str] = Field(
+        default=None,
+        description='The URL of the user photo in small thumbnail size.'
+    )
+
+    # * attribute: tiny
+    tiny: Optional[str] = Field(
+        default=None,
+        description='The URL of the user photo in tiny size.'
+    )
+
+
 # ** model: user
 class User(MondayDomainObject):
     '''
@@ -234,16 +272,22 @@ class User(MondayDomainObject):
         description='The user mobile phone number.'
     )
 
+    # * attribute: photo_url
+    photo_url: Optional[PhotoUrl] = Field(
+        default=None,
+        description='The user photo URLs by size.'
+    )
+
     # * attribute: photo_original
     photo_original: Optional[str] = Field(
         default=None,
-        description='The URL of the user photo in original size.'
+        description='The URL of the user photo in original size. Populated from photo_url.original when photo_url is provided.'
     )
 
     # * attribute: photo_thumb
     photo_thumb: Optional[str] = Field(
         default=None,
-        description='The URL of the user photo in thumbnail size.'
+        description='The URL of the user photo in thumbnail size. Populated from photo_url.thumb when photo_url is provided.'
     )
 
     # * attribute: title
@@ -306,6 +350,18 @@ class User(MondayDomainObject):
         description='Whether the user is enabled.'
     )
 
+    # * attribute: kind
+    kind: Optional[str] = Field(
+        default=None,
+        description='The user kind.'
+    )
+
+    # * attribute: status
+    status: Optional[str] = Field(
+        default=None,
+        description='The user status (ACTIVE / INACTIVE / PENDING).'
+    )
+
     # * attribute: created_at
     created_at: Optional[str] = Field(
         default=None,
@@ -317,3 +373,36 @@ class User(MondayDomainObject):
         default=None,
         description='The user profile URL.'
     )
+
+    # * method: populate_legacy_photo_fields
+    @model_validator(mode='before')
+    @classmethod
+    def populate_legacy_photo_fields(cls, data):
+        '''
+        Populate photo_original and photo_thumb from photo_url when those legacy fields are unset.
+        '''
+
+        # Only normalize mapping inputs.
+        if not isinstance(data, dict):
+            return data
+
+        # Read the nested photo URL payload.
+        photo_url = data.get('photo_url')
+        if isinstance(photo_url, PhotoUrl):
+            photo_url = photo_url.model_dump()
+        if not isinstance(photo_url, dict):
+            return data
+
+        # Copy the payload so caller input is not mutated.
+        data = dict(data)
+
+        # Populate the legacy original photo URL.
+        if data.get('photo_original') is None and photo_url.get('original') is not None:
+            data['photo_original'] = photo_url.get('original')
+
+        # Populate the legacy thumbnail photo URL.
+        if data.get('photo_thumb') is None and photo_url.get('thumb') is not None:
+            data['photo_thumb'] = photo_url.get('thumb')
+
+        # Return the normalized payload.
+        return data

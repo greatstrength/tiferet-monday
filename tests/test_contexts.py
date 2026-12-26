@@ -1979,3 +1979,25 @@ def test_monday_app_analytics_methods():
     svc.query_items_history.assert_called_once_with(query=q)
     assert isinstance(app.aggregate_history(q), AggregateHistoryResultSet)
     svc.aggregate_history.assert_called_once_with(query=q)
+
+
+# ** test: user context exposes 2026-10 fields and legacy photo_original
+def test_user_context_exposes_2026_10_fields():
+    from tiferet_monday.contexts.user import UserContext
+    from tiferet_monday.domain.user import PhotoUrl
+    ctx = UserContext.from_api_data({
+        'id': '10',
+        'name': 'Alice',
+        'email': 'alice@example.com',
+        'kind': 'admin',
+        'status': 'ACTIVE',
+        'photo_url': {
+            'original': 'https://example.com/original.png',
+            'thumb': 'https://example.com/thumb.png',
+        },
+    }, api_key='test_key')
+    assert ctx.kind == 'admin'
+    assert ctx.status == 'ACTIVE'
+    assert isinstance(ctx.photo_url, PhotoUrl)
+    assert ctx.photo_url.original == 'https://example.com/original.png'
+    assert ctx.photo_original == 'https://example.com/original.png'

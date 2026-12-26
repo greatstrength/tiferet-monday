@@ -7,7 +7,7 @@ from typing import List, Optional
 
 # ** app
 from .settings import MondayContext
-from ..domain.user import User, Team
+from ..domain.user import User, Team, PhotoUrl
 from ..events.user import GetTeams
 
 
@@ -108,6 +108,24 @@ class UserContext(MondayContext):
     def photo_original(self) -> Optional[str]:
         '''The user photo URL (original size).'''
         return self._user.photo_original
+
+    # * property: photo_url
+    @property
+    def photo_url(self) -> Optional[PhotoUrl]:
+        '''The user photo URLs by size.'''
+        return self._user.photo_url
+
+    # * property: kind
+    @property
+    def kind(self) -> Optional[str]:
+        '''The user kind.'''
+        return self._user.kind
+
+    # * property: status
+    @property
+    def status(self) -> Optional[str]:
+        '''The user status.'''
+        return self._user.status
 
     # * method: get_teams
     def get_teams(self) -> List[Team]:
