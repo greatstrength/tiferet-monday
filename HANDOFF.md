@@ -25,7 +25,7 @@ The entire package was rewritten from the legacy v0.2 architecture to the v1.x D
 | `mappers/` | API response → domain mapping | `settings.py` (MondayObject base), `column_value.py` (registry + discriminated union + `_GRAPHQL_FRAGMENT` alignment) |
 | `interfaces/` | Service ABCs | `settings.py` (MondayService), `board.py` (BoardService, 9 methods), `item.py` (ItemService, 10 methods) |
 | `events/` | Domain events | `settings.py` (MondayEvent with retry), `board.py` (6 events), `item.py` (7 events) |
-| `repos/` | Concrete API proxies | `settings.py` (MondayApiProxy + MondayApiError), `board.py` (BoardApiProxy), `item.py` (ItemApiProxy) |
+| `repos/` | Concrete API repositories | `settings.py` (MondayApiV2Repository + MondayApiError), `board.py` (BoardV2Repository), `item.py` (ItemV2Repository) |
 | `contexts/` | Context-as-client pattern | `settings.py` (MondayContext), `app.py` (MondayApp), `board.py` (BoardContext), `item.py` (ItemContext) |
 
 ### Key Architecture Decisions
@@ -38,11 +38,11 @@ The entire package was rewritten from the legacy v0.2 architecture to the v1.x D
 
 4. **GraphQL Builder:** `utils/graphql.py` adapts moncli's `GraphQLField`/`GraphQLOperation` for composable query construction. Currently the repos still use raw query strings — a future pass could refactor them to use the builder.
 
-5. **Complexity Budget Retry:** `MondayApiProxy._handle_response()` detects `COMPLEXITY_BUDGET_EXHAUSTED` errors and raises `MondayApiError` with retry seconds. `MondayEvent.handle_with_retry()` provides the retry loop.
+5. **Complexity Budget Retry:** `MondayApiV2Repository._handle_response()` detects `COMPLEXITY_BUDGET_EXHAUSTED` errors and raises `MondayApiError` with retry seconds. `MondayEvent.handle_with_retry()` provides the retry loop.
 
 ### Validation
 - All imports chain cleanly: `from tiferet_monday import MondayApp, BoardContext, ItemContext, MondayApiError`
-- `MondayApp(api_key='test')` instantiates correctly with `BoardApiProxy` and `ItemApiProxy`
+- `MondayApp(api_key='test')` instantiates correctly with `BoardV2Repository` and `ItemV2Repository`
 - Column value discriminated union dispatches 15 types + default fallback
 - Version: `1.0.0a1`
 
@@ -53,9 +53,9 @@ Refer to the **implementation plan** (plan artifact `e7d33af1-0589-4eeb-a332-40f
 ### Phase 3: Secondary Domains
 Each domain follows the same layered pattern: `domain/` → `mappers/` → `interfaces/` → `events/` → `repos/` → `contexts/`.
 
-- **Updates & Notifications** — `domain/update.py` already has `Update`/`Reply`; needs its own `UpdateService`, `UpdateApiProxy`, and optionally `UpdateContext`. Also `create_notification` mutation.
-- **Docs** — `domain/doc.py` (Document, DocumentBlock), `DocumentService`, `DocumentApiProxy`, `DocumentContext`. The v0.2 had these; need to be rebuilt in v1.x style.
-- **Users & Teams** — `domain/user.py` (User, Team, Account), `UserService`, `UserApiProxy`, `UserContext`. `MondayApp` needs `get_users()`, `get_me()`, `get_teams()`.
+- **Updates & Notifications** — `domain/update.py` already has `Update`/`Reply`; needs its own `UpdateService`, `UpdateV2Repository`, and optionally `UpdateContext`. Also `create_notification` mutation.
+- **Docs** — `domain/doc.py` (Document, DocumentBlock), `DocumentService`, `DocumentV2Repository`, `DocumentContext`. The v0.2 had these; need to be rebuilt in v1.x style.
+- **Users & Teams** — `domain/user.py` (User, Team, Account), `UserService`, `UserV2Repository`, `UserContext`. `MondayApp` needs `get_users()`, `get_me()`, `get_teams()`.
 
 ### Phase 4: Tertiary Domains
 - **Workspaces** — `domain/workspace.py` (Workspace, Folder), full CRUD.
@@ -85,7 +85,7 @@ Example: adding the Users domain.
 2. **`mappers/user.py`** — Define `UserMondayObject(User, MondayObject)`, etc.
 3. **`interfaces/user.py`** — Define `UserService(MondayService)` with abstract methods (`get_users`, `get_me`, `get_teams`, `get_account`).
 4. **`events/user.py`** — Define `GetUsers(MondayEvent)`, `GetMe(MondayEvent)`, etc.
-5. **`repos/user.py`** — Define `UserApiProxy(UserService, MondayApiProxy)` with GraphQL queries.
+5. **`repos/user.py`** — Define `UserV2Repository(UserService, MondayApiV2Repository)` with GraphQL queries.
 6. **`contexts/user.py`** — Define `UserContext(MondayContext)` wrapping `User` domain object.
 7. **`contexts/settings.py`** — Add `_user_service` to `MondayContext`.
 8. **`contexts/app.py`** — Add `get_users()`, `get_me()` methods to `MondayApp`.

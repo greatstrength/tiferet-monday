@@ -6,14 +6,14 @@
 from typing import List, Optional
 
 # ** app
-from .settings import MondayApiProxy
+from .settings import MondayApiV2Repository
 from ..interfaces.update import UpdateService
 
 
 # *** repos
 
-# ** repo: update_api_proxy
-class UpdateApiProxy(UpdateService, MondayApiProxy):
+# ** repo: update_v2_repository
+class UpdateV2Repository(UpdateService, MondayApiV2Repository):
     '''
     Concrete UpdateService implementation using the Monday.com GraphQL API.
     '''
@@ -21,14 +21,14 @@ class UpdateApiProxy(UpdateService, MondayApiProxy):
     # * init
     def __init__(self, monday_api_key: str):
         '''
-        Initialize the update API proxy.
+        Initialize the update repository.
 
         :param monday_api_key: The Monday.com API key.
         :type monday_api_key: str
         '''
 
-        # Initialize the parent proxy.
-        MondayApiProxy.__init__(self, monday_api_key)
+        # Initialize the parent repository.
+        MondayApiV2Repository.__init__(self, monday_api_key)
 
     # * method: query_updates
     def query_updates(self,

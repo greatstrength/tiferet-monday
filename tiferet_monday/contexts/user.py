@@ -117,7 +117,7 @@ class UserContext(MondayContext):
         Note: The Monday.com API does not support filtering teams by user
         at the query level. This method queries all teams and is provided
         as a convenience. For user-specific teams, nest teams inside a
-        users query at the API proxy level.
+        users query at the API repository level.
 
         :return: List of Team domain objects.
         :rtype: List[Team]

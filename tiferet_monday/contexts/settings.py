@@ -6,14 +6,14 @@
 from typing import Any
 
 # ** app
-from ..repos.settings import MondayApiProxy
-from ..repos.board import BoardApiProxy
-from ..repos.item import ItemApiProxy
-from ..repos.user import UserApiProxy
-from ..repos.update import UpdateApiProxy
-from ..repos.workspace import WorkspaceApiProxy
-from ..repos.tag import TagApiProxy
-from ..repos.webhook import WebhookApiProxy
+from ..repos.settings import MondayApiV2Repository
+from ..repos.board import BoardV2Repository
+from ..repos.item import ItemV2Repository
+from ..repos.user import UserV2Repository
+from ..repos.update import UpdateV2Repository
+from ..repos.workspace import WorkspaceV2Repository
+from ..repos.tag import TagV2Repository
+from ..repos.webhook import WebhookV2Repository
 
 
 # *** contexts
@@ -29,65 +29,65 @@ class MondayContext:
     _api_key: str
 
     # * attribute: _board_service
-    _board_service: BoardApiProxy
+    _board_service: BoardV2Repository
 
     # * attribute: _item_service
-    _item_service: ItemApiProxy
+    _item_service: ItemV2Repository
 
     # * attribute: _user_service
-    _user_service: UserApiProxy
+    _user_service: UserV2Repository
 
     # * attribute: _update_service
-    _update_service: UpdateApiProxy
+    _update_service: UpdateV2Repository
 
     # * attribute: _workspace_service
-    _workspace_service: WorkspaceApiProxy
+    _workspace_service: WorkspaceV2Repository
 
     # * attribute: _tag_service
-    _tag_service: TagApiProxy
+    _tag_service: TagV2Repository
 
     # * attribute: _webhook_service
-    _webhook_service: WebhookApiProxy
+    _webhook_service: WebhookV2Repository
 
     # * init
     def __init__(self,
                  api_key: str,
-                 board_service: BoardApiProxy = None,
-                 item_service: ItemApiProxy = None,
-                 user_service: UserApiProxy = None,
-                 update_service: UpdateApiProxy = None,
-                 workspace_service: WorkspaceApiProxy = None,
-                 tag_service: TagApiProxy = None,
-                 webhook_service: WebhookApiProxy = None):
+                 board_service: BoardV2Repository = None,
+                 item_service: ItemV2Repository = None,
+                 user_service: UserV2Repository = None,
+                 update_service: UpdateV2Repository = None,
+                 workspace_service: WorkspaceV2Repository = None,
+                 tag_service: TagV2Repository = None,
+                 webhook_service: WebhookV2Repository = None):
         '''
         Initialize the Monday context.
 
         :param api_key: The Monday.com API key.
         :type api_key: str
         :param board_service: Optional pre-initialized board service.
-        :type board_service: BoardApiProxy
+        :type board_service: BoardV2Repository
         :param item_service: Optional pre-initialized item service.
-        :type item_service: ItemApiProxy
+        :type item_service: ItemV2Repository
         :param user_service: Optional pre-initialized user service.
-        :type user_service: UserApiProxy
+        :type user_service: UserV2Repository
         :param update_service: Optional pre-initialized update service.
-        :type update_service: UpdateApiProxy
+        :type update_service: UpdateV2Repository
         :param workspace_service: Optional pre-initialized workspace service.
-        :type workspace_service: WorkspaceApiProxy
+        :type workspace_service: WorkspaceV2Repository
         :param tag_service: Optional pre-initialized tag service.
-        :type tag_service: TagApiProxy
+        :type tag_service: TagV2Repository
         :param webhook_service: Optional pre-initialized webhook service.
-        :type webhook_service: WebhookApiProxy
+        :type webhook_service: WebhookV2Repository
         '''
 
         # Set the API key.
         self._api_key = api_key
 
         # Set or lazily initialize services.
-        self._board_service = board_service or BoardApiProxy(api_key)
-        self._item_service = item_service or ItemApiProxy(api_key)
-        self._user_service = user_service or UserApiProxy(api_key)
-        self._update_service = update_service or UpdateApiProxy(api_key)
-        self._workspace_service = workspace_service or WorkspaceApiProxy(api_key)
-        self._tag_service = tag_service or TagApiProxy(api_key)
-        self._webhook_service = webhook_service or WebhookApiProxy(api_key)
+        self._board_service = board_service or BoardV2Repository(api_key)
+        self._item_service = item_service or ItemV2Repository(api_key)
+        self._user_service = user_service or UserV2Repository(api_key)
+        self._update_service = update_service or UpdateV2Repository(api_key)
+        self._workspace_service = workspace_service or WorkspaceV2Repository(api_key)
+        self._tag_service = tag_service or TagV2Repository(api_key)
+        self._webhook_service = webhook_service or WebhookV2Repository(api_key)

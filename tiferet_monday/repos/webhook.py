@@ -6,21 +6,21 @@
 from typing import Optional
 
 # ** app
-from .settings import MondayApiProxy
+from .settings import MondayApiV2Repository
 from ..interfaces.webhook import WebhookService
 
 
 # *** repos
 
-# ** repo: webhook_api_proxy
-class WebhookApiProxy(WebhookService, MondayApiProxy):
+# ** repo: webhook_v2_repository
+class WebhookV2Repository(WebhookService, MondayApiV2Repository):
     '''
     Concrete WebhookService implementation using the Monday.com GraphQL API.
     '''
 
     # * init
     def __init__(self, monday_api_key: str):
-        MondayApiProxy.__init__(self, monday_api_key)
+        MondayApiV2Repository.__init__(self, monday_api_key)
 
     # * method: create_webhook
     def create_webhook(self, board_id: str, url: str, event: str, config: str = None) -> dict:

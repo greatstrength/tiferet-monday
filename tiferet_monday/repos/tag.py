@@ -6,21 +6,21 @@
 from typing import List
 
 # ** app
-from .settings import MondayApiProxy
+from .settings import MondayApiV2Repository
 from ..interfaces.tag import TagService
 
 
 # *** repos
 
-# ** repo: tag_api_proxy
-class TagApiProxy(TagService, MondayApiProxy):
+# ** repo: tag_v2_repository
+class TagV2Repository(TagService, MondayApiV2Repository):
     '''
     Concrete TagService implementation using the Monday.com GraphQL API.
     '''
 
     # * init
     def __init__(self, monday_api_key: str):
-        MondayApiProxy.__init__(self, monday_api_key)
+        MondayApiV2Repository.__init__(self, monday_api_key)
 
     # * method: get_tags
     def get_tags(self, ids: List[str] = None) -> List[dict]:

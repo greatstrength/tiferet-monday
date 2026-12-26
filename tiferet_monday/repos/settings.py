@@ -14,10 +14,10 @@ from ..assets import const
 
 # *** repos
 
-# ** repo: monday_api_proxy
-class MondayApiProxy:
+# ** repo: monday_api_v2_repository
+class MondayApiV2Repository:
     '''
-    Base proxy for executing GraphQL queries against the Monday.com API.
+    Base repository for executing GraphQL queries against the Monday.com API.
     Handles authentication, response parsing, and complexity budget errors.
     '''
 
@@ -27,7 +27,7 @@ class MondayApiProxy:
     # * init
     def __init__(self, monday_api_key: str):
         '''
-        Initialize the proxy with the Monday.com API key.
+        Initialize the repository with the Monday.com API key.
 
         :param monday_api_key: The API key for authentication.
         :type monday_api_key: str

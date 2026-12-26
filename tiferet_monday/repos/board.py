@@ -7,7 +7,7 @@ import json
 from typing import Any, Dict, List, Optional
 
 # ** app
-from .settings import MondayApiProxy
+from .settings import MondayApiV2Repository
 from ..interfaces.board import BoardService
 from ..mappers.column_value import get_column_value_fragments
 from ..domain.item import Item, ItemPage
@@ -15,8 +15,8 @@ from ..domain.item import Item, ItemPage
 
 # *** repos
 
-# ** repo: board_api_proxy
-class BoardApiProxy(BoardService, MondayApiProxy):
+# ** repo: board_v2_repository
+class BoardV2Repository(BoardService, MondayApiV2Repository):
     '''
     Concrete BoardService implementation using the Monday.com GraphQL API.
     '''
@@ -24,14 +24,14 @@ class BoardApiProxy(BoardService, MondayApiProxy):
     # * init
     def __init__(self, monday_api_key: str):
         '''
-        Initialize the board API proxy.
+        Initialize the board repository.
 
         :param monday_api_key: The Monday.com API key.
         :type monday_api_key: str
         '''
 
-        # Initialize the parent proxy.
-        MondayApiProxy.__init__(self, monday_api_key)
+        # Initialize the parent repository.
+        MondayApiV2Repository.__init__(self, monday_api_key)
 
     # * method: get_boards
     def get_boards(self, ids: List[str] = None, limit: int = 25, page: int = 1) -> List[dict]:

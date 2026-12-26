@@ -7,13 +7,13 @@ import pytest
 from unittest.mock import patch, Mock
 
 # ** app
-from tiferet_monday.repos.board import BoardApiProxy
-from tiferet_monday.repos.item import ItemApiProxy
-from tiferet_monday.repos.user import UserApiProxy
-from tiferet_monday.repos.update import UpdateApiProxy
-from tiferet_monday.repos.workspace import WorkspaceApiProxy
-from tiferet_monday.repos.tag import TagApiProxy
-from tiferet_monday.repos.webhook import WebhookApiProxy
+from tiferet_monday.repos.board import BoardV2Repository
+from tiferet_monday.repos.item import ItemV2Repository
+from tiferet_monday.repos.user import UserV2Repository
+from tiferet_monday.repos.update import UpdateV2Repository
+from tiferet_monday.repos.workspace import WorkspaceV2Repository
+from tiferet_monday.repos.tag import TagV2Repository
+from tiferet_monday.repos.webhook import WebhookV2Repository
 from tiferet_monday.repos.settings import MondayApiError
 from tiferet_monday.assets import const
 from tiferet_monday.domain.item import ItemPage
@@ -35,14 +35,14 @@ def _mock_error_response(errors: list):
     return mock_resp
 
 
-# *** tests: board_api_proxy
+# *** tests: board_v2_repository
 
 # ** test: get_boards
 @patch('tiferet_monday.repos.settings.requests.post')
 def test_board_get_boards(mock_post):
     mock_post.return_value = _mock_response({'boards': [{'id': '1', 'name': 'Board 1'}]})
-    proxy = BoardApiProxy('test_key')
-    result = proxy.get_boards(limit=10)
+    repo = BoardV2Repository('test_key')
+    result = repo.get_boards(limit=10)
     assert len(result) == 1
     assert result[0]['id'] == '1'
     mock_post.assert_called_once()
@@ -52,8 +52,8 @@ def test_board_get_boards(mock_post):
 @patch('tiferet_monday.repos.settings.requests.post')
 def test_board_create(mock_post):
     mock_post.return_value = _mock_response({'create_board': {'id': '2', 'name': 'New'}})
-    proxy = BoardApiProxy('test_key')
-    result = proxy.create_board(board_name='New', board_kind='public')
+    repo = BoardV2Repository('test_key')
+    result = repo.create_board(board_name='New', board_kind='public')
     assert result['id'] == '2'
 
 
@@ -61,19 +61,19 @@ def test_board_create(mock_post):
 @patch('tiferet_monday.repos.settings.requests.post')
 def test_board_query_columns(mock_post):
     mock_post.return_value = _mock_response({'boards': [{'columns': [{'id': 'c1', 'title': 'Status', 'type': 'status'}]}]})
-    proxy = BoardApiProxy('test_key')
-    result = proxy.query_columns(board_id='1')
+    repo = BoardV2Repository('test_key')
+    result = repo.query_columns(board_id='1')
     assert len(result) == 1
 
 
-# *** tests: item_api_proxy
+# *** tests: item_v2_repository
 
 # ** test: query_items_by_ids
 @patch('tiferet_monday.repos.settings.requests.post')
 def test_item_query_by_ids(mock_post):
     mock_post.return_value = _mock_response({'items': [{'id': '10', 'name': 'Task'}]})
-    proxy = ItemApiProxy('test_key')
-    result = proxy.query_items_by_ids(item_ids=['10'])
+    repo = ItemV2Repository('test_key')
+    result = repo.query_items_by_ids(item_ids=['10'])
     assert result[0]['id'] == '10'
 
 
@@ -81,19 +81,19 @@ def test_item_query_by_ids(mock_post):
 @patch('tiferet_monday.repos.settings.requests.post')
 def test_item_archive(mock_post):
     mock_post.return_value = _mock_response({'archive_item': {'id': '10'}})
-    proxy = ItemApiProxy('test_key')
-    result = proxy.archive_item(item_id='10')
+    repo = ItemV2Repository('test_key')
+    result = repo.archive_item(item_id='10')
     assert result['id'] == '10'
 
 
-# *** tests: user_api_proxy
+# *** tests: user_v2_repository
 
 # ** test: get_users
 @patch('tiferet_monday.repos.settings.requests.post')
 def test_user_get_users(mock_post):
     mock_post.return_value = _mock_response({'users': [{'id': '1', 'name': 'Alice'}]})
-    proxy = UserApiProxy('test_key')
-    result = proxy.get_users(limit=10)
+    repo = UserV2Repository('test_key')
+    result = repo.get_users(limit=10)
     assert result[0]['name'] == 'Alice'
 
 
@@ -101,8 +101,8 @@ def test_user_get_users(mock_post):
 @patch('tiferet_monday.repos.settings.requests.post')
 def test_user_get_me(mock_post):
     mock_post.return_value = _mock_response({'me': {'id': '1', 'name': 'Me'}})
-    proxy = UserApiProxy('test_key')
-    result = proxy.get_me()
+    repo = UserV2Repository('test_key')
+    result = repo.get_me()
     assert result['id'] == '1'
 
 
@@ -110,8 +110,8 @@ def test_user_get_me(mock_post):
 @patch('tiferet_monday.repos.settings.requests.post')
 def test_user_get_teams(mock_post):
     mock_post.return_value = _mock_response({'teams': [{'id': '1', 'name': 'Eng'}]})
-    proxy = UserApiProxy('test_key')
-    result = proxy.get_teams()
+    repo = UserV2Repository('test_key')
+    result = repo.get_teams()
     assert result[0]['name'] == 'Eng'
 
 
@@ -119,19 +119,19 @@ def test_user_get_teams(mock_post):
 @patch('tiferet_monday.repos.settings.requests.post')
 def test_user_get_account(mock_post):
     mock_post.return_value = _mock_response({'me': {'account': {'id': '1', 'name': 'Acme'}}})
-    proxy = UserApiProxy('test_key')
-    result = proxy.get_account()
+    repo = UserV2Repository('test_key')
+    result = repo.get_account()
     assert result['name'] == 'Acme'
 
 
-# *** tests: update_api_proxy
+# *** tests: update_v2_repository
 
 # ** test: query_updates_global
 @patch('tiferet_monday.repos.settings.requests.post')
 def test_update_query_global(mock_post):
     mock_post.return_value = _mock_response({'updates': [{'id': '1', 'body': 'Hi'}]})
-    proxy = UpdateApiProxy('test_key')
-    result = proxy.query_updates(limit=5)
+    repo = UpdateV2Repository('test_key')
+    result = repo.query_updates(limit=5)
     assert result[0]['id'] == '1'
 
 
@@ -139,8 +139,8 @@ def test_update_query_global(mock_post):
 @patch('tiferet_monday.repos.settings.requests.post')
 def test_update_query_by_item(mock_post):
     mock_post.return_value = _mock_response({'items': [{'updates': [{'id': '2', 'body': 'Comment'}]}]})
-    proxy = UpdateApiProxy('test_key')
-    result = proxy.query_updates(item_id='100', limit=5)
+    repo = UpdateV2Repository('test_key')
+    result = repo.query_updates(item_id='100', limit=5)
     assert result[0]['id'] == '2'
 
 
@@ -148,19 +148,19 @@ def test_update_query_by_item(mock_post):
 @patch('tiferet_monday.repos.settings.requests.post')
 def test_update_create_notification(mock_post):
     mock_post.return_value = _mock_response({'create_notification': {'text': 'Notified'}})
-    proxy = UpdateApiProxy('test_key')
-    result = proxy.create_notification(user_id='1', target_id='100', text='Notified')
+    repo = UpdateV2Repository('test_key')
+    result = repo.create_notification(user_id='1', target_id='100', text='Notified')
     assert result['text'] == 'Notified'
 
 
-# *** tests: workspace_api_proxy
+# *** tests: workspace_v2_repository
 
 # ** test: get_workspaces
 @patch('tiferet_monday.repos.settings.requests.post')
 def test_workspace_get(mock_post):
     mock_post.return_value = _mock_response({'workspaces': [{'id': '1', 'name': 'WS'}]})
-    proxy = WorkspaceApiProxy('test_key')
-    result = proxy.get_workspaces()
+    repo = WorkspaceV2Repository('test_key')
+    result = repo.get_workspaces()
     assert result[0]['name'] == 'WS'
 
 
@@ -168,19 +168,19 @@ def test_workspace_get(mock_post):
 @patch('tiferet_monday.repos.settings.requests.post')
 def test_workspace_create(mock_post):
     mock_post.return_value = _mock_response({'create_workspace': {'id': '2', 'name': 'New'}})
-    proxy = WorkspaceApiProxy('test_key')
-    result = proxy.create_workspace(name='New')
+    repo = WorkspaceV2Repository('test_key')
+    result = repo.create_workspace(name='New')
     assert result['id'] == '2'
 
 
-# *** tests: tag_api_proxy
+# *** tests: tag_v2_repository
 
 # ** test: get_tags
 @patch('tiferet_monday.repos.settings.requests.post')
 def test_tag_get(mock_post):
     mock_post.return_value = _mock_response({'tags': [{'id': '1', 'name': 'urgent'}]})
-    proxy = TagApiProxy('test_key')
-    result = proxy.get_tags()
+    repo = TagV2Repository('test_key')
+    result = repo.get_tags()
     assert result[0]['name'] == 'urgent'
 
 
@@ -188,19 +188,19 @@ def test_tag_get(mock_post):
 @patch('tiferet_monday.repos.settings.requests.post')
 def test_tag_create_or_get(mock_post):
     mock_post.return_value = _mock_response({'create_or_get_tag': {'id': '2', 'name': 'bug'}})
-    proxy = TagApiProxy('test_key')
-    result = proxy.create_or_get_tag(tag_name='bug')
+    repo = TagV2Repository('test_key')
+    result = repo.create_or_get_tag(tag_name='bug')
     assert result['name'] == 'bug'
 
 
-# *** tests: webhook_api_proxy
+# *** tests: webhook_v2_repository
 
 # ** test: create_webhook
 @patch('tiferet_monday.repos.settings.requests.post')
 def test_webhook_create(mock_post):
     mock_post.return_value = _mock_response({'create_webhook': {'id': '1', 'board_id': '100'}})
-    proxy = WebhookApiProxy('test_key')
-    result = proxy.create_webhook(board_id='100', url='https://example.com/hook', event='change_column_value')
+    repo = WebhookV2Repository('test_key')
+    result = repo.create_webhook(board_id='100', url='https://example.com/hook', event='change_column_value')
     assert result['id'] == '1'
 
 
@@ -208,8 +208,8 @@ def test_webhook_create(mock_post):
 @patch('tiferet_monday.repos.settings.requests.post')
 def test_webhook_delete(mock_post):
     mock_post.return_value = _mock_response({'delete_webhook': {'id': '1'}})
-    proxy = WebhookApiProxy('test_key')
-    result = proxy.delete_webhook(webhook_id='1')
+    repo = WebhookV2Repository('test_key')
+    result = repo.delete_webhook(webhook_id='1')
     assert result['id'] == '1'
 
 
@@ -219,9 +219,9 @@ def test_webhook_delete(mock_post):
 @patch('tiferet_monday.repos.settings.requests.post')
 def test_api_error_raised(mock_post):
     mock_post.return_value = _mock_error_response([{'message': 'Something went wrong'}])
-    proxy = BoardApiProxy('test_key')
+    repo = BoardV2Repository('test_key')
     with pytest.raises(MondayApiError) as exc_info:
-        proxy.get_boards()
+        repo.get_boards()
     assert exc_info.value.error_code == const.MONDAY_API_ERROR_ID
 
 
@@ -232,9 +232,9 @@ def test_complexity_budget_error(mock_post):
         'message': 'Budget exhausted',
         'extensions': {'code': const.COMPLEXITY_BUDGET_EXHAUSTED_ID, 'retry_in_seconds': 30}
     }])
-    proxy = BoardApiProxy('test_key')
+    repo = BoardV2Repository('test_key')
     with pytest.raises(MondayApiError) as exc_info:
-        proxy.get_boards()
+        repo.get_boards()
     assert exc_info.value.error_code == const.COMPLEXITY_BUDGET_EXHAUSTED_ID
 
 
@@ -242,8 +242,8 @@ def test_complexity_budget_error(mock_post):
 @patch('tiferet_monday.repos.settings.requests.post')
 def test_query_items_page_includes_state(mock_post):
     mock_post.return_value = _mock_response({'boards': [{'items_page': {'items': [{'id': '10', 'name': 'Task', 'state': 'active'}]}}]})
-    proxy = BoardApiProxy('test_key')
-    result = proxy.query_items_page(board_id='1')
+    repo = BoardV2Repository('test_key')
+    result = repo.query_items_page(board_id='1')
     assert isinstance(result, ItemPage)
     assert result.items[0].state == 'active'
     query = mock_post.call_args.kwargs['json']['query']
@@ -254,8 +254,8 @@ def test_query_items_page_includes_state(mock_post):
 @patch('tiferet_monday.repos.settings.requests.post')
 def test_delete_item_returns_identity_fields(mock_post):
     mock_post.return_value = _mock_response({'delete_item': {'id': '10', 'name': 'Task', 'state': 'deleted'}})
-    proxy = ItemApiProxy('test_key')
-    result = proxy.delete_item(item_id='10')
+    repo = ItemV2Repository('test_key')
+    result = repo.delete_item(item_id='10')
     assert result['name'] == 'Task'
     query = mock_post.call_args.kwargs['json']['query']
     assert 'name' in query
@@ -266,8 +266,8 @@ def test_delete_item_returns_identity_fields(mock_post):
 @patch('tiferet_monday.repos.settings.requests.post')
 def test_default_api_version_header(mock_post):
     mock_post.return_value = _mock_response({'boards': [{'id': '1', 'name': 'Board 1'}]})
-    proxy = BoardApiProxy('test_key')
-    proxy.get_boards(limit=1)
+    repo = BoardV2Repository('test_key')
+    repo.get_boards(limit=1)
     headers = mock_post.call_args.kwargs['headers']
     assert headers[const.MONDAY_API_VERSION_HEADER] == const.DEFAULT_API_VERSION
 
@@ -276,8 +276,8 @@ def test_default_api_version_header(mock_post):
 def test_api_version_override():
     with patch('tiferet_monday.repos.settings.requests.post') as mock_post:
         mock_post.return_value = _mock_response({'boards': []})
-        proxy = BoardApiProxy('test_key')
-        proxy.execute_query(query='query { boards { id } }', api_version='2026-10')
+        repo = BoardV2Repository('test_key')
+        repo.execute_query(query='query { boards { id } }', api_version='2026-10')
         headers = mock_post.call_args.kwargs['headers']
         assert headers[const.MONDAY_API_VERSION_HEADER] == '2026-10'
 
@@ -286,8 +286,8 @@ def test_api_version_override():
 @patch('tiferet_monday.repos.settings.requests.post')
 def test_query_items_page_first_page_returns_cursor(mock_post):
     mock_post.return_value = _mock_response({'boards': [{'items_page': {'cursor': 'abc', 'items': [{'id': '10', 'name': 'Task', 'state': 'active', 'group': {'id': 'topics'}, 'board': {'id': '1'}}]}}]})
-    proxy = BoardApiProxy('test_key')
-    result = proxy.query_items_page(board_id='1', limit=10)
+    repo = BoardV2Repository('test_key')
+    result = repo.query_items_page(board_id='1', limit=10)
     assert isinstance(result, ItemPage)
     assert len(result.items) == 1
     assert result.items[0].group_id == 'topics'
@@ -305,8 +305,8 @@ def test_query_items_page_first_page_returns_cursor(mock_post):
 @patch('tiferet_monday.repos.settings.requests.post')
 def test_query_items_page_with_cursor_uses_next_items_page(mock_post):
     mock_post.return_value = _mock_response({'next_items_page': {'cursor': None, 'items': [{'id': '11', 'name': 'Next', 'state': 'active'}]}})
-    proxy = BoardApiProxy('test_key')
-    result = proxy.query_items_page(board_id='1', limit=10, cursor='abc')
+    repo = BoardV2Repository('test_key')
+    result = repo.query_items_page(board_id='1', limit=10, cursor='abc')
     assert isinstance(result, ItemPage)
     assert result.items[0].id == '11'
     assert result.cursor is None
@@ -321,7 +321,7 @@ def test_query_items_page_with_cursor_uses_next_items_page(mock_post):
 @patch('tiferet_monday.repos.settings.requests.post')
 def test_query_items_page_empty_board(mock_post):
     mock_post.return_value = _mock_response({'boards': []})
-    proxy = BoardApiProxy('test_key')
-    result = proxy.query_items_page(board_id='1')
+    repo = BoardV2Repository('test_key')
+    result = repo.query_items_page(board_id='1')
     assert result.items == []
     assert result.has_more is False

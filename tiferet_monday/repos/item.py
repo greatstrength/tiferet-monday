@@ -7,15 +7,15 @@ import json
 from typing import Any, Dict, List, Optional
 
 # ** app
-from .settings import MondayApiProxy
+from .settings import MondayApiV2Repository
 from ..interfaces.item import ItemService
 from ..mappers.column_value import get_column_value_fragments
 
 
 # *** repos
 
-# ** repo: item_api_proxy
-class ItemApiProxy(ItemService, MondayApiProxy):
+# ** repo: item_v2_repository
+class ItemV2Repository(ItemService, MondayApiV2Repository):
     '''
     Concrete ItemService implementation using the Monday.com GraphQL API.
     '''
@@ -23,14 +23,14 @@ class ItemApiProxy(ItemService, MondayApiProxy):
     # * init
     def __init__(self, monday_api_key: str):
         '''
-        Initialize the item API proxy.
+        Initialize the item repository.
 
         :param monday_api_key: The Monday.com API key.
         :type monday_api_key: str
         '''
 
-        # Initialize the parent proxy.
-        MondayApiProxy.__init__(self, monday_api_key)
+        # Initialize the parent repository.
+        MondayApiV2Repository.__init__(self, monday_api_key)
 
     # * method: _build_column_value_fragments
     def _build_column_value_fragments(self) -> str:

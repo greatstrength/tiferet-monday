@@ -6,14 +6,14 @@
 from typing import List, Optional
 
 # ** app
-from .settings import MondayApiProxy
+from .settings import MondayApiV2Repository
 from ..interfaces.user import UserService
 
 
 # *** repos
 
-# ** repo: user_api_proxy
-class UserApiProxy(UserService, MondayApiProxy):
+# ** repo: user_v2_repository
+class UserV2Repository(UserService, MondayApiV2Repository):
     '''
     Concrete UserService implementation using the Monday.com GraphQL API.
     '''
@@ -21,14 +21,14 @@ class UserApiProxy(UserService, MondayApiProxy):
     # * init
     def __init__(self, monday_api_key: str):
         '''
-        Initialize the user API proxy.
+        Initialize the user repository.
 
         :param monday_api_key: The Monday.com API key.
         :type monday_api_key: str
         '''
 
-        # Initialize the parent proxy.
-        MondayApiProxy.__init__(self, monday_api_key)
+        # Initialize the parent repository.
+        MondayApiV2Repository.__init__(self, monday_api_key)
 
     # * method: get_users
     def get_users(self,

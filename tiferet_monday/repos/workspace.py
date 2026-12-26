@@ -6,21 +6,21 @@
 from typing import List, Optional
 
 # ** app
-from .settings import MondayApiProxy
+from .settings import MondayApiV2Repository
 from ..interfaces.workspace import WorkspaceService
 
 
 # *** repos
 
-# ** repo: workspace_api_proxy
-class WorkspaceApiProxy(WorkspaceService, MondayApiProxy):
+# ** repo: workspace_v2_repository
+class WorkspaceV2Repository(WorkspaceService, MondayApiV2Repository):
     '''
     Concrete WorkspaceService implementation using the Monday.com GraphQL API.
     '''
 
     # * init
     def __init__(self, monday_api_key: str):
-        MondayApiProxy.__init__(self, monday_api_key)
+        MondayApiV2Repository.__init__(self, monday_api_key)
 
     # * method: get_workspaces
     def get_workspaces(self, ids: List[str] = None, kind: str = None, limit: int = 25, page: int = 1) -> List[dict]:
