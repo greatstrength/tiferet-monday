@@ -25,6 +25,9 @@ DOCUMENT_NOT_FOUND_ID = 'DOCUMENT_NOT_FOUND'
 # ** constant: document_duplicate_id_missing_id
 DOCUMENT_DUPLICATE_ID_MISSING_ID = 'DOCUMENT_DUPLICATE_ID_MISSING'
 
+# ** constant: monday_service_not_found_id
+MONDAY_SERVICE_NOT_FOUND_ID = 'MONDAY_SERVICE_NOT_FOUND'
+
 # *** constants (data)
 
 # ** constant: monday_api_error_data
@@ -57,6 +60,12 @@ DOCUMENT_DUPLICATE_ID_MISSING_DATA = create_default_error_data(
     [(EN_US, 'Duplicated doc ID was not returned for doc {doc_id}.')],
 )
 
+# ** constant: monday_service_not_found_data
+MONDAY_SERVICE_NOT_FOUND_DATA = create_default_error_data(
+    'Monday Service Not Found',
+    [(EN_US, 'Monday.com service {service_id} was not found.')],
+)
+
 # *** constants (groups)
 
 # ** constant: monday_default_errors
@@ -67,4 +76,5 @@ MONDAY_DEFAULT_ERRORS = {
     BOARD_NOT_FOUND_ID: BOARD_NOT_FOUND_DATA,
     DOCUMENT_NOT_FOUND_ID: DOCUMENT_NOT_FOUND_DATA,
     DOCUMENT_DUPLICATE_ID_MISSING_ID: DOCUMENT_DUPLICATE_ID_MISSING_DATA,
+    MONDAY_SERVICE_NOT_FOUND_ID: MONDAY_SERVICE_NOT_FOUND_DATA,
 }

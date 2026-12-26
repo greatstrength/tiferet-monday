@@ -33,79 +33,82 @@ class DocContext(MondayContext):
     Each method triggers a domain event via injected services.
     '''
 
-    # * attribute: _document
-    _document: Document
+    # * attribute: domain_type
+    domain_type = Document
+
+    # * attribute: domain
+    domain: Document
 
     # * init
-    def __init__(self, document: Document, api_key: str, **kwargs):
+    def __init__(self, document: Document = None, api_key: str = None, **kwargs):
         '''
         Initialize the doc context.
 
-        :param document: The document domain object.
+        :param document: The document domain object. Omit it only when from_domain binds the object.
         :type document: Document
-        :param api_key: The Monday.com API key.
+        :param api_key: The Monday.com API key. Required.
         :type api_key: str
         '''
 
         # Initialize the parent context.
         super().__init__(api_key, **kwargs)
 
-        # Set the document domain object.
-        self._document = document
+        # Bind the document domain object.
+        self.domain = document
 
     # * property: id
     @property
     def id(self) -> str:
         '''The document ID.'''
-        return self._document.id
+        return self.domain.id
 
     # * property: object_id
     @property
     def object_id(self) -> Optional[str]:
         '''The identifier that appears in the doc URL.'''
-        return self._document.object_id
+        return self.domain.object_id
 
     # * property: name
     @property
     def name(self) -> str:
         '''The document name.'''
-        return self._document.name
+        return self.domain.name
 
     # * property: doc_kind
     @property
     def doc_kind(self) -> Optional[str]:
         '''The document kind.'''
-        return self._document.doc_kind
+        return self.domain.doc_kind
 
     # * property: workspace_id
     @property
     def workspace_id(self) -> Optional[str]:
         '''The workspace ID containing the document.'''
-        return self._document.workspace_id
+        return self.domain.workspace_id
 
     # * property: doc_folder_id
     @property
     def doc_folder_id(self) -> Optional[str]:
         '''The folder ID containing the document.'''
-        return self._document.doc_folder_id
+        return self.domain.doc_folder_id
 
     # * property: url
     @property
     def url(self) -> Optional[str]:
         '''The direct URL of the document.'''
-        return self._document.url
+        return self.domain.url
 
     # * property: relative_url
     @property
     def relative_url(self) -> Optional[str]:
         '''The relative URL of the document.'''
-        return self._document.relative_url
+        return self.domain.relative_url
 
     # * property: document
     @property
     def document(self) -> Document:
         '''The wrapped document domain object.'''
-        return self._document
+        return self.domain
 
     # * method: _wrap_document
     def _wrap_document(self, document: Document) -> 'DocContext':

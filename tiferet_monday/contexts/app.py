@@ -3,14 +3,21 @@
 # *** imports
 
 # ** core
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
+
+# ** infra
+from tiferet.assets import TiferetError
+from tiferet.contexts.app import AppSessionContext
+from tiferet.contexts.cache import CacheContext
+from tiferet.domain import AppSession
 
 # ** app
-from .core import MondayContext
+from .core import SERVICE_REPOSITORIES, bind_services
 from .board import BoardContext, BoardItemPage
 from .item import ItemContext
 from .doc import DocContext
 from .workspace import WorkspaceContext
+from ..assets import error
 from ..domain.board import Board, Column, RequiredColumns, BoardDependencies, DependencyColumnConfigResult, AutomationsPage, BoardAutomationDeleteResult, ExportResult, ExportJobStatusInfo
 from ..domain.item import Item, Update, BulkItemOperationResult, ItemDependency
 from ..domain.user import Team, Account
@@ -29,6 +36,17 @@ from ..domain.search import (
     SearchUserResults,
     SearchWorkspaceResults,
 )
+from ..interfaces.board import BoardService
+from ..interfaces.item import ItemService
+from ..interfaces.user import UserService
+from ..interfaces.update import UpdateService
+from ..interfaces.workspace import WorkspaceService
+from ..interfaces.tag import TagService
+from ..interfaces.webhook import WebhookService
+from ..interfaces.asset import AssetService
+from ..interfaces.doc import DocService
+from ..interfaces.meta import MetaService
+from ..interfaces.search import SearchService
 from ..events.board import GetBoard, GetBoards, CreateBoard, QueryBoardItems, QueryBoardItemsByColumnValues, AggregateBoardItems, QueryItemsHistory, AggregateItemsHistory, UpdateBoardColumn, GetColumnTypeSchema, CreateStatusColumn, UpdateStatusColumn, CreateDropdownColumn, UpdateDropdownColumn, AddRequiredColumn, RemoveRequiredColumn, GetBoardDependencies, GetDependencyColumnConfig, QueryBoardAutomations, DeleteBoardAutomation, CreateBoardExport, GetExportJobStatus
 from ..events.item import GetItems, BulkArchiveItems, BulkDeleteItems, SetItemDescriptionContent, GetItemDependency, UpdateDependencyColumn, BatchUpdateDependencyColumn
 from ..events.user import GetUsers, GetMe, GetTeams, GetAccount
@@ -48,36 +66,154 @@ from ..events.meta import GetComplexity, GetApiVersion, GetApiVersions, GetJobSt
 from ..events.search import SearchItems, SearchBoards, SearchDocs, SearchUpdates, SearchUsers, SearchWorkspaces
 
 
+# *** constants
+
+# ** constant: monday_api_session_id
+MONDAY_API_SESSION_ID = 'monday_api'
+
+# ** constant: monday_api_session_name
+MONDAY_API_SESSION_NAME = 'Monday API'
+
+
 # *** contexts
 
-# ** context: monday_app
-class MondayApp(MondayContext):
+# ** context: monday_api_context
+class MondayApiContext(AppSessionContext):
     '''
-    Top-level Monday.com client context.
-    Entry point for all Monday.com API interactions.
+    Top-level Monday.com client context and entry point for all Monday.com
+    API interactions. Extends the Tiferet AppSessionContext, so the same object
+    is both a direct API client and a composable application session.
 
     Usage::
 
-        from tiferet_monday import MondayApp
+        from tiferet_monday import MondayApiContext
 
-        app = MondayApp(api_key='your_api_key')
+        app = MondayApiContext(api_key='your_api_key')
         board = app.get_board('12345')
         items = board.get_items()
         item = items[0]
         cvs = item.get_column_values()
+
+    The client methods need only the API key. To run configured features, supply
+    the session handlers, or let compose_session_context supply them with
+    api_key as an extra keyword argument. An unwired handler fails on first use.
+
+    domain_type is omitted so that AppSession stays mapped to AppSessionContext.
     '''
 
+    # * attribute: _api_key
+    _api_key: str
+
+    # * attribute: _board_service
+    _board_service: BoardService
+
+    # * attribute: _item_service
+    _item_service: ItemService
+
+    # * attribute: _user_service
+    _user_service: UserService
+
+    # * attribute: _update_service
+    _update_service: UpdateService
+
+    # * attribute: _workspace_service
+    _workspace_service: WorkspaceService
+
+    # * attribute: _tag_service
+    _tag_service: TagService
+
+    # * attribute: _webhook_service
+    _webhook_service: WebhookService
+
+    # * attribute: _asset_service
+    _asset_service: AssetService
+
+    # * attribute: _doc_service
+    _doc_service: DocService
+
+    # * attribute: _meta_service
+    _meta_service: MetaService
+
+    # * attribute: _search_service
+    _search_service: SearchService
+
     # * init
-    def __init__(self, api_key: str):
+    def __init__(self,
+                 api_key: str,
+                 get_dependency: Callable = None,
+                 cache: CacheContext = None,
+                 build_logger_handler: Callable = None,
+                 execute_feature_handler: Callable = None,
+                 create_request_handler: Callable = None,
+                 raise_error_handler: Callable = None,
+                 response_handler: Callable = None,
+                 **services):
         '''
-        Initialize the Monday.com application client.
+        Initialize the Monday.com API context.
 
         :param api_key: The Monday.com API key.
         :type api_key: str
+        :param get_dependency: Optional DI resolution handler. Defaults to the Monday.com services.
+        :type get_dependency: Callable
+        :param cache: Optional shared bootstrap cache.
+        :type cache: CacheContext
+        :param build_logger_handler: Optional logger-construction handler.
+        :type build_logger_handler: Callable
+        :param execute_feature_handler: Optional feature-execution handler.
+        :type execute_feature_handler: Callable
+        :param create_request_handler: Optional request-construction handler.
+        :type create_request_handler: Callable
+        :param raise_error_handler: Optional error-handling handler.
+        :type raise_error_handler: Callable
+        :param response_handler: Optional response-building handler.
+        :type response_handler: Callable
+        :param services: Optional pre-initialized services by service ID.
+        :type services: dict
         '''
 
-        # Initialize the parent context with the API key.
-        super().__init__(api_key)
+        # Initialize the app session context.
+        super().__init__(
+            get_dependency=get_dependency or self.get_service,
+            cache=cache,
+            build_logger_handler=build_logger_handler,
+            execute_feature_handler=execute_feature_handler,
+            create_request_handler=create_request_handler,
+            raise_error_handler=raise_error_handler,
+            response_handler=response_handler,
+        )
+
+        # Bind a default session. from_domain replaces it with a loaded session.
+        self.domain = AppSession(
+            id=MONDAY_API_SESSION_ID,
+            name=MONDAY_API_SESSION_NAME,
+        )
+
+        # Bind the API key and services.
+        bind_services(self, api_key, **services)
+
+    # * method: get_service
+    def get_service(self, service_id: str, *flags) -> Any:
+        '''
+        Resolve a Monday.com service by ID. This is the default dependency handler.
+
+        :param service_id: The service ID, e.g. board_service.
+        :type service_id: str
+        :param flags: Unused. Present for compatibility with the DI resolver.
+        :type flags: tuple
+        :return: The bound service.
+        :rtype: Any
+        '''
+
+        # Raise an error when the service is unknown.
+        if service_id not in SERVICE_REPOSITORIES:
+            TiferetError.raise_error(
+                error.MONDAY_SERVICE_NOT_FOUND_ID,
+                f'Monday.com service {service_id} was not found.',
+                service_id=service_id,
+            )
+
+        # Return the bound service.
+        return getattr(self, f'_{service_id}')
 
     # * method: get_board
     def get_board(self, board_id: str) -> Optional[BoardContext]:
@@ -1965,4 +2101,4 @@ class MondayApp(MondayContext):
     # * method: __repr__
     def __repr__(self) -> str:
         '''String representation.'''
-        return 'MondayApp(authenticated=True)'
+        return 'MondayApiContext(authenticated=True)'

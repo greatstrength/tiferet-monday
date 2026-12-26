@@ -21,73 +21,76 @@ class WorkspaceContext(MondayContext):
     Each method triggers a domain event via injected services.
     '''
 
-    # * attribute: _workspace
-    _workspace: Workspace
+    # * attribute: domain_type
+    domain_type = Workspace
+
+    # * attribute: domain
+    domain: Workspace
 
     # * init
-    def __init__(self, workspace: Workspace, api_key: str, **kwargs):
+    def __init__(self, workspace: Workspace = None, api_key: str = None, **kwargs):
         '''
         Initialize the workspace context.
 
-        :param workspace: The workspace domain object.
+        :param workspace: The workspace domain object. Omit it only when from_domain binds the object.
         :type workspace: Workspace
-        :param api_key: The Monday.com API key.
+        :param api_key: The Monday.com API key. Required.
         :type api_key: str
         '''
 
         # Initialize the parent context.
         super().__init__(api_key, **kwargs)
 
-        # Set the workspace domain object.
-        self._workspace = workspace
+        # Bind the workspace domain object.
+        self.domain = workspace
 
     # * property: id
     @property
     def id(self) -> str:
         '''The workspace ID.'''
-        return self._workspace.id
+        return self.domain.id
 
     # * property: name
     @property
     def name(self) -> str:
         '''The workspace name.'''
-        return self._workspace.name
+        return self.domain.name
 
     # * property: kind
     @property
     def kind(self) -> Optional[str]:
         '''The workspace kind (open / closed / template).'''
-        return self._workspace.kind
+        return self.domain.kind
 
     # * property: description
     @property
     def description(self) -> Optional[str]:
         '''The workspace description.'''
-        return self._workspace.description
+        return self.domain.description
 
     # * property: state
     @property
     def state(self) -> Optional[str]:
         '''The workspace state (active / archived / deleted).'''
-        return self._workspace.state
+        return self.domain.state
 
     # * property: created_at
     @property
     def created_at(self) -> Optional[str]:
         '''The workspace creation date.'''
-        return self._workspace.created_at
+        return self.domain.created_at
 
     # * property: is_default_workspace
     @property
     def is_default_workspace(self) -> Optional[bool]:
         '''Whether this is the default workspace of the product or account.'''
-        return self._workspace.is_default_workspace
+        return self.domain.is_default_workspace
 
     # * property: workspace
     @property
     def workspace(self) -> Workspace:
         '''The wrapped workspace domain object.'''
-        return self._workspace
+        return self.domain
 
     # * method: _wrap_workspace
     def _wrap_workspace(self, workspace: Workspace) -> 'WorkspaceContext':

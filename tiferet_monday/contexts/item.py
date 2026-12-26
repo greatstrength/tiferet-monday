@@ -46,25 +46,28 @@ class ItemContext(MondayContext):
     Each method triggers a domain event via injected services.
     '''
 
-    # * attribute: _item
-    _item: Item
+    # * attribute: domain_type
+    domain_type = Item
+
+    # * attribute: domain
+    domain: Item
 
     # * init
-    def __init__(self, item: Item, api_key: str, **kwargs):
+    def __init__(self, item: Item = None, api_key: str = None, **kwargs):
         '''
         Initialize the item context.
 
-        :param item: The item domain object.
+        :param item: The item domain object. Omit it only when from_domain binds the object.
         :type item: Item
-        :param api_key: The Monday.com API key.
+        :param api_key: The Monday.com API key. Required.
         :type api_key: str
         '''
 
         # Initialize the parent context.
         super().__init__(api_key, **kwargs)
 
-        # Set the item domain object.
-        self._item = item
+        # Bind the item domain object.
+        self.domain = item
 
     # * method: from_api_data (static)
     @staticmethod
@@ -91,31 +94,31 @@ class ItemContext(MondayContext):
     @property
     def id(self) -> str:
         '''The item ID.'''
-        return self._item.id
+        return self.domain.id
 
     # * property: name
     @property
     def name(self) -> str:
         '''The item name.'''
-        return self._item.name
+        return self.domain.name
 
     # * property: board_id
     @property
     def board_id(self) -> Optional[str]:
         '''The board ID this item belongs to.'''
-        return self._item.board_id
+        return self.domain.board_id
 
     # * property: group_id
     @property
     def group_id(self) -> Optional[str]:
         '''The group ID this item belongs to.'''
-        return self._item.group_id
+        return self.domain.group_id
 
     # * property: state
     @property
     def state(self) -> Optional[str]:
         '''The item state.'''
-        return self._item.state
+        return self.domain.state
 
     # * method: get_column_values
     def get_column_values(self, column_ids: List[str] = None) -> list:

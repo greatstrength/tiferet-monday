@@ -22,25 +22,28 @@ class UserContext(MondayContext):
     Each method triggers a domain event via injected services.
     '''
 
-    # * attribute: _user
-    _user: User
+    # * attribute: domain_type
+    domain_type = User
+
+    # * attribute: domain
+    domain: User
 
     # * init
-    def __init__(self, user: User, api_key: str, **kwargs):
+    def __init__(self, user: User = None, api_key: str = None, **kwargs):
         '''
         Initialize the user context.
 
-        :param user: The user domain object.
+        :param user: The user domain object. Omit it only when from_domain binds the object.
         :type user: User
-        :param api_key: The Monday.com API key.
+        :param api_key: The Monday.com API key. Required.
         :type api_key: str
         '''
 
         # Initialize the parent context.
         super().__init__(api_key, **kwargs)
 
-        # Set the user domain object.
-        self._user = user
+        # Bind the user domain object.
+        self.domain = user
 
     # * method: from_api_data (static)
     @staticmethod
@@ -66,67 +69,67 @@ class UserContext(MondayContext):
     @property
     def id(self) -> str:
         '''The user ID.'''
-        return self._user.id
+        return self.domain.id
 
     # * property: name
     @property
     def name(self) -> str:
         '''The user name.'''
-        return self._user.name
+        return self.domain.name
 
     # * property: email
     @property
     def email(self) -> Optional[str]:
         '''The user email.'''
-        return self._user.email
+        return self.domain.email
 
     # * property: title
     @property
     def title(self) -> Optional[str]:
         '''The user title.'''
-        return self._user.title
+        return self.domain.title
 
     # * property: is_admin
     @property
     def is_admin(self) -> Optional[bool]:
         '''Whether the user is an admin.'''
-        return self._user.is_admin
+        return self.domain.is_admin
 
     # * property: is_guest
     @property
     def is_guest(self) -> Optional[bool]:
         '''Whether the user is a guest.'''
-        return self._user.is_guest
+        return self.domain.is_guest
 
     # * property: enabled
     @property
     def enabled(self) -> Optional[bool]:
         '''Whether the user is enabled.'''
-        return self._user.enabled
+        return self.domain.enabled
 
     # * property: photo_original
     @property
     def photo_original(self) -> Optional[str]:
         '''The user photo URL (original size).'''
-        return self._user.photo_original
+        return self.domain.photo_original
 
     # * property: photo_url
     @property
     def photo_url(self) -> Optional[PhotoUrl]:
         '''The user photo URLs by size.'''
-        return self._user.photo_url
+        return self.domain.photo_url
 
     # * property: kind
     @property
     def kind(self) -> Optional[str]:
         '''The user kind.'''
-        return self._user.kind
+        return self.domain.kind
 
     # * property: status
     @property
     def status(self) -> Optional[str]:
         '''The user status.'''
-        return self._user.status
+        return self.domain.status
 
     # * method: get_teams
     def get_teams(self) -> List[Team]:

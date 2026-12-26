@@ -91,55 +91,58 @@ class BoardContext(MondayContext):
     Each method triggers a domain event via injected services.
     '''
 
-    # * attribute: _board
-    _board: Board
+    # * attribute: domain_type
+    domain_type = Board
+
+    # * attribute: domain
+    domain: Board
 
     # * init
-    def __init__(self, board: Board, api_key: str, **kwargs):
+    def __init__(self, board: Board = None, api_key: str = None, **kwargs):
         '''
         Initialize the board context.
 
-        :param board: The board domain object.
+        :param board: The board domain object. Omit it only when from_domain binds the object.
         :type board: Board
-        :param api_key: The Monday.com API key.
+        :param api_key: The Monday.com API key. Required.
         :type api_key: str
         '''
 
         # Initialize the parent context.
         super().__init__(api_key, **kwargs)
 
-        # Set the board domain object.
-        self._board = board
+        # Bind the board domain object.
+        self.domain = board
 
     # * property: id
     @property
     def id(self) -> str:
         '''The board ID.'''
-        return self._board.id
+        return self.domain.id
 
     # * property: name
     @property
     def name(self) -> str:
         '''The board name.'''
-        return self._board.name
+        return self.domain.name
 
     # * property: description
     @property
     def description(self) -> Optional[str]:
         '''The board description.'''
-        return self._board.description
+        return self.domain.description
 
     # * property: board_kind
     @property
     def board_kind(self) -> Optional[str]:
         '''The board kind.'''
-        return self._board.board_kind
+        return self.domain.board_kind
 
     # * property: state
     @property
     def state(self) -> Optional[str]:
         '''The board state.'''
-        return self._board.state
+        return self.domain.state
 
     # * method: get_items_page
     def get_items_page(self, limit: int = 25, cursor: str = None, query_params: Dict[str, Any] = None) -> BoardItemPage:

@@ -2,12 +2,32 @@
 
 # *** imports
 
-# ** infra
+# ** core
 from unittest.mock import Mock
 
+# ** infra
+import pytest
+from tiferet.assets import TiferetError
+from tiferet.assets.error import APP_ERROR_ID
+from tiferet.blueprints.core import compose_session_context, create_request_context, response_handler
+from tiferet.contexts import BaseContext
+from tiferet.contexts.app import AppSessionContext
+from tiferet.contexts.cache import CacheContext
+from tiferet.domain import AppSession
+
 # ** app
+from tiferet_monday import MondayApiContext, MondayApiError
+from tiferet_monday.assets import error
+from tiferet_monday.contexts.board import BoardContext
+from tiferet_monday.contexts.doc import DocContext
 from tiferet_monday.contexts.item import ItemContext
+from tiferet_monday.contexts.user import UserContext
+from tiferet_monday.contexts.workspace import WorkspaceContext
+from tiferet_monday.domain.board import Board
+from tiferet_monday.domain.doc import Document
 from tiferet_monday.domain.item import Item
+from tiferet_monday.domain.user import User
+from tiferet_monday.domain.workspace import Workspace
 
 
 # *** helpers
@@ -83,14 +103,14 @@ def test_item_context_change_multiple_column_values():
     )
 
 
-# *** tests: monday app board listing
+# *** tests: monday api context board listing
 
 # ** test: get_boards
-def test_monday_app_get_boards():
-    from tiferet_monday.contexts.app import MondayApp
+def test_monday_api_context_get_boards():
+    from tiferet_monday.contexts.app import MondayApiContext
     from tiferet_monday.contexts.board import BoardContext
 
-    app = MondayApp(api_key='test_key')
+    app = MondayApiContext(api_key='test_key')
     app._board_service = Mock()
     app._board_service.get_boards.return_value = [
         {'id': '1', 'name': 'Board 1', 'state': 'active'},
@@ -535,13 +555,13 @@ def test_item_context_add_file_to_column():
     )
 
 
-# ** test: monday_app_add_file_to_column
-def test_monday_app_add_file_to_column():
-    from tiferet_monday import MondayApp
+# ** test: monday_api_context_add_file_to_column
+def test_monday_api_context_add_file_to_column():
+    from tiferet_monday import MondayApiContext
     from tiferet_monday.domain.asset import Asset
     svc = Mock()
     svc.add_file_to_column.return_value = ASSET_CONTEXT_PAYLOAD
-    app = MondayApp(api_key='test_key')
+    app = MondayApiContext(api_key='test_key')
     app._asset_service = svc
     result = app.add_file_to_column('10', 'files', 'report.txt')
     assert isinstance(result, Asset)
@@ -553,13 +573,13 @@ def test_monday_app_add_file_to_column():
     )
 
 
-# ** test: monday_app_add_file_to_update
-def test_monday_app_add_file_to_update():
-    from tiferet_monday import MondayApp
+# ** test: monday_api_context_add_file_to_update
+def test_monday_api_context_add_file_to_update():
+    from tiferet_monday import MondayApiContext
     from tiferet_monday.domain.asset import Asset
     svc = Mock()
     svc.add_file_to_update.return_value = ASSET_CONTEXT_PAYLOAD
-    app = MondayApp(api_key='test_key')
+    app = MondayApiContext(api_key='test_key')
     app._asset_service = svc
     result = app.add_file_to_update('200', b'hello world', filename='report.txt')
     assert isinstance(result, Asset)
@@ -573,9 +593,9 @@ def test_monday_app_add_file_to_update():
 
 # ** test: monday_context_wires_asset_service
 def test_monday_context_wires_asset_service():
-    from tiferet_monday import MondayApp
+    from tiferet_monday import MondayApiContext
     from tiferet_monday.repos.asset import AssetV2Repository
-    app = MondayApp(api_key='test_key')
+    app = MondayApiContext(api_key='test_key')
     assert isinstance(app._asset_service, AssetV2Repository)
 
 
@@ -610,26 +630,26 @@ def test_item_context_get_assets_defaults():
     )
 
 
-# ** test: monday_app_get_assets
-def test_monday_app_get_assets():
-    from tiferet_monday import MondayApp
+# ** test: monday_api_context_get_assets
+def test_monday_api_context_get_assets():
+    from tiferet_monday import MondayApiContext
     from tiferet_monday.domain.asset import Asset
     svc = Mock()
     svc.get_assets.return_value = [ASSET_CONTEXT_PAYLOAD]
-    app = MondayApp(api_key='test_key')
+    app = MondayApiContext(api_key='test_key')
     app._asset_service = svc
     result = app.get_assets(['900'])
     assert isinstance(result[0], Asset)
     svc.get_assets.assert_called_once_with(ids=['900'])
 
 
-# ** test: monday_app_get_update_assets
-def test_monday_app_get_update_assets():
-    from tiferet_monday import MondayApp
+# ** test: monday_api_context_get_update_assets
+def test_monday_api_context_get_update_assets():
+    from tiferet_monday import MondayApiContext
     from tiferet_monday.domain.asset import Asset
     svc = Mock()
     svc.get_update_assets.return_value = [ASSET_CONTEXT_PAYLOAD]
-    app = MondayApp(api_key='test_key')
+    app = MondayApiContext(api_key='test_key')
     app._asset_service = svc
     result = app.get_update_assets('200')
     assert isinstance(result[0], Asset)
@@ -663,16 +683,16 @@ def test_item_context_update_assets():
     )
 
 
-# ** test: monday_app_update_assets_on_item
-def test_monday_app_update_assets_on_item():
-    from tiferet_monday import MondayApp
+# ** test: monday_api_context_update_assets_on_item
+def test_monday_api_context_update_assets_on_item():
+    from tiferet_monday import MondayApiContext
     svc = Mock()
     svc.update_assets_on_item.return_value = {
         'id': '10',
         'name': 'Task',
         'board': {'id': '1'},
     }
-    app = MondayApp(api_key='test_key')
+    app = MondayApiContext(api_key='test_key')
     app._asset_service = svc
     files = [{'name': 'Doc', 'fileType': 'doc', 'objectId': '555'}]
     result = app.update_assets_on_item('1', '10', 'files', files)
@@ -749,14 +769,14 @@ def test_board_context_iter_items_by_column_values_max_items_zero():
     svc.query_items_page_by_column_values.assert_not_called()
 
 
-# ** test: monday_app_filtered_item_queries
-def test_monday_app_filtered_item_queries():
-    from tiferet_monday.contexts.app import MondayApp
+# ** test: monday_api_context_filtered_item_queries
+def test_monday_api_context_filtered_item_queries():
+    from tiferet_monday.contexts.app import MondayApiContext
     from tiferet_monday.contexts.board import BoardItemPage
     board_svc = Mock()
     board_svc.query_items_page.return_value = _raw_page(['10'])
     board_svc.query_items_page_by_column_values.return_value = _raw_page(['11'], cursor='cur1')
-    app = MondayApp.__new__(MondayApp)
+    app = MondayApiContext.__new__(MondayApiContext)
     app._api_key = 'test_key'
     app._board_service = board_svc
     app._item_service = Mock()
@@ -951,14 +971,14 @@ def test_board_context_bulk_delete_items():
     item_svc.bulk_delete_items.assert_called_once_with(board_id='1', item_ids=['10'])
 
 
-# ** test: monday_app_bulk_items
-def test_monday_app_bulk_items():
-    from tiferet_monday.contexts.app import MondayApp
+# ** test: monday_api_context_bulk_items
+def test_monday_api_context_bulk_items():
+    from tiferet_monday.contexts.app import MondayApiContext
     from tiferet_monday.domain.item import BulkItemOperationResult
     item_svc = Mock()
     item_svc.bulk_archive_items.return_value = {'job_id': 'job-1'}
     item_svc.bulk_delete_items.return_value = {'job_id': 'job-2'}
-    app = MondayApp.__new__(MondayApp)
+    app = MondayApiContext.__new__(MondayApiContext)
     app._api_key = 'test_key'
     app._item_service = item_svc
     archived = app.bulk_archive_items(board_id='1', item_ids=['10'])
@@ -1019,12 +1039,12 @@ def test_doc_context_get_blocks():
     svc.query_doc_blocks.assert_called_once_with(doc_id='123', limit=5, page=1)
 
 
-# ** test: monday_app_get_docs
-def test_monday_app_get_docs():
-    from tiferet_monday import MondayApp, DocContext
+# ** test: monday_api_context_get_docs
+def test_monday_api_context_get_docs():
+    from tiferet_monday import MondayApiContext, DocContext
     svc = Mock()
     svc.query_docs.return_value = [DOC_CONTEXT_PAYLOAD]
-    app = MondayApp(api_key='test_key')
+    app = MondayApiContext(api_key='test_key')
     app._doc_service = svc
     result = app.get_docs(limit=5)
     assert isinstance(result[0], DocContext)
@@ -1040,22 +1060,22 @@ def test_monday_app_get_docs():
     )
 
 
-# ** test: monday_app_get_docs_empty
-def test_monday_app_get_docs_empty():
-    from tiferet_monday import MondayApp
+# ** test: monday_api_context_get_docs_empty
+def test_monday_api_context_get_docs_empty():
+    from tiferet_monday import MondayApiContext
     svc = Mock()
     svc.query_docs.return_value = []
-    app = MondayApp(api_key='test_key')
+    app = MondayApiContext(api_key='test_key')
     app._doc_service = svc
     assert app.get_docs(limit=5) == []
 
 
-# ** test: monday_app_get_doc
-def test_monday_app_get_doc():
-    from tiferet_monday import MondayApp, DocContext
+# ** test: monday_api_context_get_doc
+def test_monday_api_context_get_doc():
+    from tiferet_monday import MondayApiContext, DocContext
     svc = Mock()
     svc.query_docs.return_value = [DOC_CONTEXT_PAYLOAD]
-    app = MondayApp(api_key='test_key')
+    app = MondayApiContext(api_key='test_key')
     app._doc_service = svc
     result = app.get_doc('123')
     assert isinstance(result, DocContext)
@@ -1066,20 +1086,20 @@ def test_monday_app_get_doc():
 
 # ** test: monday_context_wires_doc_service
 def test_monday_context_wires_doc_service():
-    from tiferet_monday import MondayApp
+    from tiferet_monday import MondayApiContext
     from tiferet_monday.repos.doc import DocV2Repository
-    app = MondayApp(api_key='test_key')
+    app = MondayApiContext(api_key='test_key')
     assert isinstance(app._doc_service, DocV2Repository)
 
 
 # *** tests: doc lifecycle contexts
 
-# ** test: monday_app_create_doc
-def test_monday_app_create_doc():
-    from tiferet_monday import MondayApp, DocContext
+# ** test: monday_api_context_create_doc
+def test_monday_api_context_create_doc():
+    from tiferet_monday import MondayApiContext, DocContext
     svc = Mock()
     svc.create_doc.return_value = DOC_CONTEXT_PAYLOAD
-    app = MondayApp(api_key='test_key')
+    app = MondayApiContext(api_key='test_key')
     app._doc_service = svc
     location = {'workspace': {'workspace_id': '7', 'name': 'Spec'}}
     result = app.create_doc(location)
@@ -1208,13 +1228,13 @@ def test_doc_context_add_markdown():
     svc.add_content_to_doc_from_markdown.assert_called_once_with(doc_id='123', markdown='# Title', after_block_id='b0')
 
 
-# ** test: monday_app_import_doc_from_html
-def test_monday_app_import_doc_from_html():
-    from tiferet_monday import MondayApp
+# ** test: monday_api_context_import_doc_from_html
+def test_monday_api_context_import_doc_from_html():
+    from tiferet_monday import MondayApiContext
     from tiferet_monday.domain.doc import ImportDocFromHtmlResult
     svc = Mock()
     svc.import_doc_from_html.return_value = {'success': True, 'doc_id': '123'}
-    app = MondayApp(api_key='test_key')
+    app = MondayApiContext(api_key='test_key')
     app._doc_service = svc
     result = app.import_doc_from_html('7', '<h1>Title</h1>', kind='share', folder_id='3', title='Title')
     assert isinstance(result, ImportDocFromHtmlResult)
@@ -1249,13 +1269,13 @@ def test_item_context_create_update():
     )
 
 
-# ** test: monday_app_get_updates
-def test_monday_app_get_updates():
-    from tiferet_monday import MondayApp
+# ** test: monday_api_context_get_updates
+def test_monday_api_context_get_updates():
+    from tiferet_monday import MondayApiContext
     from tiferet_monday.domain.item import Update
     svc = Mock()
     svc.query_updates.return_value = [{'id': '1', 'body': 'Hi'}]
-    app = MondayApp(api_key='test_key')
+    app = MondayApiContext(api_key='test_key')
     app._update_service = svc
     result = app.get_updates(limit=5, ids=['1'], from_date='2026-01-01', to_date='2026-12-31')
     assert isinstance(result[0], Update)
@@ -1269,13 +1289,13 @@ def test_monday_app_get_updates():
     )
 
 
-# ** test: monday_app_create_update
-def test_monday_app_create_update():
-    from tiferet_monday import MondayApp
+# ** test: monday_api_context_create_update
+def test_monday_api_context_create_update():
+    from tiferet_monday import MondayApiContext
     from tiferet_monday.domain.item import Update
     svc = Mock()
     svc.create_update.return_value = {'id': '2', 'body': 'Comment'}
-    app = MondayApp(api_key='test_key')
+    app = MondayApiContext(api_key='test_key')
     app._update_service = svc
     result = app.create_update('100', 'Comment', parent_id='9')
     assert isinstance(result, Update)
@@ -1306,14 +1326,14 @@ def test_item_context_edit_and_delete_update():
     update_svc.delete_update.assert_called_once_with(update_id='1')
 
 
-# ** test: monday_app_edit_and_delete_update
-def test_monday_app_edit_and_delete_update():
-    from tiferet_monday import MondayApp
+# ** test: monday_api_context_edit_and_delete_update
+def test_monday_api_context_edit_and_delete_update():
+    from tiferet_monday import MondayApiContext
     from tiferet_monday.domain.item import Update
     svc = Mock()
     svc.edit_update.return_value = {'id': '1', 'body': 'Edited'}
     svc.delete_update.return_value = {'id': '1'}
-    app = MondayApp(api_key='test_key')
+    app = MondayApiContext(api_key='test_key')
     app._update_service = svc
     edited = app.edit_update('1', 'Edited')
     assert isinstance(edited, Update)
@@ -1342,16 +1362,16 @@ def test_item_context_reactions_and_pins():
     update_svc.unpin_from_top.assert_called_once_with(update_id='1', item_id='10')
 
 
-# ** test: monday_app_reactions_and_pins
-def test_monday_app_reactions_and_pins():
-    from tiferet_monday import MondayApp
+# ** test: monday_api_context_reactions_and_pins
+def test_monday_api_context_reactions_and_pins():
+    from tiferet_monday import MondayApiContext
     from tiferet_monday.domain.item import Update
     svc = Mock()
     svc.like_update.return_value = {'id': '1'}
     svc.unlike_update.return_value = {'id': '1'}
     svc.pin_to_top.return_value = {'id': '1'}
     svc.unpin_from_top.return_value = {'id': '1'}
-    app = MondayApp(api_key='test_key')
+    app = MondayApiContext(api_key='test_key')
     app._update_service = svc
     assert isinstance(app.like_update('1'), Update)
     assert isinstance(app.unlike_update('1'), Update)
@@ -1423,12 +1443,12 @@ def test_workspace_context_delete():
     svc.delete_workspace.assert_called_once_with(workspace_id='10234662')
 
 
-# ** test: monday_app_get_workspaces
-def test_monday_app_get_workspaces():
-    from tiferet_monday import MondayApp, WorkspaceContext
+# ** test: monday_api_context_get_workspaces
+def test_monday_api_context_get_workspaces():
+    from tiferet_monday import MondayApiContext, WorkspaceContext
     svc = Mock()
     svc.get_workspaces.return_value = [WS_CONTEXT_PAYLOAD]
-    app = MondayApp(api_key='test_key')
+    app = MondayApiContext(api_key='test_key')
     app._workspace_service = svc
     result = app.get_workspaces(limit=10)
     assert isinstance(result[0], WorkspaceContext)
@@ -1446,12 +1466,12 @@ def test_monday_app_get_workspaces():
     )
 
 
-# ** test: monday_app_get_workspaces_filters
-def test_monday_app_get_workspaces_filters():
-    from tiferet_monday import MondayApp
+# ** test: monday_api_context_get_workspaces_filters
+def test_monday_api_context_get_workspaces_filters():
+    from tiferet_monday import MondayApiContext
     svc = Mock()
     svc.get_workspaces.return_value = []
-    app = MondayApp(api_key='test_key')
+    app = MondayApiContext(api_key='test_key')
     app._workspace_service = svc
     assert app.get_workspaces(kind='open', state='all', order_by='created_at', membership_kind='all', query_params={'account_product_kind': 'core'}, page=2) == []
     svc.get_workspaces.assert_called_once_with(
@@ -1466,12 +1486,12 @@ def test_monday_app_get_workspaces_filters():
     )
 
 
-# ** test: monday_app_get_workspace
-def test_monday_app_get_workspace():
-    from tiferet_monday import MondayApp, WorkspaceContext
+# ** test: monday_api_context_get_workspace
+def test_monday_api_context_get_workspace():
+    from tiferet_monday import MondayApiContext, WorkspaceContext
     svc = Mock()
     svc.get_workspaces.return_value = [WS_CONTEXT_PAYLOAD]
-    app = MondayApp(api_key='test_key')
+    app = MondayApiContext(api_key='test_key')
     app._workspace_service = svc
     result = app.get_workspace('10234662')
     assert isinstance(result, WorkspaceContext)
@@ -1480,12 +1500,12 @@ def test_monday_app_get_workspace():
     assert app.get_workspace('999') is None
 
 
-# ** test: monday_app_create_workspace
-def test_monday_app_create_workspace():
-    from tiferet_monday import MondayApp, WorkspaceContext
+# ** test: monday_api_context_create_workspace
+def test_monday_api_context_create_workspace():
+    from tiferet_monday import MondayApiContext, WorkspaceContext
     svc = Mock()
     svc.create_workspace.return_value = WS_CONTEXT_PAYLOAD
-    app = MondayApp(api_key='test_key')
+    app = MondayApiContext(api_key='test_key')
     app._workspace_service = svc
     result = app.create_workspace(name='Projects', account_product_id='55')
     assert isinstance(result, WorkspaceContext)
@@ -1493,12 +1513,12 @@ def test_monday_app_create_workspace():
     svc.create_workspace.assert_called_once_with(name='Projects', kind='open', description=None, account_product_id='55')
 
 
-# ** test: monday_app_update_workspace
-def test_monday_app_update_workspace():
-    from tiferet_monday import MondayApp, WorkspaceContext
+# ** test: monday_api_context_update_workspace
+def test_monday_api_context_update_workspace():
+    from tiferet_monday import MondayApiContext, WorkspaceContext
     svc = Mock()
     svc.update_workspace.return_value = dict(WS_CONTEXT_PAYLOAD, description='Updated')
-    app = MondayApp(api_key='test_key')
+    app = MondayApiContext(api_key='test_key')
     app._workspace_service = svc
     result = app.update_workspace('10234662', {'description': 'Updated'})
     assert isinstance(result, WorkspaceContext)
@@ -1506,12 +1526,12 @@ def test_monday_app_update_workspace():
     svc.update_workspace.assert_called_once_with(workspace_id='10234662', attributes={'description': 'Updated'})
 
 
-# ** test: monday_app_delete_workspace
-def test_monday_app_delete_workspace():
-    from tiferet_monday import MondayApp
+# ** test: monday_api_context_delete_workspace
+def test_monday_api_context_delete_workspace():
+    from tiferet_monday import MondayApiContext
     svc = Mock()
     svc.delete_workspace.return_value = {'id': '10234662'}
-    app = MondayApp(api_key='test_key')
+    app = MondayApiContext(api_key='test_key')
     app._workspace_service = svc
     assert app.delete_workspace('10234662') == {'id': '10234662'}
     svc.delete_workspace.assert_called_once_with(workspace_id='10234662')
@@ -1519,9 +1539,9 @@ def test_monday_app_delete_workspace():
 
 # ** test: monday_context_wires_workspace_service
 def test_monday_context_wires_workspace_service():
-    from tiferet_monday import MondayApp
+    from tiferet_monday import MondayApiContext
     from tiferet_monday.repos.workspace import WorkspaceV2Repository
-    app = MondayApp(api_key='test_key')
+    app = MondayApiContext(api_key='test_key')
     assert isinstance(app._workspace_service, WorkspaceV2Repository)
 
 
@@ -1579,52 +1599,52 @@ def test_workspace_context_delete_folder():
     svc.delete_folder.assert_called_once_with(folder_id='100')
 
 
-# ** test: monday_app_get_folders
-def test_monday_app_get_folders():
-    from tiferet_monday import MondayApp
+# ** test: monday_api_context_get_folders
+def test_monday_api_context_get_folders():
+    from tiferet_monday import MondayApiContext
     from tiferet_monday.domain.workspace import Folder
     svc = Mock()
     svc.get_folders.return_value = [FOLDER_CONTEXT_PAYLOAD]
-    app = MondayApp(api_key='test_key')
+    app = MondayApiContext(api_key='test_key')
     app._workspace_service = svc
     result = app.get_folders(limit=10)
     assert isinstance(result[0], Folder)
     svc.get_folders.assert_called_once_with(workspace_ids=None, ids=None, limit=10, page=1)
 
 
-# ** test: monday_app_create_folder
-def test_monday_app_create_folder():
-    from tiferet_monday import MondayApp
+# ** test: monday_api_context_create_folder
+def test_monday_api_context_create_folder():
+    from tiferet_monday import MondayApiContext
     from tiferet_monday.domain.workspace import Folder
     svc = Mock()
     svc.create_folder.return_value = FOLDER_CONTEXT_PAYLOAD
-    app = MondayApp(api_key='test_key')
+    app = MondayApiContext(api_key='test_key')
     app._workspace_service = svc
     result = app.create_folder(name='Specs', workspace_id='10234662')
     assert isinstance(result, Folder)
     svc.create_folder.assert_called_once_with(name='Specs', workspace_id='10234662', color=None, parent_folder_id=None, custom_icon=None, font_weight=None)
 
 
-# ** test: monday_app_update_folder
-def test_monday_app_update_folder():
-    from tiferet_monday import MondayApp
+# ** test: monday_api_context_update_folder
+def test_monday_api_context_update_folder():
+    from tiferet_monday import MondayApiContext
     from tiferet_monday.domain.workspace import Folder
     svc = Mock()
     svc.update_folder.return_value = FOLDER_CONTEXT_PAYLOAD
-    app = MondayApp(api_key='test_key')
+    app = MondayApiContext(api_key='test_key')
     app._workspace_service = svc
     result = app.update_folder('100', parent_folder_id='99')
     assert isinstance(result, Folder)
     svc.update_folder.assert_called_once_with(folder_id='100', name=None, color=None, parent_folder_id='99', workspace_id=None, custom_icon=None, font_weight=None, position=None, account_product_id=None)
 
 
-# ** test: monday_app_delete_folder
-def test_monday_app_delete_folder():
-    from tiferet_monday import MondayApp
+# ** test: monday_api_context_delete_folder
+def test_monday_api_context_delete_folder():
+    from tiferet_monday import MondayApiContext
     from tiferet_monday.domain.workspace import Folder
     svc = Mock()
     svc.delete_folder.return_value = FOLDER_CONTEXT_PAYLOAD
-    app = MondayApp(api_key='test_key')
+    app = MondayApiContext(api_key='test_key')
     app._workspace_service = svc
     result = app.delete_folder('100')
     assert isinstance(result, Folder)
@@ -1694,10 +1714,10 @@ def test_board_context_refresh_keeps_webhook_service():
     assert refreshed._webhook_service is svc
 
 
-# ** test: monday_app_get_board_passes_webhook_service
-def test_monday_app_get_board_passes_webhook_service():
-    from tiferet_monday import MondayApp
-    app = MondayApp(api_key='test_key')
+# ** test: monday_api_context_get_board_passes_webhook_service
+def test_monday_api_context_get_board_passes_webhook_service():
+    from tiferet_monday import MondayApiContext
+    app = MondayApiContext(api_key='test_key')
     board_svc = Mock()
     board_svc.get_boards.return_value = [{'id': '18443820909', 'name': 'Project Board'}]
     app._board_service = board_svc
@@ -1707,38 +1727,38 @@ def test_monday_app_get_board_passes_webhook_service():
     assert board._webhook_service is webhook_svc
 
 
-# ** test: monday_app_get_webhooks
-def test_monday_app_get_webhooks():
-    from tiferet_monday import MondayApp
+# ** test: monday_api_context_get_webhooks
+def test_monday_api_context_get_webhooks():
+    from tiferet_monday import MondayApiContext
     from tiferet_monday.domain.webhook import Webhook
     svc = Mock()
     svc.get_webhooks.return_value = [WEBHOOK_PAYLOAD]
-    app = MondayApp(api_key='test_key')
+    app = MondayApiContext(api_key='test_key')
     app._webhook_service = svc
     result = app.get_webhooks('18443820909', app_webhooks_only=True)
     assert isinstance(result[0], Webhook)
     svc.get_webhooks.assert_called_once_with(board_id='18443820909', app_webhooks_only=True)
 
 
-# ** test: monday_app_create_webhook_dict_config
-def test_monday_app_create_webhook_dict_config():
-    from tiferet_monday import MondayApp
+# ** test: monday_api_context_create_webhook_dict_config
+def test_monday_api_context_create_webhook_dict_config():
+    from tiferet_monday import MondayApiContext
     from tiferet_monday.domain.webhook import Webhook
     svc = Mock()
     svc.create_webhook.return_value = WEBHOOK_PAYLOAD
-    app = MondayApp(api_key='test_key')
+    app = MondayApiContext(api_key='test_key')
     app._webhook_service = svc
     result = app.create_webhook(board_id='18443820909', url='https://example.com/hook', event_type='create_item', config={'a': 1})
     assert isinstance(result, Webhook)
     svc.create_webhook.assert_called_once_with(board_id='18443820909', url='https://example.com/hook', event='create_item', config={'a': 1})
 
 
-# ** test: monday_app_delete_webhook
-def test_monday_app_delete_webhook():
-    from tiferet_monday import MondayApp
+# ** test: monday_api_context_delete_webhook
+def test_monday_api_context_delete_webhook():
+    from tiferet_monday import MondayApiContext
     svc = Mock()
     svc.delete_webhook.return_value = WEBHOOK_PAYLOAD
-    app = MondayApp(api_key='test_key')
+    app = MondayApiContext(api_key='test_key')
     app._webhook_service = svc
     result = app.delete_webhook('60')
     assert result == WEBHOOK_PAYLOAD
@@ -1749,9 +1769,9 @@ def test_monday_app_delete_webhook():
 
 # ** test: monday_context_wires_meta_service
 def test_monday_context_wires_meta_service():
-    from tiferet_monday import MondayApp
+    from tiferet_monday import MondayApiContext
     from tiferet_monday.repos.meta import MetaV2Repository
-    app = MondayApp(api_key='test_key')
+    app = MondayApiContext(api_key='test_key')
     assert isinstance(app._meta_service, MetaV2Repository)
 
 
@@ -1763,13 +1783,13 @@ def test_monday_context_accepts_meta_service():
     assert ctx._meta_service is svc
 
 
-# ** test: monday_app_get_complexity
-def test_monday_app_get_complexity():
-    from tiferet_monday import MondayApp
+# ** test: monday_api_context_get_complexity
+def test_monday_api_context_get_complexity():
+    from tiferet_monday import MondayApiContext
     from tiferet_monday.domain.meta import Complexity
     svc = Mock()
     svc.get_complexity.return_value = {'before': 100, 'after': 90, 'query': 10, 'reset_in_x_seconds': 30}
-    app = MondayApp(api_key='test_key')
+    app = MondayApiContext(api_key='test_key')
     app._meta_service = svc
     result = app.get_complexity()
     assert isinstance(result, Complexity)
@@ -1777,26 +1797,26 @@ def test_monday_app_get_complexity():
     assert result.after == 90
 
 
-# ** test: monday_app_get_api_version
-def test_monday_app_get_api_version():
-    from tiferet_monday import MondayApp
+# ** test: monday_api_context_get_api_version
+def test_monday_api_context_get_api_version():
+    from tiferet_monday import MondayApiContext
     from tiferet_monday.domain.meta import ApiVersion
     svc = Mock()
     svc.get_version.return_value = {'value': '2026-10', 'display_name': '2026-10', 'kind': 'current'}
-    app = MondayApp(api_key='test_key')
+    app = MondayApiContext(api_key='test_key')
     app._meta_service = svc
     result = app.get_api_version()
     assert isinstance(result, ApiVersion)
     assert result.kind == 'current'
 
 
-# ** test: monday_app_get_api_versions
-def test_monday_app_get_api_versions():
-    from tiferet_monday import MondayApp
+# ** test: monday_api_context_get_api_versions
+def test_monday_api_context_get_api_versions():
+    from tiferet_monday import MondayApiContext
     from tiferet_monday.domain.meta import ApiVersion
     svc = Mock()
     svc.get_versions.return_value = [{'value': '2026-10', 'display_name': '2026-10', 'kind': 'current'}]
-    app = MondayApp(api_key='test_key')
+    app = MondayApiContext(api_key='test_key')
     app._meta_service = svc
     result = app.get_api_versions()
     assert len(result) == 1
@@ -1807,9 +1827,9 @@ def test_monday_app_get_api_versions():
 
 # ** test: monday_context_wires_search_service
 def test_monday_context_wires_search_service():
-    from tiferet_monday import MondayApp
+    from tiferet_monday import MondayApiContext
     from tiferet_monday.repos.search import SearchV2Repository
-    app = MondayApp(api_key='test_key')
+    app = MondayApiContext(api_key='test_key')
     assert isinstance(app._search_service, SearchV2Repository)
 
 
@@ -1821,9 +1841,9 @@ def test_monday_context_accepts_search_service():
     assert ctx._search_service is svc
 
 
-# ** test: monday_app_search_methods
-def test_monday_app_search_methods():
-    from tiferet_monday import MondayApp
+# ** test: monday_api_context_search_methods
+def test_monday_api_context_search_methods():
+    from tiferet_monday import MondayApiContext
     from tiferet_monday.domain import search as search_domain
     cases = [
         ('search_items', 'SearchItemResults', {'board_ids': ['2'], 'workspace_ids': None}),
@@ -1836,7 +1856,7 @@ def test_monday_app_search_methods():
     for meth, model_name, extra in cases:
         svc = Mock()
         getattr(svc, meth).return_value = {'results': []}
-        app = MondayApp(api_key='test_key')
+        app = MondayApiContext(api_key='test_key')
         app._search_service = svc
         result = getattr(app, meth)('q', limit=4, **extra)
         assert isinstance(result, getattr(search_domain, model_name))
@@ -1905,9 +1925,9 @@ def test_board_context_dependency_methods():
     svc.batch_update_dependency_column.assert_called_once_with(board_id='1', column_id='d', values=values)
 
 
-# ** test: monday_app_dependency_methods
-def test_monday_app_dependency_methods():
-    from tiferet_monday import MondayApp
+# ** test: monday_api_context_dependency_methods
+def test_monday_api_context_dependency_methods():
+    from tiferet_monday import MondayApiContext
     from tiferet_monday.domain.doc import DocBlocksFromMarkdownResult
     from tiferet_monday.domain.item import ItemDependency
     svc = Mock()
@@ -1915,7 +1935,7 @@ def test_monday_app_dependency_methods():
     svc.get_item_dependency.return_value = {'item_id': '10', 'predecessors': []}
     svc.update_dependency_column.return_value = 'u'
     svc.batch_update_dependency_column.return_value = 'b'
-    app = MondayApp(api_key='test_key')
+    app = MondayApiContext(api_key='test_key')
     app._item_service = svc
     assert isinstance(app.set_item_description_content('10', 'md'), DocBlocksFromMarkdownResult)
     svc.set_item_description_content.assert_called_once_with(item_id='10', markdown='md')
@@ -1964,15 +1984,15 @@ def test_board_context_history_passes_from_through():
     svc.aggregate.assert_called_once_with(query={'from': {'type': 'TABLE', 'id': '1'}})
 
 
-# ** test: monday_app_analytics_methods
-def test_monday_app_analytics_methods():
-    from tiferet_monday import MondayApp
+# ** test: monday_api_context_analytics_methods
+def test_monday_api_context_analytics_methods():
+    from tiferet_monday import MondayApiContext
     from tiferet_monday.domain.analytics import AggregateQueryResult, ItemsHistoryResultSet, AggregateHistoryResultSet
     svc = Mock()
     svc.aggregate.return_value = {'results': []}
     svc.query_items_history.return_value = {'results': []}
     svc.aggregate_history.return_value = {'results': []}
-    app = MondayApp(api_key='test_key')
+    app = MondayApiContext(api_key='test_key')
     app._board_service = svc
     q = {'from': {'type': 'TABLE', 'id': '1'}}
     assert isinstance(app.aggregate(q), AggregateQueryResult)
@@ -2038,11 +2058,11 @@ def test_board_context_get_column_type_schema():
     svc.get_column_type_schema.assert_called_once_with(column_type='status')
 
 
-# ** test: monday app update_column and get_column_type_schema
-def test_monday_app_update_column_and_schema():
-    from tiferet_monday.contexts.app import MondayApp
+# ** test: monday api context update_column and get_column_type_schema
+def test_monday_api_context_update_column_and_schema():
+    from tiferet_monday.contexts.app import MondayApiContext
     from tiferet_monday.domain.board import Column
-    app = MondayApp(api_key='test_key')
+    app = MondayApiContext(api_key='test_key')
     app._board_service = Mock()
     app._board_service.update_column.return_value = {'id': 'status', 'title': 'State', 'type': 'status', 'revision': 'rev-2'}
     app._board_service.get_column_type_schema.return_value = {'schema': {'type': 'object'}}
@@ -2093,11 +2113,11 @@ def test_board_context_typed_columns():
     )
 
 
-# ** test: monday app typed columns
-def test_monday_app_typed_columns():
-    from tiferet_monday.contexts.app import MondayApp
+# ** test: monday api context typed columns
+def test_monday_api_context_typed_columns():
+    from tiferet_monday.contexts.app import MondayApiContext
     from tiferet_monday.domain.board import Column
-    app = MondayApp(api_key='test_key')
+    app = MondayApiContext(api_key='test_key')
     app._board_service = Mock()
     app._board_service.create_status_column.return_value = {'id': 'status', 'title': 'Status', 'type': 'status'}
     app._board_service.update_status_column.return_value = {'id': 'status', 'title': 'Status', 'type': 'status'}
@@ -2139,11 +2159,11 @@ def test_board_context_required_columns():
     svc.remove_required_column.assert_called_once_with(board_id='1', column_id='status', entity_type='board')
 
 
-# ** test: monday app required columns
-def test_monday_app_required_columns():
-    from tiferet_monday.contexts.app import MondayApp
+# ** test: monday api context required columns
+def test_monday_api_context_required_columns():
+    from tiferet_monday.contexts.app import MondayApiContext
     from tiferet_monday.domain.board import RequiredColumns
-    app = MondayApp(api_key='test_key')
+    app = MondayApiContext(api_key='test_key')
     app._board_service = Mock()
     app._board_service.add_required_column.return_value = {'required_column_ids': ['status']}
     app._board_service.remove_required_column.return_value = {'required_column_ids': []}
@@ -2171,11 +2191,11 @@ def test_board_context_dependencies():
     svc.get_dependency_column_config.assert_called_once_with(board_id='1', account_id='2', user_id='3')
 
 
-# ** test: monday app board dependencies
-def test_monday_app_board_dependencies():
-    from tiferet_monday.contexts.app import MondayApp
+# ** test: monday api context board dependencies
+def test_monday_api_context_board_dependencies():
+    from tiferet_monday.contexts.app import MondayApiContext
     from tiferet_monday.domain.board import BoardDependencies, DependencyColumnConfigResult
-    app = MondayApp(api_key='test_key')
+    app = MondayApiContext(api_key='test_key')
     app._board_service = Mock()
     app._board_service.get_board_dependencies.return_value = {'items': [{'item_id': '10', 'predecessors': []}], 'total_count': 1}
     app._board_service.get_dependency_column_config.return_value = None
@@ -2207,11 +2227,11 @@ def test_board_context_automations():
     svc.delete_board_automation.assert_called_once_with(automation_id='7', board_id='1')
 
 
-# ** test: monday app board automations
-def test_monday_app_board_automations():
-    from tiferet_monday.contexts.app import MondayApp
+# ** test: monday api context board automations
+def test_monday_api_context_board_automations():
+    from tiferet_monday.contexts.app import MondayApiContext
     from tiferet_monday.domain.board import AutomationsPage, BoardAutomationDeleteResult
-    app = MondayApp(api_key='test_key')
+    app = MondayApiContext(api_key='test_key')
     app._board_service = Mock()
     app._board_service.get_board_automations.return_value = {'items': []}
     app._board_service.delete_board_automation.return_value = {'is_success': False}
@@ -2238,12 +2258,12 @@ def test_board_context_create_export():
     svc.create_board_export.assert_called_once_with(board_id='1', export_options={'include_subitems': False}, time_zone=None)
 
 
-# ** test: monday app board export and job status
-def test_monday_app_board_export_and_job_status():
-    from tiferet_monday.contexts.app import MondayApp
+# ** test: monday api context board export and job status
+def test_monday_api_context_board_export_and_job_status():
+    from tiferet_monday.contexts.app import MondayApiContext
     from tiferet_monday.domain.board import ExportResult, ExportJobStatusInfo
     from tiferet_monday.domain.meta import AsyncJobStatus
-    app = MondayApp(api_key='test_key')
+    app = MondayApiContext(api_key='test_key')
     app._board_service = Mock()
     app._meta_service = Mock()
     app._board_service.create_board_export.return_value = {'__typename': 'ExportFile', 'download_url': 'https://example.test/file.csv'}
@@ -2260,3 +2280,114 @@ def test_monday_app_board_export_and_job_status():
     assert isinstance(job, AsyncJobStatus)
     assert job.status == 'PENDING'
     app._meta_service.get_job_status.assert_called_once_with(job_id='job-2')
+
+
+# *** tests: tiferet context integration
+
+# ** fixture: app_session
+@pytest.fixture
+def app_session():
+    return AppSession(id='custom', name='Custom Session')
+
+
+# ** test: monday_api_context_extends_app_session_context
+def test_monday_api_context_extends_app_session_context():
+    app = MondayApiContext(api_key='test_key')
+    assert MondayApiContext.__bases__ == (AppSessionContext,)
+    assert isinstance(app.domain, AppSession)
+    assert app.domain.id == 'monday_api'
+    assert BaseContext.for_domain(AppSession) is AppSessionContext
+    assert app.get_dependency('board_service') is app._board_service
+
+
+# ** test: monday_api_context_does_not_shadow_app_session_context
+def test_monday_api_context_does_not_shadow_app_session_context():
+    session_members = {name for name in vars(AppSessionContext) if not name.startswith('__')}
+    assert session_members & set(vars(MondayApiContext)) == set()
+
+
+# ** test: monday_api_context_unknown_service
+def test_monday_api_context_unknown_service():
+    with pytest.raises(TiferetError) as exc_info:
+        MondayApiContext(api_key='test_key').get_dependency('missing_service')
+    assert exc_info.value.error_code == error.MONDAY_SERVICE_NOT_FOUND_ID
+
+
+# ** test: monday_api_context_injected_service
+def test_monday_api_context_injected_service():
+    svc = Mock()
+    assert MondayApiContext(api_key='test_key', board_service=svc)._board_service is svc
+    with pytest.raises(TypeError):
+        MondayApiContext(api_key='test_key', bord_service=svc)
+
+
+# ** test: monday_api_context_requires_api_key
+def test_monday_api_context_requires_api_key():
+    with pytest.raises(TypeError):
+        MondayApiContext()
+    with pytest.raises(TypeError):
+        MondayApiContext(api_key=None)
+
+
+# ** test: monday_api_context_unwired_run_fails
+def test_monday_api_context_unwired_run_fails():
+    with pytest.raises(TiferetError) as exc_info:
+        MondayApiContext(api_key='test_key').run('board.get')
+    assert exc_info.value.error_code == APP_ERROR_ID
+
+
+# ** test: monday_api_context_composed_session_runs_feature
+def test_monday_api_context_composed_session_runs_feature(app_session):
+    resolver, cache = Mock(), CacheContext()
+    app = compose_session_context(
+        MondayApiContext,
+        app_session,
+        cache,
+        resolver,
+        create_request_handler=create_request_context,
+        response_handler=response_handler,
+        api_key='test_key',
+    )
+    assert app.domain is app_session
+    assert app.cache is cache
+    assert app.get_dependency is resolver.get_dependency
+
+    # Replace the logger and feature handlers, which need a configured container.
+    app._build_logger = lambda logger_id: Mock()
+    app._execute_feature = lambda feature_id, request, **kwargs: request.set_result(feature_id)
+    assert app.run('board.get') == 'board.get'
+
+
+# ** test: monday_api_context_run_passes_through_api_error
+def test_monday_api_context_run_passes_through_api_error(app_session):
+    failure = MondayApiError(error.MONDAY_API_ERROR_ID, 'rejected')
+    app = MondayApiContext.from_domain(
+        app_session,
+        api_key='test_key',
+        build_logger_handler=lambda logger_id: Mock(),
+        create_request_handler=create_request_context,
+        execute_feature_handler=Mock(side_effect=failure),
+    )
+    with pytest.raises(MondayApiError) as exc_info:
+        app.run('board.get')
+    assert exc_info.value is failure
+
+
+# ** test: entity_contexts_register_domain_types
+@pytest.mark.parametrize('context_type, domain_obj', [
+    (BoardContext, Board(id='1', name='B')),
+    (ItemContext, Item(id='1', name='I')),
+    (UserContext, User(id='1', name='U')),
+    (WorkspaceContext, Workspace(id='1', name='W')),
+    (DocContext, Document(id='1', name='D')),
+])
+def test_entity_contexts_register_domain_types(context_type, domain_obj):
+    svc = Mock()
+    ctx = BaseContext.from_domain(domain_obj, api_key='test_key', board_service=svc)
+    assert type(ctx) is context_type
+    assert ctx.domain is domain_obj
+    assert (ctx.id, ctx.name) == ('1', domain_obj.name)
+    assert ctx._board_service is svc
+    assert context_type(domain_obj, 'test_key').domain is domain_obj
+    with pytest.raises(TypeError):
+        context_type(domain_obj)
