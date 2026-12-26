@@ -21,7 +21,7 @@ from ..domain.doc import ImportDocFromHtmlResult
 from ..events.board import GetBoard, GetBoards, CreateBoard, QueryBoardItems, QueryBoardItemsByColumnValues
 from ..events.item import GetItems, BulkArchiveItems, BulkDeleteItems
 from ..events.user import GetUsers, GetMe, GetTeams, GetAccount
-from ..events.update import CreateNotification, QueryUpdates, CreateUpdate
+from ..events.update import CreateNotification, QueryUpdates, CreateUpdate, EditUpdate, DeleteUpdate
 from ..events.workspace import GetWorkspaces, CreateWorkspace as CreateWorkspaceEvent
 from ..events.tag import GetTags, CreateOrGetTag
 from ..events.webhook import CreateWebhook as CreateWebhookEvent, DeleteWebhook
@@ -830,6 +830,39 @@ class MondayApp(MondayContext):
             original_creation_date=original_creation_date,
             use_app_info=use_app_info,
         )
+
+
+    # * method: edit_update
+    def edit_update(self, update_id: str, body: str) -> Update:
+        '''
+        Edit the body of an update.
+
+        :param update_id: The update ID.
+        :type update_id: str
+        :param body: The new update body text.
+        :type body: str
+        :return: The edited Update domain object.
+        :rtype: Update
+        '''
+
+        # Execute the edit update event.
+        event = EditUpdate(update_service=self._update_service)
+        return event.execute(update_id=update_id, body=body)
+
+    # * method: delete_update
+    def delete_update(self, update_id: str) -> dict:
+        '''
+        Delete an update.
+
+        :param update_id: The update ID.
+        :type update_id: str
+        :return: The deleted update data.
+        :rtype: dict
+        '''
+
+        # Execute the delete update event.
+        event = DeleteUpdate(update_service=self._update_service)
+        return event.execute(update_id=update_id)
 
     # * method: __repr__
     def __repr__(self) -> str:

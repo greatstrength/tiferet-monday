@@ -111,3 +111,18 @@ class UpdateService(MondayService):
         :rtype: dict
         '''
         raise NotImplementedError()
+
+    # * method: edit_update
+    @abstractmethod
+    def edit_update(self, update_id: str, body: str) -> dict:
+        '''
+        Edit the body of an update.
+
+        :param update_id: The update ID.
+        :type update_id: str
+        :param body: The new update body text.
+        :type body: str
+        :return: The edited update data.
+        :rtype: dict
+        '''
+        raise NotImplementedError()

@@ -1711,3 +1711,16 @@ def test_update_create_omits_optional_options(mock_post):
     assert 'use_app_info' not in payload['query']
     assert 'parent_id' not in payload['query']
     assert payload['variables'] == {'itemId': 100, 'body': 'Hi'}
+
+
+# ** test: edit_update
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_update_edit_update(mock_post):
+    mock_post.return_value = _mock_response({'edit_update': {'id': '1', 'body': 'Edited'}})
+    repo = UpdateV2Repository('test_key')
+    result = repo.edit_update(update_id='1', body='Edited')
+    assert result['body'] == 'Edited'
+    payload = mock_post.call_args.kwargs['json']
+    assert 'mutation ($updateId: ID!, $body: String!)' in payload['query']
+    assert 'edit_update (id: $updateId, body: $body)' in payload['query']
+    assert payload['variables'] == {'updateId': 1, 'body': 'Edited'}

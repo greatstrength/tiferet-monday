@@ -37,3 +37,7 @@ from .doc import (
     AddContentToDocFromMarkdown,
     ImportDocFromHtml,
 )
+
+from .update import (
+    EditUpdate,
+)

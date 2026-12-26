@@ -225,3 +225,44 @@ class DeleteUpdate(MondayEvent):
 
         # Delete the update via the service.
         return self.update_service.delete_update(update_id=update_id)
+
+
+# ** event: edit_update
+class EditUpdate(MondayEvent):
+    '''
+    Event to edit the body of an update.
+    '''
+
+    # * attribute: update_service
+    update_service: UpdateService
+
+    # * init
+    def __init__(self, update_service: UpdateService):
+        '''
+        Initialize the EditUpdate event.
+
+        :param update_service: The update service.
+        :type update_service: UpdateService
+        '''
+
+        # Set the update service dependency.
+        self.update_service = update_service
+
+    # * method: execute
+    def execute(self, update_id: str, body: str, **kwargs) -> Update:
+        '''
+        Edit the body of an update.
+
+        :param update_id: The update ID.
+        :type update_id: str
+        :param body: The new update body text.
+        :type body: str
+        :return: The edited Update domain object.
+        :rtype: Update
+        '''
+
+        # Edit the update via the service.
+        data = self.update_service.edit_update(update_id=update_id, body=body)
+
+        # Return the update domain object.
+        return Update.model_validate(data)

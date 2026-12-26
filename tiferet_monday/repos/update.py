@@ -289,3 +289,36 @@ class UpdateV2Repository(UpdateService, MondayApiV2Repository):
             variables={'updateId': int(update_id)},
             start_node=lambda data: data.get('delete_update', {}),
         )
+
+    # * method: edit_update
+    def edit_update(self, update_id: str, body: str) -> dict:
+        '''
+        Edit the body of an update.
+
+        :param update_id: The update ID.
+        :type update_id: str
+        :param body: The new update body text.
+        :type body: str
+        :return: The edited update data.
+        :rtype: dict
+        '''
+
+        # Execute the mutation.
+        return self.execute_query(
+            query="""
+                mutation ($updateId: ID!, $body: String!) {
+                    edit_update (id: $updateId, body: $body) {
+                        id
+                        body
+                        text_body
+                        creator_id
+                        item_id
+                        created_at
+                        updated_at
+                        edited_at
+                    }
+                }
+            """,
+            variables={'updateId': int(update_id), 'body': body},
+            start_node=lambda data: data.get('edit_update') or {},
+        )

@@ -1206,3 +1206,14 @@ def test_create_update_event_options():
         original_creation_date='2026-01-01',
         use_app_info=True,
     )
+
+
+# ** test: edit_update_event
+def test_edit_update_event():
+    from tiferet_monday.events import EditUpdate
+    svc = Mock()
+    svc.edit_update.return_value = {'id': '1', 'body': 'Edited'}
+    result = EditUpdate(update_service=svc).execute(update_id='1', body='Edited')
+    assert isinstance(result, Update)
+    assert result.body == 'Edited'
+    svc.edit_update.assert_called_once_with(update_id='1', body='Edited')

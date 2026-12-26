@@ -1285,3 +1285,36 @@ def test_monday_app_create_update():
         original_creation_date=None,
         use_app_info=None,
     )
+
+
+# ** test: item_context_edit_and_delete_update
+def test_item_context_edit_and_delete_update():
+    from tiferet_monday.domain.item import Update
+    update_svc = Mock()
+    update_svc.edit_update.return_value = {'id': '1', 'body': 'Edited'}
+    update_svc.delete_update.return_value = {'id': '1'}
+    ctx = _item_context(Mock())
+    ctx._update_service = update_svc
+    edited = ctx.edit_update('1', 'Edited')
+    assert isinstance(edited, Update)
+    assert edited.body == 'Edited'
+    deleted = ctx.delete_update('1')
+    assert deleted == {'id': '1'}
+    update_svc.edit_update.assert_called_once_with(update_id='1', body='Edited')
+    update_svc.delete_update.assert_called_once_with(update_id='1')
+
+
+# ** test: monday_app_edit_and_delete_update
+def test_monday_app_edit_and_delete_update():
+    from tiferet_monday import MondayApp
+    from tiferet_monday.domain.item import Update
+    svc = Mock()
+    svc.edit_update.return_value = {'id': '1', 'body': 'Edited'}
+    svc.delete_update.return_value = {'id': '1'}
+    app = MondayApp(api_key='test_key')
+    app._update_service = svc
+    edited = app.edit_update('1', 'Edited')
+    assert isinstance(edited, Update)
+    assert app.delete_update('1') == {'id': '1'}
+    svc.edit_update.assert_called_once_with(update_id='1', body='Edited')
+    svc.delete_update.assert_called_once_with(update_id='1')
