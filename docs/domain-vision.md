@@ -11,7 +11,7 @@ Tiferet Monday takes the opposite bet. The things monday.com keeps, such as work
 
 ## What this domain makes real
 
-**Tiferet Monday is a client domain, built on the Tiferet framework, in which the work kept in a monday.com account is read and changed as domain objects.** Today it reads and creates boards, reads a board's columns, groups, and a first page of its items, creates items and subitems, reads and changes column values by kind, archives items, reads and adds updates on an item, and reads users, teams, the account, workspaces, and tags. It creates and deletes webhooks, and sends notifications. It is **intended** that the same domain also manages the life of boards, groups, and columns, including typed status and dropdown columns, required columns, board dependencies, automations, and exports; reads board items page by page with a cursor and by column values; duplicates, moves, positions, and deletes items, including in bulk; works with item descriptions and item dependencies; uploads and links files; manages docs and their blocks, including markdown and HTML exchange; edits, likes, pins, and deletes updates; updates workspaces and manages folders; lists webhooks; reads API complexity, versions, and background job status; summarizes and looks back at board history; and searches across items, boards, docs, updates, users, and workspaces.
+**Tiferet Monday is a client domain, built on the Tiferet framework, in which the work kept in a monday.com account is read and changed as domain objects.** A feature counts as implemented only when it is part of a release candidate, and anything that is not part of a release candidate belongs to build and prototype, the general bucket for **intended** features. No release candidate of Tiferet Monday exists yet, so everything this domain does is **intended**. It reads and creates boards, reads a board's columns, groups, and a first page of its items, creates items and subitems, reads and changes column values by kind, archives items, reads and adds updates on an item, and reads users, teams, the account, workspaces, and tags. It creates and deletes webhooks, and sends notifications. The same domain also manages the life of boards, groups, and columns, including typed status and dropdown columns, required columns, board dependencies, automations, and exports; reads board items page by page with a cursor and by column values; duplicates, moves, positions, and deletes items, including in bulk; works with item descriptions and item dependencies; uploads and links files; manages docs and their blocks, including markdown and HTML exchange; edits, likes, pins, and deletes updates; updates workspaces and manages folders; lists webhooks; reads API complexity, versions, and background job status; summarizes and looks back at board history; and searches across items, boards, docs, updates, users, and workspaces.
 
 ## What we get for it
 
@@ -21,23 +21,23 @@ A column value is handed back as the kind of value its column holds: a status wi
 
 ### Work managed through named operations
 
-Each change is one named operation, such as creating an item, changing a column value, or archiving an item. It is **intended** that the same style covers the full life of boards, groups, columns, items, docs, updates, files, workspaces, and folders, so a script or an application manages monday.com work the same way everywhere.
+Each change is one named operation, such as creating an item, changing a column value, or archiving an item. The same style covers the full life of boards, groups, columns, items, docs, updates, files, workspaces, and folders, so a script or an application manages monday.com work the same way everywhere.
 
 ### Large boards read steadily
 
-Today a board's items are read as one limited first page. It is **intended** that items are read page by page with a cursor, lazily one item at a time when wanted, and narrowed by a filter or by column values, so a large board never has to be read all at once.
+Items are read page by page with a cursor, lazily one item at a time when wanted, and narrowed by a filter or by column values, so a large board never has to be read all at once.
 
 ### Content that moves in and out
 
-It is **intended** that files are uploaded to item columns and updates, and that existing files, outside links, and docs are linked into a file column. It is also **intended** that docs are exported as markdown, extended with markdown, imported from HTML, and that an item's description is set from markdown.
+Files are uploaded to item columns and updates, and existing files, outside links, and docs are linked into a file column. Docs are exported as markdown, extended with markdown, imported from HTML, and an item's description is set from markdown.
 
 ### Limits and versions handled in one place
 
-Every request goes through one path to the API. When the API reports that its complexity budget is used up, the request is retried within a fixed number of attempts. It is **intended** that every request names API version 2026-10 unless the caller chooses another, and that the complexity budget, the version in use, and the available versions can be read.
+Every request goes through one path to the API. When the API reports that its complexity budget is used up, the request is retried within a fixed number of attempts. Every request names API version 2026-10 unless the caller chooses another, and the complexity budget, the version in use, and the available versions can be read.
 
 ### Finding and looking back
 
-It is **intended** that items, boards, docs, updates, users, and workspaces are found by search, each result carrying what the search index holds and, when it can be resolved, the live object. It is also **intended** that board items are summarized, and that item values and summaries are read as they stood at earlier times.
+Items, boards, docs, updates, users, and workspaces are found by search, each result carrying what the search index holds and, when it can be resolved, the live object. Board items are summarized, and item values and summaries are read as they stood at earlier times.
 
 ## The core of the work
 
