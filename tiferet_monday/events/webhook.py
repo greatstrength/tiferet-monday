@@ -3,7 +3,7 @@
 # *** imports
 
 # ** core
-from typing import List, Optional
+from typing import List, Optional, Union
 
 # ** app
 from .settings import MondayEvent
@@ -69,7 +69,7 @@ class CreateWebhook(MondayEvent):
         self.webhook_service = webhook_service
 
     # * method: execute
-    def execute(self, board_id: str, url: str, event: str, config: str = None, **kwargs) -> Webhook:
+    def execute(self, board_id: str, url: str, event: str, config: Union[str, dict, None] = None, **kwargs) -> Webhook:
         '''
         Create a webhook.
 
@@ -79,8 +79,8 @@ class CreateWebhook(MondayEvent):
         :type url: str
         :param event: The event type.
         :type event: str
-        :param config: Optional config JSON string.
-        :type config: str
+        :param config: Optional config as a dict or a JSON string.
+        :type config: Union[str, dict, None]
         :return: The created Webhook domain object.
         :rtype: Webhook
         '''

@@ -253,6 +253,44 @@ def test_webhook_get_webhooks_null(mock_post):
     assert mock_post.call_args.kwargs['json']['variables']['appWebhooksOnly'] is False
 
 
+# ** test: create_webhook_string_config
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_webhook_create_string_config(mock_post):
+    mock_post.return_value = _mock_response({'create_webhook': {'id': '1', 'board_id': '100', 'event': 'change_specific_column_value', 'config': '{"columnId": "status"}'}})
+    repo = WebhookV2Repository('test_key')
+    result = repo.create_webhook(board_id='100', url='https://example.com/hook', event='change_specific_column_value', config='{"columnId": "status"}')
+    assert result['event'] == 'change_specific_column_value'
+    payload = mock_post.call_args.kwargs['json']
+    assert payload['variables']['config'] == '{"columnId": "status"}'
+    assert 'config: $config' in payload['query']
+    for field in ('id', 'board_id', 'event', 'config'):
+        assert field in payload['query']
+
+
+# ** test: create_webhook_dict_config
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_webhook_create_dict_config(mock_post):
+    mock_post.return_value = _mock_response({'create_webhook': {'id': '1', 'board_id': '100', 'event': 'change_specific_column_value', 'config': '{"columnId": "status"}'}})
+    repo = WebhookV2Repository('test_key')
+    result = repo.create_webhook(board_id='100', url='https://example.com/hook', event='change_specific_column_value', config={'columnId': 'status'})
+    assert result['config'] == '{"columnId": "status"}'
+    payload = mock_post.call_args.kwargs['json']
+    assert payload['variables']['config'] == json.dumps({'columnId': 'status'})
+    assert isinstance(payload['variables']['config'], str)
+
+
+# ** test: delete_webhook_full_fields
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_webhook_delete_full_fields(mock_post):
+    mock_post.return_value = _mock_response({'delete_webhook': {'id': '1', 'board_id': '100', 'event': 'create_item', 'config': None}})
+    repo = WebhookV2Repository('test_key')
+    result = repo.delete_webhook(webhook_id='1')
+    assert result['board_id'] == '100'
+    query = mock_post.call_args.kwargs['json']['query']
+    for field in ('id', 'board_id', 'event', 'config'):
+        assert field in query
+
+
 # *** tests: error handling
 
 # ** test: api_error_on_errors

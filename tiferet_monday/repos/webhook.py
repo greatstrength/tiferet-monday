@@ -3,7 +3,8 @@
 # *** imports
 
 # ** core
-from typing import List, Optional
+import json
+from typing import List, Optional, Union
 
 # ** app
 from .settings import MondayApiV2Repository
@@ -58,7 +59,7 @@ class WebhookV2Repository(WebhookService, MondayApiV2Repository):
         )
 
     # * method: create_webhook
-    def create_webhook(self, board_id: str, url: str, event: str, config: str = None) -> dict:
+    def create_webhook(self, board_id: str, url: str, event: str, config: Union[str, dict, None] = None) -> dict:
         '''
         Create a webhook on a board.
         '''
@@ -71,7 +72,8 @@ class WebhookV2Repository(WebhookService, MondayApiV2Repository):
         config_param = ''
         config_arg = ''
         if config:
-            variables['config'] = config
+            # Serialize dict configs to JSON; pass JSON strings through unchanged.
+            variables['config'] = json.dumps(config) if isinstance(config, dict) else config
             config_param = ', $config: JSON'
             config_arg = ', config: $config'
 
@@ -81,6 +83,8 @@ class WebhookV2Repository(WebhookService, MondayApiV2Repository):
                     create_webhook (board_id: $boardId, url: $url, event: $event{config_arg}) {{
                         id
                         board_id
+                        event
+                        config
                     }}
                 }}
             """,
@@ -97,7 +101,12 @@ class WebhookV2Repository(WebhookService, MondayApiV2Repository):
         return self.execute_query(
             query="""
                 mutation ($webhookId: ID!) {
-                    delete_webhook (id: $webhookId) { id }
+                    delete_webhook (id: $webhookId) {
+                        id
+                        board_id
+                        event
+                        config
+                    }
                 }
             """,
             variables={'webhookId': int(webhook_id)},

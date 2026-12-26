@@ -36,6 +36,8 @@ from ..events.board import (
     DeleteBoardColumn,
 )
 from ..events.item import BulkArchiveItems, BulkDeleteItems
+from ..domain.webhook import Webhook
+from ..events.webhook import QueryWebhooks, CreateWebhook, DeleteWebhook
 
 
 # *** contexts
@@ -410,6 +412,7 @@ class BoardContext(MondayContext):
             api_key=self._api_key,
             board_service=self._board_service,
             item_service=self._item_service,
+            webhook_service=self._webhook_service,
         )
 
     # * method: archive
@@ -728,6 +731,55 @@ class BoardContext(MondayContext):
         # Execute the bulk delete items event.
         event = BulkDeleteItems(item_service=self._item_service)
         return event.execute(board_id=self.id, item_ids=item_ids)
+
+    # * method: get_webhooks
+    def get_webhooks(self, app_webhooks_only: Optional[bool] = None) -> List[Webhook]:
+        '''
+        Query the webhooks on this board.
+
+        :param app_webhooks_only: Optional flag to return only webhooks created by the calling app.
+        :type app_webhooks_only: Optional[bool]
+        :return: List of Webhook domain objects.
+        :rtype: List[Webhook]
+        '''
+
+        # Execute the query webhooks event for this board.
+        event = QueryWebhooks(webhook_service=self._webhook_service)
+        return event.execute(board_id=self.id, app_webhooks_only=app_webhooks_only)
+
+    # * method: create_webhook
+    def create_webhook(self, url: str, event: str, config: Optional[Any] = None) -> Webhook:
+        '''
+        Create a webhook on this board.
+
+        :param url: The callback URL.
+        :type url: str
+        :param event: The event type.
+        :type event: str
+        :param config: Optional config as a dict or a JSON string.
+        :type config: Optional[Any]
+        :return: The created Webhook domain object.
+        :rtype: Webhook
+        '''
+
+        # Execute the create webhook event for this board.
+        create_event = CreateWebhook(webhook_service=self._webhook_service)
+        return create_event.execute(board_id=self.id, url=url, event=event, config=config)
+
+    # * method: delete_webhook
+    def delete_webhook(self, webhook_id: str) -> dict:
+        '''
+        Delete a webhook.
+
+        :param webhook_id: The webhook ID.
+        :type webhook_id: str
+        :return: The deleted webhook data.
+        :rtype: dict
+        '''
+
+        # Execute the delete webhook event.
+        event = DeleteWebhook(webhook_service=self._webhook_service)
+        return event.execute(webhook_id=webhook_id)
 
     # * method: __repr__
     def __repr__(self) -> str:

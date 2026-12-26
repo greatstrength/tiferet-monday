@@ -4,7 +4,7 @@
 
 # ** core
 from abc import abstractmethod
-from typing import List, Optional
+from typing import List, Optional, Union
 
 # ** app
 from .settings import MondayService
@@ -35,7 +35,7 @@ class WebhookService(MondayService):
 
     # * method: create_webhook
     @abstractmethod
-    def create_webhook(self, board_id: str, url: str, event: str, config: str = None) -> dict:
+    def create_webhook(self, board_id: str, url: str, event: str, config: Union[str, dict, None] = None) -> dict:
         '''
         Create a webhook on a board.
 
@@ -45,8 +45,8 @@ class WebhookService(MondayService):
         :type url: str
         :param event: The event type.
         :type event: str
-        :param config: Optional JSON config string.
-        :type config: str
+        :param config: Optional config as a dict (serialized to JSON) or a JSON string.
+        :type config: Union[str, dict, None]
         :return: The created webhook data.
         :rtype: dict
         '''

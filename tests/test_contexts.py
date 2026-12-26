@@ -1627,3 +1627,117 @@ def test_monday_app_delete_folder():
     result = app.delete_folder('100')
     assert isinstance(result, Folder)
     svc.delete_folder.assert_called_once_with(folder_id='100')
+
+# *** tests: webhook contexts
+
+WEBHOOK_PAYLOAD = {'id': '60', 'board_id': '18443820909', 'event': 'create_item', 'config': None}
+
+
+def _board_context_with_webhooks(webhook_service):
+    '''Build a BoardContext with a mocked webhook service.'''
+    from tiferet_monday.contexts.board import BoardContext
+    from tiferet_monday.domain.board import Board
+    board = Board.model_validate({'id': '18443820909', 'name': 'Project Board'})
+    return BoardContext(board=board, api_key='test_key', board_service=Mock(), item_service=Mock(), webhook_service=webhook_service)
+
+
+# ** test: board_context_get_webhooks
+def test_board_context_get_webhooks():
+    from tiferet_monday.domain.webhook import Webhook
+    svc = Mock()
+    svc.get_webhooks.return_value = [WEBHOOK_PAYLOAD]
+    ctx = _board_context_with_webhooks(svc)
+    result = ctx.get_webhooks()
+    assert isinstance(result[0], Webhook)
+    assert result[0].id == '60'
+    svc.get_webhooks.assert_called_once_with(board_id='18443820909', app_webhooks_only=None)
+
+
+# ** test: board_context_get_webhooks_app_only
+def test_board_context_get_webhooks_app_only():
+    svc = Mock()
+    svc.get_webhooks.return_value = []
+    ctx = _board_context_with_webhooks(svc)
+    assert ctx.get_webhooks(app_webhooks_only=True) == []
+    svc.get_webhooks.assert_called_once_with(board_id='18443820909', app_webhooks_only=True)
+
+
+# ** test: board_context_create_webhook
+def test_board_context_create_webhook():
+    from tiferet_monday.domain.webhook import Webhook
+    svc = Mock()
+    svc.create_webhook.return_value = WEBHOOK_PAYLOAD
+    ctx = _board_context_with_webhooks(svc)
+    result = ctx.create_webhook(url='https://example.com/hook', event='create_item', config={'columnId': 'status'})
+    assert isinstance(result, Webhook)
+    svc.create_webhook.assert_called_once_with(board_id='18443820909', url='https://example.com/hook', event='create_item', config={'columnId': 'status'})
+
+
+# ** test: board_context_delete_webhook
+def test_board_context_delete_webhook():
+    svc = Mock()
+    svc.delete_webhook.return_value = WEBHOOK_PAYLOAD
+    ctx = _board_context_with_webhooks(svc)
+    result = ctx.delete_webhook('60')
+    assert result == WEBHOOK_PAYLOAD
+    svc.delete_webhook.assert_called_once_with(webhook_id='60')
+
+
+# ** test: board_context_refresh_keeps_webhook_service
+def test_board_context_refresh_keeps_webhook_service():
+    from tiferet_monday.domain.board import Board
+    svc = Mock()
+    ctx = _board_context_with_webhooks(svc)
+    refreshed = ctx._wrap_board(Board.model_validate({'id': '18443820909', 'name': 'Project Board'}))
+    assert refreshed._webhook_service is svc
+
+
+# ** test: monday_app_get_board_passes_webhook_service
+def test_monday_app_get_board_passes_webhook_service():
+    from tiferet_monday import MondayApp
+    app = MondayApp(api_key='test_key')
+    board_svc = Mock()
+    board_svc.get_boards.return_value = [{'id': '18443820909', 'name': 'Project Board'}]
+    app._board_service = board_svc
+    webhook_svc = Mock()
+    app._webhook_service = webhook_svc
+    board = app.get_board('18443820909')
+    assert board._webhook_service is webhook_svc
+
+
+# ** test: monday_app_get_webhooks
+def test_monday_app_get_webhooks():
+    from tiferet_monday import MondayApp
+    from tiferet_monday.domain.webhook import Webhook
+    svc = Mock()
+    svc.get_webhooks.return_value = [WEBHOOK_PAYLOAD]
+    app = MondayApp(api_key='test_key')
+    app._webhook_service = svc
+    result = app.get_webhooks('18443820909', app_webhooks_only=True)
+    assert isinstance(result[0], Webhook)
+    svc.get_webhooks.assert_called_once_with(board_id='18443820909', app_webhooks_only=True)
+
+
+# ** test: monday_app_create_webhook_dict_config
+def test_monday_app_create_webhook_dict_config():
+    from tiferet_monday import MondayApp
+    from tiferet_monday.domain.webhook import Webhook
+    svc = Mock()
+    svc.create_webhook.return_value = WEBHOOK_PAYLOAD
+    app = MondayApp(api_key='test_key')
+    app._webhook_service = svc
+    result = app.create_webhook(board_id='18443820909', url='https://example.com/hook', event_type='create_item', config={'a': 1})
+    assert isinstance(result, Webhook)
+    svc.create_webhook.assert_called_once_with(board_id='18443820909', url='https://example.com/hook', event='create_item', config={'a': 1})
+
+
+# ** test: monday_app_delete_webhook
+def test_monday_app_delete_webhook():
+    from tiferet_monday import MondayApp
+    svc = Mock()
+    svc.delete_webhook.return_value = WEBHOOK_PAYLOAD
+    app = MondayApp(api_key='test_key')
+    app._webhook_service = svc
+    result = app.delete_webhook('60')
+    assert result == WEBHOOK_PAYLOAD
+    svc.delete_webhook.assert_called_once_with(webhook_id='60')

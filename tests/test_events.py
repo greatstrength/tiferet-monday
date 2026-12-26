@@ -314,6 +314,17 @@ def test_create_webhook():
     assert isinstance(result, Webhook)
 
 
+# ** test: create_webhook_dict_config
+def test_create_webhook_dict_config():
+    svc = Mock()
+    svc.create_webhook.return_value = {'id': '1', 'board_id': '100', 'event': 'change_specific_column_value', 'config': '{"columnId": "status"}'}
+    event = CreateWebhook(webhook_service=svc)
+    result = event.execute(board_id='100', url='https://example.com/hook', event='change_specific_column_value', config={'columnId': 'status'})
+    assert isinstance(result, Webhook)
+    assert result.config == '{"columnId": "status"}'
+    svc.create_webhook.assert_called_once_with(board_id='100', url='https://example.com/hook', event='change_specific_column_value', config={'columnId': 'status'})
+
+
 # ** test: delete_webhook
 def test_delete_webhook():
     svc = Mock()

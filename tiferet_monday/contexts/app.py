@@ -25,7 +25,7 @@ from ..events.user import GetUsers, GetMe, GetTeams, GetAccount
 from ..events.update import CreateNotification, QueryUpdates, CreateUpdate, EditUpdate, DeleteUpdate, LikeUpdate, UnlikeUpdate, PinUpdateToTop, UnpinUpdateFromTop
 from ..events.workspace import GetWorkspaces, GetWorkspace, CreateWorkspace as CreateWorkspaceEvent, UpdateWorkspace, DeleteWorkspace as DeleteWorkspaceEvent, QueryFolders, CreateFolder, UpdateFolder, DeleteFolder
 from ..events.tag import GetTags, CreateOrGetTag
-from ..events.webhook import CreateWebhook as CreateWebhookEvent, DeleteWebhook
+from ..events.webhook import CreateWebhook as CreateWebhookEvent, DeleteWebhook, QueryWebhooks
 from ..events.asset import (
     AddFileToColumn,
     AddFileToUpdate,
@@ -92,6 +92,7 @@ class MondayApp(MondayContext):
             api_key=self._api_key,
             board_service=self._board_service,
             item_service=self._item_service,
+            webhook_service=self._webhook_service,
         )
 
 
@@ -121,6 +122,7 @@ class MondayApp(MondayContext):
                 api_key=self._api_key,
                 board_service=self._board_service,
                 item_service=self._item_service,
+                webhook_service=self._webhook_service,
             )
             for board in boards
         ]
@@ -154,6 +156,7 @@ class MondayApp(MondayContext):
             api_key=self._api_key,
             board_service=self._board_service,
             item_service=self._item_service,
+            webhook_service=self._webhook_service,
         )
 
     # * method: get_docs
@@ -690,8 +693,25 @@ class MondayApp(MondayContext):
         event = CreateOrGetTag(tag_service=self._tag_service)
         return event.execute(tag_name=tag_name, board_id=board_id)
 
+    # * method: get_webhooks
+    def get_webhooks(self, board_id: str, app_webhooks_only: Optional[bool] = None) -> List[Webhook]:
+        '''
+        Query the webhooks on a board.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param app_webhooks_only: Optional flag to return only webhooks created by the calling app.
+        :type app_webhooks_only: Optional[bool]
+        :return: List of Webhook domain objects.
+        :rtype: List[Webhook]
+        '''
+
+        # Execute the query webhooks event.
+        event = QueryWebhooks(webhook_service=self._webhook_service)
+        return event.execute(board_id=board_id, app_webhooks_only=app_webhooks_only)
+
     # * method: create_webhook
-    def create_webhook(self, board_id: str, url: str, event_type: str, config: str = None) -> Webhook:
+    def create_webhook(self, board_id: str, url: str, event_type: str, config: Optional[Any] = None) -> Webhook:
         '''
         Create a webhook on a board.
 
@@ -701,8 +721,8 @@ class MondayApp(MondayContext):
         :type url: str
         :param event_type: The event type.
         :type event_type: str
-        :param config: Optional JSON config.
-        :type config: str
+        :param config: Optional config as a dict or a JSON string.
+        :type config: Optional[Any]
         :return: The created Webhook domain object.
         :rtype: Webhook
         '''
