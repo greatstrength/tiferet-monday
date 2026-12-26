@@ -575,3 +575,60 @@ def test_monday_context_wires_asset_service():
     from tiferet_monday.repos.asset import AssetV2Repository
     app = MondayApp(api_key='test_key')
     assert isinstance(app._asset_service, AssetV2Repository)
+
+
+# *** tests: asset read contexts
+
+# ** test: item_context_get_assets
+def test_item_context_get_assets():
+    from tiferet_monday.domain.asset import Asset
+    svc = Mock()
+    svc.get_item_assets.return_value = [ASSET_CONTEXT_PAYLOAD]
+    ctx = _item_context_with_assets(svc)
+    result = ctx.get_assets(assets_source='all', column_ids=['files'])
+    assert len(result) == 1
+    assert isinstance(result[0], Asset)
+    svc.get_item_assets.assert_called_once_with(
+        item_id='10',
+        assets_source='all',
+        column_ids=['files'],
+    )
+
+
+# ** test: item_context_get_assets_defaults
+def test_item_context_get_assets_defaults():
+    svc = Mock()
+    svc.get_item_assets.return_value = []
+    ctx = _item_context_with_assets(svc)
+    assert ctx.get_assets() == []
+    svc.get_item_assets.assert_called_once_with(
+        item_id='10',
+        assets_source=None,
+        column_ids=None,
+    )
+
+
+# ** test: monday_app_get_assets
+def test_monday_app_get_assets():
+    from tiferet_monday import MondayApp
+    from tiferet_monday.domain.asset import Asset
+    svc = Mock()
+    svc.get_assets.return_value = [ASSET_CONTEXT_PAYLOAD]
+    app = MondayApp(api_key='test_key')
+    app._asset_service = svc
+    result = app.get_assets(['900'])
+    assert isinstance(result[0], Asset)
+    svc.get_assets.assert_called_once_with(ids=['900'])
+
+
+# ** test: monday_app_get_update_assets
+def test_monday_app_get_update_assets():
+    from tiferet_monday import MondayApp
+    from tiferet_monday.domain.asset import Asset
+    svc = Mock()
+    svc.get_update_assets.return_value = [ASSET_CONTEXT_PAYLOAD]
+    app = MondayApp(api_key='test_key')
+    app._asset_service = svc
+    result = app.get_update_assets('200')
+    assert isinstance(result[0], Asset)
+    svc.get_update_assets.assert_called_once_with(update_id='200')

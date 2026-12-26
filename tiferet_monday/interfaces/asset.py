@@ -60,3 +60,49 @@ class AssetService(MondayService):
         :rtype: dict
         '''
         raise NotImplementedError()
+
+    # * method: get_assets
+    @abstractmethod
+    def get_assets(self, ids: List[str]) -> List[dict]:
+        '''
+        Retrieve assets by their IDs.
+
+        :param ids: The asset IDs.
+        :type ids: List[str]
+        :return: List of asset data dicts.
+        :rtype: List[dict]
+        '''
+        raise NotImplementedError()
+
+    # * method: get_item_assets
+    @abstractmethod
+    def get_item_assets(self,
+                        item_id: str,
+                        assets_source: str = None,
+                        column_ids: List[str] = None) -> List[dict]:
+        '''
+        Retrieve the assets attached to an item.
+
+        :param item_id: The item ID.
+        :type item_id: str
+        :param assets_source: Optional asset source filter (all / columns / gallery).
+        :type assets_source: str
+        :param column_ids: Optional file column IDs to filter assets.
+        :type column_ids: List[str]
+        :return: List of asset data dicts.
+        :rtype: List[dict]
+        '''
+        raise NotImplementedError()
+
+    # * method: get_update_assets
+    @abstractmethod
+    def get_update_assets(self, update_id: str) -> List[dict]:
+        '''
+        Retrieve the assets attached to an update.
+
+        :param update_id: The update ID.
+        :type update_id: str
+        :return: List of asset data dicts.
+        :rtype: List[dict]
+        '''
+        raise NotImplementedError()

@@ -3,4 +3,10 @@
 # *** exports
 
 # ** app
-from .asset import AddFileToColumn, AddFileToUpdate
+from .asset import (
+    AddFileToColumn,
+    AddFileToUpdate,
+    QueryAssets,
+    QueryItemAssets,
+    QueryUpdateAssets,
+)

@@ -638,3 +638,44 @@ def test_add_file_to_update_event():
         file=b'hello world',
         filename=None,
     )
+
+
+# *** tests: asset read events
+
+# ** test: query_assets_event
+def test_query_assets_event():
+    from tiferet_monday.domain.asset import Asset
+    from tiferet_monday.events.asset import QueryAssets
+    svc = Mock()
+    svc.get_assets.return_value = [ASSET_EVENT_PAYLOAD]
+    result = QueryAssets(asset_service=svc).execute(ids=['900'])
+    assert len(result) == 1
+    assert isinstance(result[0], Asset)
+    assert result[0].id == '900'
+    svc.get_assets.assert_called_once_with(ids=['900'])
+
+
+# ** test: query_item_assets_event
+def test_query_item_assets_event():
+    from tiferet_monday.domain.asset import Asset
+    from tiferet_monday.events.asset import QueryItemAssets
+    svc = Mock()
+    svc.get_item_assets.return_value = [ASSET_EVENT_PAYLOAD]
+    result = QueryItemAssets(asset_service=svc).execute(item_id='10', assets_source='gallery', column_ids=['files'])
+    assert isinstance(result[0], Asset)
+    svc.get_item_assets.assert_called_once_with(
+        item_id='10',
+        assets_source='gallery',
+        column_ids=['files'],
+    )
+
+
+# ** test: query_update_assets_event
+def test_query_update_assets_event():
+    from tiferet_monday.domain.asset import Asset
+    from tiferet_monday.events.asset import QueryUpdateAssets
+    svc = Mock()
+    svc.get_update_assets.return_value = []
+    result = QueryUpdateAssets(asset_service=svc).execute(update_id='200')
+    assert result == []
+    svc.get_update_assets.assert_called_once_with(update_id='200')

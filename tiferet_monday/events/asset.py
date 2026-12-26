@@ -3,7 +3,7 @@
 # *** imports
 
 # ** core
-from typing import Any, BinaryIO, Union
+from typing import Any, BinaryIO, List, Union
 
 # ** app
 from .settings import MondayEvent
@@ -117,3 +117,132 @@ class AddFileToUpdate(MondayEvent):
 
         # Return the asset domain object.
         return Asset.model_validate(data)
+
+
+# ** event: query_assets
+class QueryAssets(MondayEvent):
+    '''
+    Event to query assets by their IDs.
+    '''
+
+    # * attribute: asset_service
+    asset_service: AssetService
+
+    # * init
+    def __init__(self, asset_service: AssetService):
+        '''
+        Initialize the QueryAssets event.
+
+        :param asset_service: The asset service.
+        :type asset_service: AssetService
+        '''
+
+        # Set the asset service dependency.
+        self.asset_service = asset_service
+
+    # * method: execute
+    def execute(self, ids: List[str], **kwargs) -> List[Asset]:
+        '''
+        Query assets by their IDs.
+
+        :param ids: The asset IDs.
+        :type ids: List[str]
+        :return: List of assets.
+        :rtype: List[Asset]
+        '''
+
+        # Query the assets via the service.
+        data = self.asset_service.get_assets(ids=ids)
+
+        # Return the asset domain objects.
+        return [Asset.model_validate(asset) for asset in data]
+
+
+# ** event: query_item_assets
+class QueryItemAssets(MondayEvent):
+    '''
+    Event to query the assets attached to an item.
+    '''
+
+    # * attribute: asset_service
+    asset_service: AssetService
+
+    # * init
+    def __init__(self, asset_service: AssetService):
+        '''
+        Initialize the QueryItemAssets event.
+
+        :param asset_service: The asset service.
+        :type asset_service: AssetService
+        '''
+
+        # Set the asset service dependency.
+        self.asset_service = asset_service
+
+    # * method: execute
+    def execute(self,
+                item_id: str,
+                assets_source: str = None,
+                column_ids: List[str] = None,
+                **kwargs) -> List[Asset]:
+        '''
+        Query the assets attached to an item.
+
+        :param item_id: The item ID.
+        :type item_id: str
+        :param assets_source: Optional asset source filter (all / columns / gallery).
+        :type assets_source: str
+        :param column_ids: Optional file column IDs to filter assets.
+        :type column_ids: List[str]
+        :return: List of assets.
+        :rtype: List[Asset]
+        '''
+
+        # Query the item assets via the service.
+        data = self.asset_service.get_item_assets(
+            item_id=item_id,
+            assets_source=assets_source,
+            column_ids=column_ids,
+        )
+
+        # Return the asset domain objects.
+        return [Asset.model_validate(asset) for asset in data]
+
+
+# ** event: query_update_assets
+class QueryUpdateAssets(MondayEvent):
+    '''
+    Event to query the assets attached to an update.
+    '''
+
+    # * attribute: asset_service
+    asset_service: AssetService
+
+    # * init
+    def __init__(self, asset_service: AssetService):
+        '''
+        Initialize the QueryUpdateAssets event.
+
+        :param asset_service: The asset service.
+        :type asset_service: AssetService
+        '''
+
+        # Set the asset service dependency.
+        self.asset_service = asset_service
+
+    # * method: execute
+    def execute(self, update_id: str, **kwargs) -> List[Asset]:
+        '''
+        Query the assets attached to an update.
+
+        :param update_id: The update ID.
+        :type update_id: str
+        :return: List of assets.
+        :rtype: List[Asset]
+        '''
+
+        # Query the update assets via the service.
+        data = self.asset_service.get_update_assets(update_id=update_id)
+
+        # Return the asset domain objects.
+        return [Asset.model_validate(asset) for asset in data]

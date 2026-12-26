@@ -850,3 +850,75 @@ def test_asset_add_file_to_update(mock_post):
     assert 'uploaded_by' in kwargs['data']['query']
     assert json.loads(kwargs['data']['variables']) == {'updateId': 200}
     assert kwargs['files']['image'] == ('report.txt', b'hello world')
+
+
+# *** tests: asset reads
+
+# ** test: get_assets
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_asset_get_assets(mock_post):
+    from tiferet_monday.repos.asset import AssetV2Repository
+    mock_post.return_value = _mock_response({'assets': [ASSET_FIELDS_PAYLOAD, None]})
+    repo = AssetV2Repository('test_key')
+    result = repo.get_assets(ids=['900', '901'])
+    assert len(result) == 1
+    assert result[0]['id'] == '900'
+    kwargs = mock_post.call_args.kwargs
+    assert kwargs['url'] == const.MONDAY_API_BASE_URL
+    assert 'assets (ids: $ids)' in kwargs['json']['query']
+    assert '$ids: [ID!]!' in kwargs['json']['query']
+    assert 'public_url' in kwargs['json']['query']
+    assert kwargs['json']['variables'] == {'ids': [900, 901]}
+
+
+# ** test: get_item_assets
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_asset_get_item_assets_with_filters(mock_post):
+    from tiferet_monday.repos.asset import AssetV2Repository
+    mock_post.return_value = _mock_response({'items': [{'assets': [ASSET_FIELDS_PAYLOAD]}]})
+    repo = AssetV2Repository('test_key')
+    result = repo.get_item_assets(item_id='10', assets_source='columns', column_ids=['files'])
+    assert result[0]['name'] == 'report.txt'
+    payload = mock_post.call_args.kwargs['json']
+    assert 'items (ids: [$itemId])' in payload['query']
+    assert 'assets (assets_source: $assetsSource, column_ids: $columnIds)' in payload['query']
+    assert '$assetsSource: AssetsSource' in payload['query']
+    assert '$columnIds: [String]' in payload['query']
+    assert payload['variables'] == {'itemId': 10, 'assetsSource': 'columns', 'columnIds': ['files']}
+
+
+# ** test: get_item_assets_without_filters
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_asset_get_item_assets_without_filters(mock_post):
+    from tiferet_monday.repos.asset import AssetV2Repository
+    mock_post.return_value = _mock_response({'items': []})
+    repo = AssetV2Repository('test_key')
+    assert repo.get_item_assets(item_id='10') == []
+    payload = mock_post.call_args.kwargs['json']
+    assert 'assets {' in payload['query']
+    assert 'assetsSource' not in payload['query']
+    assert payload['variables'] == {'itemId': 10}
+
+
+# ** test: get_update_assets
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_asset_get_update_assets(mock_post):
+    from tiferet_monday.repos.asset import AssetV2Repository
+    mock_post.return_value = _mock_response({'updates': [{'id': '200', 'assets': [ASSET_FIELDS_PAYLOAD]}]})
+    repo = AssetV2Repository('test_key')
+    result = repo.get_update_assets(update_id='200')
+    assert result[0]['id'] == '900'
+    payload = mock_post.call_args.kwargs['json']
+    assert 'updates (ids: $ids)' in payload['query']
+    assert '$ids: [ID!]' in payload['query']
+    assert 'assets {' in payload['query']
+    assert payload['variables'] == {'ids': [200]}
+
+
+# ** test: get_update_assets_missing_update
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_asset_get_update_assets_missing_update_returns_empty(mock_post):
+    from tiferet_monday.repos.asset import AssetV2Repository
+    mock_post.return_value = _mock_response({'updates': []})
+    repo = AssetV2Repository('test_key')
+    assert repo.get_update_assets(update_id='999') == []

@@ -22,7 +22,7 @@ from ..events.update import CreateNotification
 from ..events.workspace import GetWorkspaces, CreateWorkspace as CreateWorkspaceEvent
 from ..events.tag import GetTags, CreateOrGetTag
 from ..events.webhook import CreateWebhook as CreateWebhookEvent, DeleteWebhook
-from ..events.asset import AddFileToColumn, AddFileToUpdate
+from ..events.asset import AddFileToColumn, AddFileToUpdate, QueryAssets, QueryUpdateAssets
 
 
 # *** contexts
@@ -440,6 +440,36 @@ class MondayApp(MondayContext):
             file=file,
             filename=filename,
         )
+
+    # * method: get_assets
+    def get_assets(self, ids: List[str]) -> List[Asset]:
+        '''
+        Retrieve assets by their IDs.
+
+        :param ids: The asset IDs.
+        :type ids: List[str]
+        :return: List of Asset domain objects.
+        :rtype: List[Asset]
+        '''
+
+        # Execute the query assets event.
+        event = QueryAssets(asset_service=self._asset_service)
+        return event.execute(ids=ids)
+
+    # * method: get_update_assets
+    def get_update_assets(self, update_id: str) -> List[Asset]:
+        '''
+        Retrieve the assets attached to an update.
+
+        :param update_id: The update ID.
+        :type update_id: str
+        :return: List of Asset domain objects.
+        :rtype: List[Asset]
+        '''
+
+        # Execute the query update assets event.
+        event = QueryUpdateAssets(asset_service=self._asset_service)
+        return event.execute(update_id=update_id)
 
     # * method: __repr__
     def __repr__(self) -> str:

@@ -23,7 +23,7 @@ from ..events.item import (
     CreateItemUpdate,
 )
 from ..events.update import QueryUpdates
-from ..events.asset import AddFileToColumn
+from ..events.asset import AddFileToColumn, QueryItemAssets
 
 # ** infra
 import pydantic
@@ -361,6 +361,27 @@ class ItemContext(MondayContext):
             column_id=column_id,
             file=file,
             filename=filename,
+        )
+
+    # * method: get_assets
+    def get_assets(self, assets_source: str = None, column_ids: List[str] = None) -> List[Asset]:
+        '''
+        Query the assets attached to this item.
+
+        :param assets_source: Optional asset source filter (all / columns / gallery).
+        :type assets_source: str
+        :param column_ids: Optional file column IDs to filter assets.
+        :type column_ids: List[str]
+        :return: List of Asset domain objects.
+        :rtype: List[Asset]
+        '''
+
+        # Execute the query item assets event.
+        event = QueryItemAssets(asset_service=self._asset_service)
+        return event.execute(
+            item_id=self.id,
+            assets_source=assets_source,
+            column_ids=column_ids,
         )
 
     # * method: __repr__
