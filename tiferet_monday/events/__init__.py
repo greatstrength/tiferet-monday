@@ -69,3 +69,12 @@ from .meta import (
     GetApiVersion,
     GetApiVersions,
 )
+
+from .search import (
+    SearchItems,
+    SearchBoards,
+    SearchDocs,
+    SearchUpdates,
+    SearchUsers,
+    SearchWorkspaces,
+)

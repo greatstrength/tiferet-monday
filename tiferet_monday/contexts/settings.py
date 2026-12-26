@@ -17,6 +17,7 @@ from ..repos.webhook import WebhookV2Repository
 from ..repos.asset import AssetV2Repository
 from ..repos.doc import DocV2Repository
 from ..repos.meta import MetaV2Repository
+from ..repos.search import SearchV2Repository
 
 
 # *** contexts
@@ -61,6 +62,9 @@ class MondayContext:
     # * attribute: _meta_service
     _meta_service: MetaV2Repository
 
+    # * attribute: _search_service
+    _search_service: SearchV2Repository
+
     # * init
     def __init__(self,
                  api_key: str,
@@ -73,7 +77,8 @@ class MondayContext:
                  webhook_service: WebhookV2Repository = None,
                  asset_service: AssetV2Repository = None,
                  doc_service: DocV2Repository = None,
-                 meta_service: MetaV2Repository = None):
+                 meta_service: MetaV2Repository = None,
+                 search_service: SearchV2Repository = None):
         '''
         Initialize the Monday context.
 
@@ -99,6 +104,8 @@ class MondayContext:
         :type doc_service: DocV2Repository
         :param meta_service: Optional pre-initialized meta service.
         :type meta_service: MetaV2Repository
+        :param search_service: Optional pre-initialized search service.
+        :type search_service: SearchV2Repository
         '''
 
         # Set the API key.
@@ -115,3 +122,4 @@ class MondayContext:
         self._asset_service = asset_service or AssetV2Repository(api_key)
         self._doc_service = doc_service or DocV2Repository(api_key)
         self._meta_service = meta_service or MetaV2Repository(api_key)
+        self._search_service = search_service or SearchV2Repository(api_key)

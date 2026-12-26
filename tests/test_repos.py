@@ -2157,3 +2157,132 @@ def test_user_get_account_null(mock_post):
     mock_post.return_value = _mock_response({'account': None})
     repo = UserV2Repository('test_key')
     assert repo.get_account() is None
+
+
+# *** tests: search_v2_repository
+
+SEARCH_ITEM_PAYLOAD = {
+    'results': [
+        {
+            'id': '1',
+            'indexed_data': {'id': '1', 'name': 'Task', 'url': 'https://x/1', 'board_id': '2', 'workspace_id': '3'},
+            'live_data': {'id': '1', 'name': 'Task', 'board': {'id': '2'}, 'group': {'id': 'topics'}, 'state': 'active'},
+        },
+        None,
+    ],
+}
+
+
+# ** test: search_items
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_search_items(mock_post):
+    from tiferet_monday.repos.search import SearchV2Repository
+    mock_post.return_value = _mock_response({'search': {'items': SEARCH_ITEM_PAYLOAD}})
+    repo = SearchV2Repository('test_key')
+    result = repo.search_items('task')
+    assert len(result['results']) == 1
+    assert result['results'][0]['live_data']['board_id'] == '2'
+    assert result['results'][0]['live_data']['group_id'] == 'topics'
+    assert 'board' not in result['results'][0]['live_data']
+    payload = mock_post.call_args.kwargs['json']
+    assert 'query ($query: String!) {' in payload['query']
+    assert 'search {' in payload['query']
+    assert 'items (query: $query) {' in payload['query']
+    for field in ('indexed_data', 'live_data', 'board_id', 'workspace_id', 'url'):
+        assert field in payload['query']
+    assert payload['variables'] == {'query': 'task'}
+
+
+# ** test: search_items_all_filters
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_search_items_all_filters(mock_post):
+    from tiferet_monday.repos.search import SearchV2Repository
+    mock_post.return_value = _mock_response({'search': {'items': {'results': []}}})
+    repo = SearchV2Repository('test_key')
+    date_range = {'created_after': '2026-01-01T00:00:00Z', 'updated_before': '2026-12-01T00:00:00Z'}
+    assert repo.search_items('task', limit=5, strategy='QUALITY', date_range=date_range, board_ids=[2], workspace_ids=['3']) == {'results': []}
+    payload = mock_post.call_args.kwargs['json']
+    assert 'query ($query: String!, $limit: Int, $strategy: SearchStrategy, $dateRange: CrossEntityDateRangeInput, $boardIds: [ID!], $workspaceIds: [ID!]) {' in payload['query']
+    assert 'items (query: $query, limit: $limit, strategy: $strategy, date_range: $dateRange, board_ids: $boardIds, workspace_ids: $workspaceIds) {' in payload['query']
+    assert payload['variables'] == {'query': 'task', 'limit': 5, 'strategy': 'QUALITY', 'dateRange': date_range, 'boardIds': ['2'], 'workspaceIds': ['3']}
+
+
+# ** test: search_boards
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_search_boards(mock_post):
+    from tiferet_monday.repos.search import SearchV2Repository
+    payload = {'results': [{'id': '2', 'indexed_data': {'id': '2', 'name': 'Board', 'url': 'u'}, 'live_data': None}]}
+    mock_post.return_value = _mock_response({'search': {'boards': payload}})
+    repo = SearchV2Repository('test_key')
+    assert repo.search_boards('board', board_ids=['2']) == payload
+    sent = mock_post.call_args.kwargs['json']
+    assert 'boards (query: $query, board_ids: $boardIds) {' in sent['query']
+    assert 'creator_id' in sent['query']
+    assert sent['variables'] == {'query': 'board', 'boardIds': ['2']}
+
+
+# ** test: search_docs
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_search_docs(mock_post):
+    from tiferet_monday.repos.search import SearchV2Repository
+    payload = {'results': [{'id': '3', 'indexed_data': {'id': '3', 'name': 'Doc', 'highlights': {'name': ['<em>Doc</em>']}}, 'live_data': None}]}
+    mock_post.return_value = _mock_response({'search': {'docs': payload}})
+    repo = SearchV2Repository('test_key')
+    assert repo.search_docs('doc', workspace_ids=['3'], ids=['30']) == payload
+    sent = mock_post.call_args.kwargs['json']
+    assert 'docs (query: $query, workspace_ids: $workspaceIds, ids: $ids) {' in sent['query']
+    assert '$ids: [ID!]' in sent['query']
+    assert 'highlights {' in sent['query']
+    assert sent['variables'] == {'query': 'doc', 'workspaceIds': ['3'], 'ids': ['30']}
+
+
+# ** test: search_updates
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_search_updates(mock_post):
+    from tiferet_monday.repos.search import SearchV2Repository
+    payload = {'results': [{'id': '4', 'indexed_data': {'id': '4', 'body': 'b'}, 'live_data': None}]}
+    mock_post.return_value = _mock_response({'search': {'updates': payload}})
+    repo = SearchV2Repository('test_key')
+    assert repo.search_updates('hello', creator_ids=['9'], limit=3) == payload
+    sent = mock_post.call_args.kwargs['json']
+    assert 'updates (query: $query, limit: $limit, creator_ids: $creatorIds) {' in sent['query']
+    assert sent['variables'] == {'query': 'hello', 'limit': 3, 'creatorIds': ['9']}
+
+
+# ** test: search_users
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_search_users(mock_post):
+    from tiferet_monday.repos.search import SearchV2Repository
+    payload = {'results': [{'id': '9', 'indexed_data': {'id': '9', 'name': 'Ann', 'email': 'a@b.c'}, 'live_data': {'id': '9', 'name': 'Ann'}}]}
+    mock_post.return_value = _mock_response({'search': {'users': payload}})
+    repo = SearchV2Repository('test_key')
+    assert repo.search_users('ann', strategy='SPEED') == payload
+    sent = mock_post.call_args.kwargs['json']
+    assert 'users (query: $query, strategy: $strategy) {' in sent['query']
+    assert 'email' in sent['query']
+    assert sent['variables'] == {'query': 'ann', 'strategy': 'SPEED'}
+
+
+# ** test: search_workspaces
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_search_workspaces(mock_post):
+    from tiferet_monday.repos.search import SearchV2Repository
+    payload = {'results': [{'id': '3', 'indexed_data': {'id': '3', 'name': 'Main', 'kind': 'open', 'state': 'active'}, 'live_data': None}]}
+    mock_post.return_value = _mock_response({'search': {'workspaces': payload}})
+    repo = SearchV2Repository('test_key')
+    assert repo.search_workspaces('main', kind='open', workspace_ids=['3']) == payload
+    sent = mock_post.call_args.kwargs['json']
+    assert 'workspaces (query: $query, workspace_ids: $workspaceIds, kind: $kind) {' in sent['query']
+    assert '$kind: String' in sent['query']
+    assert sent['variables'] == {'query': 'main', 'workspaceIds': ['3'], 'kind': 'open'}
+
+
+# ** test: search_null_wrapper
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_search_null_wrapper(mock_post):
+    from tiferet_monday.repos.search import SearchV2Repository
+    mock_post.return_value = _mock_response({'search': None})
+    repo = SearchV2Repository('test_key')
+    assert repo.search_users('ann') == {'results': []}
+    mock_post.return_value = _mock_response({'search': {'items': {'results': None}}})
+    assert repo.search_items('task') == {'results': []}

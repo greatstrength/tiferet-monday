@@ -453,3 +453,61 @@ def test_account_enriched_defaults():
     assert acct.is_trial_expired is None
     assert acct.plan is None
     assert acct.products is None
+
+
+# *** tests: search domain
+
+# ** test: search_indexed_models
+def test_search_indexed_models():
+    from tiferet_monday.domain import (
+        SearchIndexedItem, SearchIndexedBoard, SearchIndexedDoc, SearchDocHighlights,
+        SearchIndexedUpdate, SearchIndexedUser, SearchIndexedWorkspace,
+    )
+    item = SearchIndexedItem.model_validate({'id': 1, 'name': 'Task', 'url': 'https://x/1', 'board_id': 2, 'workspace_id': 3})
+    assert item.id == '1' and item.board_id == '2' and item.workspace_id == '3'
+    board = SearchIndexedBoard.model_validate({'id': 2, 'name': 'Board', 'url': 'https://x/b', 'creator_id': 9})
+    assert board.creator_id == '9' and board.description is None
+    doc = SearchIndexedDoc.model_validate({'id': 3, 'name': 'Doc', 'highlights': {'name': ['<em>Doc</em>'], 'content': None}})
+    assert isinstance(doc.highlights, SearchDocHighlights)
+    assert doc.highlights.name == ['<em>Doc</em>']
+    upd = SearchIndexedUpdate.model_validate({'id': 4, 'body': '<p>hi</p>', 'creator_id': 9, 'item_id': 1, 'board_id': 2, 'created_at': 'a', 'updated_at': 'b'})
+    assert upd.item_id == '1' and upd.creator_id == '9'
+    user = SearchIndexedUser.model_validate({'id': 9, 'name': 'Ann', 'email': 'ann@example.com'})
+    assert user.email == 'ann@example.com'
+    ws = SearchIndexedWorkspace.model_validate({'id': 3, 'name': 'Main', 'kind': 'open', 'state': 'active'})
+    assert ws.kind == 'open' and ws.description is None
+
+
+# ** test: search_results_models
+def test_search_results_models():
+    from tiferet_monday.domain import (
+        SearchItemResults, SearchBoardResults, SearchDocResults,
+        SearchUpdateResults, SearchUserResults, SearchWorkspaceResults,
+    )
+    from tiferet_monday.domain.item import Item, Update
+    from tiferet_monday.domain.board import Board
+    from tiferet_monday.domain.doc import Document
+    from tiferet_monday.domain.user import User
+    from tiferet_monday.domain.workspace import Workspace
+    items = SearchItemResults.model_validate({'results': [{'id': '1', 'indexed_data': {'id': '1', 'name': 'Task', 'url': 'u'}, 'live_data': {'id': '1', 'name': 'Task', 'board_id': '2'}}]})
+    assert isinstance(items.results[0].live_data, Item)
+    assert items.results[0].live_data.board_id == '2'
+    boards = SearchBoardResults.model_validate({'results': [{'id': '2', 'indexed_data': {'id': '2', 'name': 'Board', 'url': 'u'}, 'live_data': {'id': '2', 'name': 'Board'}}]})
+    assert isinstance(boards.results[0].live_data, Board)
+    docs = SearchDocResults.model_validate({'results': [{'id': '3', 'indexed_data': {'id': '3', 'name': 'Doc'}, 'live_data': {'id': '3', 'name': 'Doc'}}]})
+    assert isinstance(docs.results[0].live_data, Document)
+    updates = SearchUpdateResults.model_validate({'results': [{'id': '4', 'indexed_data': {'id': '4', 'body': 'b', 'creator_id': '9', 'item_id': '1', 'board_id': '2', 'created_at': 'a', 'updated_at': 'b'}, 'live_data': {'id': '4', 'body': 'b'}}]})
+    assert isinstance(updates.results[0].live_data, Update)
+    users = SearchUserResults.model_validate({'results': [{'id': '9', 'indexed_data': {'id': '9', 'name': 'Ann', 'email': 'a@b.c'}, 'live_data': {'id': '9', 'name': 'Ann'}}]})
+    assert isinstance(users.results[0].live_data, User)
+    wss = SearchWorkspaceResults.model_validate({'results': [{'id': '3', 'indexed_data': {'id': '3', 'name': 'Main', 'kind': 'open', 'state': 'active'}, 'live_data': {'id': '3', 'name': 'Main'}}]})
+    assert isinstance(wss.results[0].live_data, Workspace)
+
+
+# ** test: search_results_defaults
+def test_search_results_defaults():
+    from tiferet_monday.domain import SearchItemResults, SearchBoardResults, SearchDocResults, SearchUpdateResults, SearchUserResults, SearchWorkspaceResults
+    for cls in (SearchItemResults, SearchBoardResults, SearchDocResults, SearchUpdateResults, SearchUserResults, SearchWorkspaceResults):
+        assert cls.model_validate({}).results == []
+    unresolved = SearchItemResults.model_validate({'results': [{'id': '1', 'indexed_data': {'id': '1', 'name': 'Task', 'url': 'u'}, 'live_data': None}]})
+    assert unresolved.results[0].live_data is None

@@ -1494,3 +1494,49 @@ def test_get_account_enriched():
     assert result.plan.period == 'yearly'
     assert isinstance(result.products[0], AccountProduct)
     assert result.products[0].kind == 'core'
+
+
+# *** tests: search events
+
+SEARCH_EVENT_CASES = [
+    ('SearchItems', 'search_items', 'SearchItemResults', {'board_ids': ['2'], 'workspace_ids': ['3']}),
+    ('SearchBoards', 'search_boards', 'SearchBoardResults', {'board_ids': ['2'], 'workspace_ids': None}),
+    ('SearchDocs', 'search_docs', 'SearchDocResults', {'workspace_ids': None, 'ids': ['30']}),
+    ('SearchUpdates', 'search_updates', 'SearchUpdateResults', {'board_ids': None, 'workspace_ids': None, 'creator_ids': ['9']}),
+    ('SearchUsers', 'search_users', 'SearchUserResults', {}),
+    ('SearchWorkspaces', 'search_workspaces', 'SearchWorkspaceResults', {'workspace_ids': None, 'kind': 'open'}),
+]
+
+
+# ** test: search_events
+def test_search_events():
+    import tiferet_monday.events.search as search_events
+    import tiferet_monday.domain.search as search_domain
+    for cls_name, meth, model_name, extra in SEARCH_EVENT_CASES:
+        svc = Mock()
+        getattr(svc, meth).return_value = {'results': []}
+        cls = getattr(search_events, cls_name)
+        result = cls(search_service=svc).execute(query='q', limit=2, strategy='BALANCED', **extra)
+        assert isinstance(result, getattr(search_domain, model_name))
+        assert result.results == []
+        getattr(svc, meth).assert_called_once_with(query='q', limit=2, strategy='BALANCED', date_range=None, **extra)
+
+
+# ** test: search_events_null_data
+def test_search_events_null_data():
+    from tiferet_monday.events.search import SearchItems
+    svc = Mock()
+    svc.search_items.return_value = None
+    assert SearchItems(search_service=svc).execute(query='q').results == []
+
+
+# ** test: search_events_exported
+def test_search_events_exported():
+    from tiferet_monday import events, domain, interfaces, repos
+    for cls_name, _, model_name, _ in SEARCH_EVENT_CASES:
+        assert hasattr(events, cls_name)
+        assert hasattr(domain, model_name)
+    for name in ('SearchIndexedItem', 'SearchIndexedBoard', 'SearchIndexedDoc', 'SearchDocHighlights', 'SearchIndexedUpdate', 'SearchIndexedUser', 'SearchIndexedWorkspace', 'SearchItemResult', 'SearchBoardResult', 'SearchDocResult', 'SearchUpdateResult', 'SearchUserResult', 'SearchWorkspaceResult'):
+        assert hasattr(domain, name)
+    assert hasattr(interfaces, 'SearchService')
+    assert hasattr(repos, 'SearchV2Repository')

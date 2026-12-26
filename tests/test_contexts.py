@@ -1799,3 +1799,43 @@ def test_monday_app_get_api_versions():
     result = app.get_api_versions()
     assert len(result) == 1
     assert isinstance(result[0], ApiVersion)
+
+
+# *** tests: search context
+
+# ** test: monday_context_wires_search_service
+def test_monday_context_wires_search_service():
+    from tiferet_monday import MondayApp
+    from tiferet_monday.repos.search import SearchV2Repository
+    app = MondayApp(api_key='test_key')
+    assert isinstance(app._search_service, SearchV2Repository)
+
+
+# ** test: monday_context_accepts_search_service
+def test_monday_context_accepts_search_service():
+    from tiferet_monday.contexts.settings import MondayContext
+    svc = Mock()
+    ctx = MondayContext(api_key='test_key', search_service=svc)
+    assert ctx._search_service is svc
+
+
+# ** test: monday_app_search_methods
+def test_monday_app_search_methods():
+    from tiferet_monday import MondayApp
+    from tiferet_monday.domain import search as search_domain
+    cases = [
+        ('search_items', 'SearchItemResults', {'board_ids': ['2'], 'workspace_ids': None}),
+        ('search_boards', 'SearchBoardResults', {'board_ids': None, 'workspace_ids': ['3']}),
+        ('search_docs', 'SearchDocResults', {'workspace_ids': None, 'ids': ['30']}),
+        ('search_updates', 'SearchUpdateResults', {'board_ids': None, 'workspace_ids': None, 'creator_ids': ['9']}),
+        ('search_users', 'SearchUserResults', {}),
+        ('search_workspaces', 'SearchWorkspaceResults', {'workspace_ids': None, 'kind': 'closed'}),
+    ]
+    for meth, model_name, extra in cases:
+        svc = Mock()
+        getattr(svc, meth).return_value = {'results': []}
+        app = MondayApp(api_key='test_key')
+        app._search_service = svc
+        result = getattr(app, meth)('q', limit=4, **extra)
+        assert isinstance(result, getattr(search_domain, model_name))
+        getattr(svc, meth).assert_called_once_with(query='q', limit=4, strategy=None, date_range=None, **extra)

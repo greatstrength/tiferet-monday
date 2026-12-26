@@ -20,6 +20,14 @@ from ..domain.webhook import Webhook
 from ..domain.asset import Asset
 from ..domain.doc import ImportDocFromHtmlResult
 from ..domain.meta import Complexity, ApiVersion
+from ..domain.search import (
+    SearchItemResults,
+    SearchBoardResults,
+    SearchDocResults,
+    SearchUpdateResults,
+    SearchUserResults,
+    SearchWorkspaceResults,
+)
 from ..events.board import GetBoard, GetBoards, CreateBoard, QueryBoardItems, QueryBoardItemsByColumnValues
 from ..events.item import GetItems, BulkArchiveItems, BulkDeleteItems
 from ..events.user import GetUsers, GetMe, GetTeams, GetAccount
@@ -36,6 +44,7 @@ from ..events.asset import (
 )
 from ..events.doc import QueryDocs, GetDoc, CreateDoc, ImportDocFromHtml
 from ..events.meta import GetComplexity, GetApiVersion, GetApiVersions
+from ..events.search import SearchItems, SearchBoards, SearchDocs, SearchUpdates, SearchUsers, SearchWorkspaces
 
 
 # *** contexts
@@ -1231,6 +1240,220 @@ class MondayApp(MondayContext):
         # Execute the get API versions event.
         event = GetApiVersions(meta_service=self._meta_service)
         return event.execute()
+
+
+    # * method: search_items
+    def search_items(self,
+             query: str,
+             limit: Optional[int] = None,
+             strategy: Optional[str] = None,
+             date_range: Optional[Dict[str, Any]] = None, board_ids: Optional[List[str]] = None, workspace_ids: Optional[List[str]] = None) -> SearchItemResults:
+        '''
+        Search items via the Monday.com cross-entity search namespace.
+
+        :param query: The search query string.
+        :type query: str
+        :param limit: Optional maximum number of results.
+        :type limit: Optional[int]
+        :param strategy: Optional search strategy (SPEED / BALANCED / QUALITY).
+        :type strategy: Optional[str]
+        :param date_range: Optional creation and last-update time window (CrossEntityDateRangeInput).
+        :type date_range: Optional[Dict[str, Any]]
+        :param board_ids: Optional board ids filter.
+        :type board_ids: Optional[List[str]]
+        :param workspace_ids: Optional workspace ids filter.
+        :type workspace_ids: Optional[List[str]]
+        :return: The SearchItemResults domain object.
+        :rtype: SearchItemResults
+        '''
+
+        # Execute the search items event.
+        event = SearchItems(search_service=self._search_service)
+        return event.execute(
+            query=query,
+            limit=limit,
+            strategy=strategy,
+            date_range=date_range,
+            board_ids=board_ids,
+            workspace_ids=workspace_ids,
+        )
+
+    # * method: search_boards
+    def search_boards(self,
+             query: str,
+             limit: Optional[int] = None,
+             strategy: Optional[str] = None,
+             date_range: Optional[Dict[str, Any]] = None, board_ids: Optional[List[str]] = None, workspace_ids: Optional[List[str]] = None) -> SearchBoardResults:
+        '''
+        Search boards via the Monday.com cross-entity search namespace.
+
+        :param query: The search query string.
+        :type query: str
+        :param limit: Optional maximum number of results.
+        :type limit: Optional[int]
+        :param strategy: Optional search strategy (SPEED / BALANCED / QUALITY).
+        :type strategy: Optional[str]
+        :param date_range: Optional creation and last-update time window (CrossEntityDateRangeInput).
+        :type date_range: Optional[Dict[str, Any]]
+        :param board_ids: Optional board ids filter.
+        :type board_ids: Optional[List[str]]
+        :param workspace_ids: Optional workspace ids filter.
+        :type workspace_ids: Optional[List[str]]
+        :return: The SearchBoardResults domain object.
+        :rtype: SearchBoardResults
+        '''
+
+        # Execute the search boards event.
+        event = SearchBoards(search_service=self._search_service)
+        return event.execute(
+            query=query,
+            limit=limit,
+            strategy=strategy,
+            date_range=date_range,
+            board_ids=board_ids,
+            workspace_ids=workspace_ids,
+        )
+
+    # * method: search_docs
+    def search_docs(self,
+             query: str,
+             limit: Optional[int] = None,
+             strategy: Optional[str] = None,
+             date_range: Optional[Dict[str, Any]] = None, workspace_ids: Optional[List[str]] = None, ids: Optional[List[str]] = None) -> SearchDocResults:
+        '''
+        Search docs via the Monday.com cross-entity search namespace.
+
+        :param query: The search query string.
+        :type query: str
+        :param limit: Optional maximum number of results.
+        :type limit: Optional[int]
+        :param strategy: Optional search strategy (SPEED / BALANCED / QUALITY).
+        :type strategy: Optional[str]
+        :param date_range: Optional creation and last-update time window (CrossEntityDateRangeInput).
+        :type date_range: Optional[Dict[str, Any]]
+        :param workspace_ids: Optional workspace ids filter.
+        :type workspace_ids: Optional[List[str]]
+        :param ids: Optional ids filter.
+        :type ids: Optional[List[str]]
+        :return: The SearchDocResults domain object.
+        :rtype: SearchDocResults
+        '''
+
+        # Execute the search docs event.
+        event = SearchDocs(search_service=self._search_service)
+        return event.execute(
+            query=query,
+            limit=limit,
+            strategy=strategy,
+            date_range=date_range,
+            workspace_ids=workspace_ids,
+            ids=ids,
+        )
+
+    # * method: search_updates
+    def search_updates(self,
+             query: str,
+             limit: Optional[int] = None,
+             strategy: Optional[str] = None,
+             date_range: Optional[Dict[str, Any]] = None, board_ids: Optional[List[str]] = None, workspace_ids: Optional[List[str]] = None, creator_ids: Optional[List[str]] = None) -> SearchUpdateResults:
+        '''
+        Search updates via the Monday.com cross-entity search namespace.
+
+        :param query: The search query string.
+        :type query: str
+        :param limit: Optional maximum number of results.
+        :type limit: Optional[int]
+        :param strategy: Optional search strategy (SPEED / BALANCED / QUALITY).
+        :type strategy: Optional[str]
+        :param date_range: Optional creation and last-update time window (CrossEntityDateRangeInput).
+        :type date_range: Optional[Dict[str, Any]]
+        :param board_ids: Optional board ids filter.
+        :type board_ids: Optional[List[str]]
+        :param workspace_ids: Optional workspace ids filter.
+        :type workspace_ids: Optional[List[str]]
+        :param creator_ids: Optional creator ids filter.
+        :type creator_ids: Optional[List[str]]
+        :return: The SearchUpdateResults domain object.
+        :rtype: SearchUpdateResults
+        '''
+
+        # Execute the search updates event.
+        event = SearchUpdates(search_service=self._search_service)
+        return event.execute(
+            query=query,
+            limit=limit,
+            strategy=strategy,
+            date_range=date_range,
+            board_ids=board_ids,
+            workspace_ids=workspace_ids,
+            creator_ids=creator_ids,
+        )
+
+    # * method: search_users
+    def search_users(self,
+             query: str,
+             limit: Optional[int] = None,
+             strategy: Optional[str] = None,
+             date_range: Optional[Dict[str, Any]] = None) -> SearchUserResults:
+        '''
+        Search users via the Monday.com cross-entity search namespace.
+
+        :param query: The search query string.
+        :type query: str
+        :param limit: Optional maximum number of results.
+        :type limit: Optional[int]
+        :param strategy: Optional search strategy (SPEED / BALANCED / QUALITY).
+        :type strategy: Optional[str]
+        :param date_range: Optional creation and last-update time window (CrossEntityDateRangeInput).
+        :type date_range: Optional[Dict[str, Any]]
+        :return: The SearchUserResults domain object.
+        :rtype: SearchUserResults
+        '''
+
+        # Execute the search users event.
+        event = SearchUsers(search_service=self._search_service)
+        return event.execute(
+            query=query,
+            limit=limit,
+            strategy=strategy,
+            date_range=date_range,
+        )
+
+    # * method: search_workspaces
+    def search_workspaces(self,
+             query: str,
+             limit: Optional[int] = None,
+             strategy: Optional[str] = None,
+             date_range: Optional[Dict[str, Any]] = None, workspace_ids: Optional[List[str]] = None, kind: Optional[str] = None) -> SearchWorkspaceResults:
+        '''
+        Search workspaces via the Monday.com cross-entity search namespace.
+
+        :param query: The search query string.
+        :type query: str
+        :param limit: Optional maximum number of results.
+        :type limit: Optional[int]
+        :param strategy: Optional search strategy (SPEED / BALANCED / QUALITY).
+        :type strategy: Optional[str]
+        :param date_range: Optional creation and last-update time window (CrossEntityDateRangeInput).
+        :type date_range: Optional[Dict[str, Any]]
+        :param workspace_ids: Optional workspace ids filter.
+        :type workspace_ids: Optional[List[str]]
+        :param kind: Optional kind filter.
+        :type kind: Optional[str]
+        :return: The SearchWorkspaceResults domain object.
+        :rtype: SearchWorkspaceResults
+        '''
+
+        # Execute the search workspaces event.
+        event = SearchWorkspaces(search_service=self._search_service)
+        return event.execute(
+            query=query,
+            limit=limit,
+            strategy=strategy,
+            date_range=date_range,
+            workspace_ids=workspace_ids,
+            kind=kind,
+        )
 
     # * method: __repr__
     def __repr__(self) -> str:
