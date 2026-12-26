@@ -3,12 +3,12 @@
 # *** imports
 
 # ** core
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 # ** app
 from .settings import MondayContext
-from ..domain.workspace import Workspace
-from ..events.workspace import UpdateWorkspace, DeleteWorkspace
+from ..domain.workspace import Workspace, Folder
+from ..events.workspace import UpdateWorkspace, DeleteWorkspace, QueryFolders, CreateFolder, UpdateFolder, DeleteFolder
 
 
 # *** contexts
@@ -140,3 +140,123 @@ class WorkspaceContext(MondayContext):
 
         # Return this workspace context.
         return self
+
+
+    # * method: get_folders
+    def get_folders(self, ids: List[str] = None, limit: int = 25, page: int = 1) -> List[Folder]:
+        '''
+        Query the folders in this workspace.
+
+        :param ids: Optional list of folder IDs.
+        :type ids: List[str]
+        :param limit: Number of folders to retrieve.
+        :type limit: int
+        :param page: Page number.
+        :type page: int
+        :return: List of folders in this workspace.
+        :rtype: List[Folder]
+        '''
+
+        # Execute the query folders event scoped to this workspace.
+        event = QueryFolders(workspace_service=self._workspace_service)
+        return event.execute(workspace_ids=[self.id], ids=ids, limit=limit, page=page)
+
+    # * method: create_folder
+    def create_folder(self,
+                      name: str,
+                      color: str = None,
+                      parent_folder_id: str = None,
+                      custom_icon: str = None,
+                      font_weight: str = None) -> Folder:
+        '''
+        Create a folder in this workspace.
+
+        :param name: The folder name.
+        :type name: str
+        :param color: Optional folder color (FolderColor).
+        :type color: str
+        :param parent_folder_id: Optional parent folder ID.
+        :type parent_folder_id: str
+        :param custom_icon: Optional folder custom icon (FolderCustomIcon).
+        :type custom_icon: str
+        :param font_weight: Optional folder font weight (FolderFontWeight).
+        :type font_weight: str
+        :return: The created folder.
+        :rtype: Folder
+        '''
+
+        # Execute the create folder event in this workspace.
+        event = CreateFolder(workspace_service=self._workspace_service)
+        return event.execute(
+            name=name,
+            workspace_id=self.id,
+            color=color,
+            parent_folder_id=parent_folder_id,
+            custom_icon=custom_icon,
+            font_weight=font_weight,
+        )
+
+    # * method: update_folder
+    def update_folder(self,
+                      folder_id: str,
+                      name: str = None,
+                      color: str = None,
+                      parent_folder_id: str = None,
+                      workspace_id: str = None,
+                      custom_icon: str = None,
+                      font_weight: str = None,
+                      position: Dict[str, Any] = None,
+                      account_product_id: str = None) -> Folder:
+        '''
+        Update a folder.
+
+        :param folder_id: The folder ID.
+        :type folder_id: str
+        :param name: Optional folder name.
+        :type name: str
+        :param color: Optional folder color (FolderColor).
+        :type color: str
+        :param parent_folder_id: Optional parent folder ID.
+        :type parent_folder_id: str
+        :param workspace_id: Optional destination workspace ID.
+        :type workspace_id: str
+        :param custom_icon: Optional folder custom icon (FolderCustomIcon).
+        :type custom_icon: str
+        :param font_weight: Optional folder font weight (FolderFontWeight).
+        :type font_weight: str
+        :param position: Optional DynamicPosition, e.g. {'object_id': '123', 'object_type': 'Folder', 'is_after': True}.
+        :type position: Dict[str, Any]
+        :param account_product_id: Optional target account product ID.
+        :type account_product_id: str
+        :return: The updated folder.
+        :rtype: Folder
+        '''
+
+        # Execute the update folder event.
+        event = UpdateFolder(workspace_service=self._workspace_service)
+        return event.execute(
+            folder_id=folder_id,
+            name=name,
+            color=color,
+            parent_folder_id=parent_folder_id,
+            workspace_id=workspace_id,
+            custom_icon=custom_icon,
+            font_weight=font_weight,
+            position=position,
+            account_product_id=account_product_id,
+        )
+
+    # * method: delete_folder
+    def delete_folder(self, folder_id: str) -> Folder:
+        '''
+        Delete a folder.
+
+        :param folder_id: The folder ID.
+        :type folder_id: str
+        :return: The deleted folder.
+        :rtype: Folder
+        '''
+
+        # Execute the delete folder event.
+        event = DeleteFolder(workspace_service=self._workspace_service)
+        return event.execute(folder_id=folder_id)

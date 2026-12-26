@@ -8,7 +8,7 @@ from typing import Any, Dict, List, Optional
 # ** app
 from .settings import MondayEvent
 from ..interfaces.workspace import WorkspaceService
-from ..domain.workspace import Workspace
+from ..domain.workspace import Workspace, Folder
 
 
 # *** events
@@ -228,3 +228,235 @@ class DeleteWorkspace(MondayEvent):
 
         # Delete the workspace via the service.
         return self.workspace_service.delete_workspace(workspace_id=workspace_id)
+
+
+# ** event: query_folders
+class QueryFolders(MondayEvent):
+    '''
+    Event to query folders from Monday.com.
+    '''
+
+    # * attribute: workspace_service
+    workspace_service: WorkspaceService
+
+    # * init
+    def __init__(self, workspace_service: WorkspaceService):
+        '''
+        Initialize the QueryFolders event.
+
+        :param workspace_service: The workspace service.
+        :type workspace_service: WorkspaceService
+        '''
+
+        # Set the workspace service dependency.
+        self.workspace_service = workspace_service
+
+    # * method: execute
+    def execute(self,
+                workspace_ids: Optional[List[str]] = None,
+                ids: Optional[List[str]] = None,
+                limit: int = 25,
+                page: int = 1,
+                **kwargs) -> List[Folder]:
+        '''
+        Query folders, optionally filtered by workspace IDs or folder IDs.
+
+        :param workspace_ids: Optional list of workspace IDs.
+        :type workspace_ids: Optional[List[str]]
+        :param ids: Optional list of folder IDs.
+        :type ids: Optional[List[str]]
+        :param limit: Number of folders to retrieve.
+        :type limit: int
+        :param page: Page number.
+        :type page: int
+        :return: List of Folder domain objects.
+        :rtype: List[Folder]
+        '''
+
+        # Query folders from the service.
+        data = self.workspace_service.get_folders(
+            workspace_ids=workspace_ids,
+            ids=ids,
+            limit=limit,
+            page=page,
+        )
+
+        # Return folder domain objects.
+        return [Folder.model_validate(f) for f in data]
+
+
+# ** event: create_folder
+class CreateFolder(MondayEvent):
+    '''
+    Event to create a folder in a workspace.
+    '''
+
+    # * attribute: workspace_service
+    workspace_service: WorkspaceService
+
+    # * init
+    def __init__(self, workspace_service: WorkspaceService):
+        '''
+        Initialize the CreateFolder event.
+
+        :param workspace_service: The workspace service.
+        :type workspace_service: WorkspaceService
+        '''
+
+        # Set the workspace service dependency.
+        self.workspace_service = workspace_service
+
+    # * method: execute
+    def execute(self,
+                name: str,
+                workspace_id: Optional[str] = None,
+                color: Optional[str] = None,
+                parent_folder_id: Optional[str] = None,
+                custom_icon: Optional[str] = None,
+                font_weight: Optional[str] = None,
+                **kwargs) -> Folder:
+        '''
+        Create a folder in a workspace.
+
+        :param name: The folder name.
+        :type name: str
+        :param workspace_id: Optional workspace ID.
+        :type workspace_id: Optional[str]
+        :param color: Optional folder color (FolderColor).
+        :type color: Optional[str]
+        :param parent_folder_id: Optional parent folder ID.
+        :type parent_folder_id: Optional[str]
+        :param custom_icon: Optional folder custom icon (FolderCustomIcon).
+        :type custom_icon: Optional[str]
+        :param font_weight: Optional folder font weight (FolderFontWeight).
+        :type font_weight: Optional[str]
+        :return: The created Folder domain object.
+        :rtype: Folder
+        '''
+
+        # Create the folder via the service.
+        data = self.workspace_service.create_folder(
+            name=name,
+            workspace_id=workspace_id,
+            color=color,
+            parent_folder_id=parent_folder_id,
+            custom_icon=custom_icon,
+            font_weight=font_weight,
+        )
+
+        # Return the folder domain object.
+        return Folder.model_validate(data)
+
+
+# ** event: update_folder
+class UpdateFolder(MondayEvent):
+    '''
+    Event to update a folder.
+    '''
+
+    # * attribute: workspace_service
+    workspace_service: WorkspaceService
+
+    # * init
+    def __init__(self, workspace_service: WorkspaceService):
+        '''
+        Initialize the UpdateFolder event.
+
+        :param workspace_service: The workspace service.
+        :type workspace_service: WorkspaceService
+        '''
+
+        # Set the workspace service dependency.
+        self.workspace_service = workspace_service
+
+    # * method: execute
+    def execute(self,
+                folder_id: str,
+                name: Optional[str] = None,
+                color: Optional[str] = None,
+                parent_folder_id: Optional[str] = None,
+                workspace_id: Optional[str] = None,
+                custom_icon: Optional[str] = None,
+                font_weight: Optional[str] = None,
+                position: Optional[Dict[str, Any]] = None,
+                account_product_id: Optional[str] = None,
+                **kwargs) -> Folder:
+        '''
+        Update a folder.
+
+        :param folder_id: The folder ID.
+        :type folder_id: str
+        :param name: Optional folder name.
+        :type name: Optional[str]
+        :param color: Optional folder color (FolderColor).
+        :type color: Optional[str]
+        :param parent_folder_id: Optional parent folder ID.
+        :type parent_folder_id: Optional[str]
+        :param workspace_id: Optional workspace ID.
+        :type workspace_id: Optional[str]
+        :param custom_icon: Optional folder custom icon (FolderCustomIcon).
+        :type custom_icon: Optional[str]
+        :param font_weight: Optional folder font weight (FolderFontWeight).
+        :type font_weight: Optional[str]
+        :param position: Optional DynamicPosition input.
+        :type position: Optional[Dict[str, Any]]
+        :param account_product_id: Optional target account product ID.
+        :type account_product_id: Optional[str]
+        :return: The updated Folder domain object.
+        :rtype: Folder
+        '''
+
+        # Update the folder via the service.
+        data = self.workspace_service.update_folder(
+            folder_id=folder_id,
+            name=name,
+            color=color,
+            parent_folder_id=parent_folder_id,
+            workspace_id=workspace_id,
+            custom_icon=custom_icon,
+            font_weight=font_weight,
+            position=position,
+            account_product_id=account_product_id,
+        )
+
+        # Return the folder domain object.
+        return Folder.model_validate(data)
+
+
+# ** event: delete_folder
+class DeleteFolder(MondayEvent):
+    '''
+    Event to delete a folder.
+    '''
+
+    # * attribute: workspace_service
+    workspace_service: WorkspaceService
+
+    # * init
+    def __init__(self, workspace_service: WorkspaceService):
+        '''
+        Initialize the DeleteFolder event.
+
+        :param workspace_service: The workspace service.
+        :type workspace_service: WorkspaceService
+        '''
+
+        # Set the workspace service dependency.
+        self.workspace_service = workspace_service
+
+    # * method: execute
+    def execute(self, folder_id: str, **kwargs) -> Folder:
+        '''
+        Delete a folder.
+
+        :param folder_id: The folder ID.
+        :type folder_id: str
+        :return: The deleted Folder domain object.
+        :rtype: Folder
+        '''
+
+        # Delete the folder via the service.
+        data = self.workspace_service.delete_folder(folder_id=folder_id)
+
+        # Return the folder domain object.
+        return Folder.model_validate(data)

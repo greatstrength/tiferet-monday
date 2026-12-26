@@ -327,3 +327,47 @@ def test_workspace_is_default_workspace():
     assert ws.id == '40'
     assert ws.is_default_workspace is True
     assert Workspace.model_validate({'id': '40', 'name': 'Marketing'}).is_default_workspace is None
+
+
+# *** tests: folder domain
+
+# ** test: folder
+def test_folder():
+    from tiferet_monday.domain import Folder
+    from tiferet_monday.domain.board import Board
+    folder = Folder.model_validate({
+        'id': 100,
+        'name': 'Specs',
+        'color': 'BRIGHT_BLUE',
+        'custom_icon': 'WORK',
+        'font_weight': 'FONT_WEIGHT_BOLD',
+        'created_at': '2026-01-01',
+        'owner_id': 5,
+        'workspace': {'id': 10234662, 'name': 'Projects'},
+        'parent': {'id': 99, 'name': 'Parent'},
+        'sub_folders': [{'id': 101, 'name': 'Child'}],
+        'children': [{'id': 18443820909, 'name': 'Project Board'}],
+    })
+    assert folder.id == '100'
+    assert folder.owner_id == '5'
+    assert folder.color == 'BRIGHT_BLUE'
+    assert isinstance(folder.workspace, Workspace)
+    assert folder.workspace.id == '10234662'
+    assert isinstance(folder.parent, Folder)
+    assert folder.parent.name == 'Parent'
+    assert isinstance(folder.sub_folders[0], Folder)
+    assert isinstance(folder.children[0], Board)
+    assert folder.workspace_id is None
+    assert folder.parent_folder_id is None
+
+
+# ** test: folder_defaults
+def test_folder_defaults():
+    from tiferet_monday.domain import Folder
+    folder = Folder.model_validate({'id': '1', 'name': 'Empty', 'workspace_id': '7', 'parent_folder_id': '2'})
+    assert folder.sub_folders == []
+    assert folder.children == []
+    assert folder.parent is None
+    assert folder.workspace is None
+    assert folder.workspace_id == '7'
+    assert folder.parent_folder_id == '2'

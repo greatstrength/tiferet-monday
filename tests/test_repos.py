@@ -1900,3 +1900,110 @@ def test_workspace_delete(mock_post):
     assert repo.delete_workspace(workspace_id='1') == {'id': '1'}
     payload = mock_post.call_args.kwargs['json']
     assert payload['variables'] == {'workspaceId': 1}
+
+
+# *** tests: folder repository
+
+FOLDER_PAYLOAD = {
+    'id': '100',
+    'name': 'Specs',
+    'color': 'BRIGHT_BLUE',
+    'workspace': {'id': '10234662', 'name': 'Projects'},
+}
+
+
+# ** test: get_folders_default
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_folder_get_default(mock_post):
+    mock_post.return_value = _mock_response({'folders': [FOLDER_PAYLOAD]})
+    repo = WorkspaceV2Repository('test_key')
+    result = repo.get_folders()
+    assert result == [FOLDER_PAYLOAD]
+    payload = mock_post.call_args.kwargs['json']
+    assert 'query ($limit: Int!, $page: Int!)' in payload['query']
+    assert 'folders (limit: $limit, page: $page)' in payload['query']
+    assert payload['variables'] == {'limit': 25, 'page': 1}
+    for field in ('id', 'name', 'color', 'custom_icon', 'font_weight', 'created_at', 'owner_id', 'workspace { id name kind }', 'parent { id name }', 'sub_folders { id name }', 'children { id name }'):
+        assert field in payload['query']
+
+
+# ** test: get_folders_with_filters
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_folder_get_with_filters(mock_post):
+    mock_post.return_value = _mock_response({'folders': [FOLDER_PAYLOAD, None]})
+    repo = WorkspaceV2Repository('test_key')
+    result = repo.get_folders(workspace_ids=['10234662'], ids=['100'], limit=10, page=2)
+    assert result == [FOLDER_PAYLOAD]
+    payload = mock_post.call_args.kwargs['json']
+    assert 'query ($limit: Int!, $page: Int!, $ids: [ID!], $workspaceIds: [ID])' in payload['query']
+    assert 'folders (limit: $limit, page: $page, ids: $ids, workspace_ids: $workspaceIds)' in payload['query']
+    assert payload['variables'] == {'limit': 10, 'page': 2, 'ids': [100], 'workspaceIds': [10234662]}
+
+
+# ** test: get_folders_null_payload
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_folder_get_null_payload_returns_empty(mock_post):
+    mock_post.return_value = _mock_response({'folders': None})
+    repo = WorkspaceV2Repository('test_key')
+    assert repo.get_folders(workspace_ids=['1']) == []
+
+
+# ** test: create_folder
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_folder_create(mock_post):
+    mock_post.return_value = _mock_response({'create_folder': FOLDER_PAYLOAD})
+    repo = WorkspaceV2Repository('test_key')
+    result = repo.create_folder(name='Specs', workspace_id='10234662', color='BRIGHT_BLUE', parent_folder_id='99', custom_icon='WORK', font_weight='FONT_WEIGHT_BOLD')
+    assert result == FOLDER_PAYLOAD
+    payload = mock_post.call_args.kwargs['json']
+    assert 'mutation ($name: String!, $workspaceId: ID, $color: FolderColor, $parentFolderId: ID, $customIcon: FolderCustomIcon, $fontWeight: FolderFontWeight)' in payload['query']
+    assert 'create_folder (name: $name, workspace_id: $workspaceId, color: $color, parent_folder_id: $parentFolderId, custom_icon: $customIcon, font_weight: $fontWeight)' in payload['query']
+    assert payload['variables'] == {'name': 'Specs', 'workspaceId': 10234662, 'color': 'BRIGHT_BLUE', 'parentFolderId': 99, 'customIcon': 'WORK', 'fontWeight': 'FONT_WEIGHT_BOLD'}
+
+
+# ** test: create_folder_name_only
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_folder_create_name_only(mock_post):
+    mock_post.return_value = _mock_response({'create_folder': FOLDER_PAYLOAD})
+    repo = WorkspaceV2Repository('test_key')
+    repo.create_folder(name='Specs')
+    payload = mock_post.call_args.kwargs['json']
+    assert 'mutation ($name: String!)' in payload['query']
+    assert payload['variables'] == {'name': 'Specs'}
+
+
+# ** test: update_folder
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_folder_update(mock_post):
+    mock_post.return_value = _mock_response({'update_folder': FOLDER_PAYLOAD})
+    repo = WorkspaceV2Repository('test_key')
+    position = {'object_id': '101', 'object_type': 'Folder', 'is_after': True}
+    result = repo.update_folder(folder_id='100', name='Renamed', color='INDIGO', parent_folder_id='99', workspace_id='10234662', custom_icon='FOLDER', font_weight='FONT_WEIGHT_NORMAL', position=position, account_product_id='55')
+    assert result == FOLDER_PAYLOAD
+    payload = mock_post.call_args.kwargs['json']
+    assert 'mutation ($folderId: ID!, $name: String, $color: FolderColor, $parentFolderId: ID, $workspaceId: ID, $customIcon: FolderCustomIcon, $fontWeight: FolderFontWeight, $position: DynamicPosition, $accountProductId: ID)' in payload['query']
+    assert 'update_folder (folder_id: $folderId, name: $name, color: $color, parent_folder_id: $parentFolderId, workspace_id: $workspaceId, custom_icon: $customIcon, font_weight: $fontWeight, position: $position, account_product_id: $accountProductId)' in payload['query']
+    assert payload['variables'] == {'folderId': 100, 'name': 'Renamed', 'color': 'INDIGO', 'parentFolderId': 99, 'workspaceId': 10234662, 'customIcon': 'FOLDER', 'fontWeight': 'FONT_WEIGHT_NORMAL', 'position': position, 'accountProductId': 55}
+
+
+# ** test: update_folder_partial
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_folder_update_partial(mock_post):
+    mock_post.return_value = _mock_response({'update_folder': FOLDER_PAYLOAD})
+    repo = WorkspaceV2Repository('test_key')
+    repo.update_folder(folder_id='100', name='Renamed')
+    payload = mock_post.call_args.kwargs['json']
+    assert 'mutation ($folderId: ID!, $name: String)' in payload['query']
+    assert payload['variables'] == {'folderId': 100, 'name': 'Renamed'}
+
+
+# ** test: delete_folder
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_folder_delete(mock_post):
+    mock_post.return_value = _mock_response({'delete_folder': FOLDER_PAYLOAD})
+    repo = WorkspaceV2Repository('test_key')
+    assert repo.delete_folder(folder_id='100') == FOLDER_PAYLOAD
+    payload = mock_post.call_args.kwargs['json']
+    assert 'mutation ($folderId: ID!)' in payload['query']
+    assert 'delete_folder (folder_id: $folderId)' in payload['query']
+    assert payload['variables'] == {'folderId': 100}

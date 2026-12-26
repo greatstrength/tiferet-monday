@@ -7,7 +7,7 @@ from .settings import MondayDomainObject
 from .board import Board, Column, Group
 from .item import Item, ItemPage, Update, Reply, Like, UpdatePin, BulkItemOperationResult
 from .user import User, Team, Account
-from .workspace import Workspace
+from .workspace import Workspace, Folder
 from .tag import Tag
 from .webhook import Webhook
 from .asset import Asset, FileInput

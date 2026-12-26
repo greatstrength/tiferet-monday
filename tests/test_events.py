@@ -1319,3 +1319,66 @@ def test_workspace_events_exported():
     from tiferet_monday import events
     for name in ('GetWorkspaces', 'GetWorkspace', 'CreateWorkspace', 'UpdateWorkspace', 'DeleteWorkspace'):
         assert hasattr(events, name)
+
+
+# *** tests: folder events
+
+FOLDER_EVENT_PAYLOAD = {
+    'id': '100',
+    'name': 'Specs',
+    'workspace': {'id': '10234662', 'name': 'Projects'},
+}
+
+
+# ** test: query_folders
+def test_query_folders_event():
+    from tiferet_monday.events.workspace import QueryFolders
+    from tiferet_monday.domain.workspace import Folder
+    svc = Mock()
+    svc.get_folders.return_value = [FOLDER_EVENT_PAYLOAD]
+    result = QueryFolders(workspace_service=svc).execute(workspace_ids=['10234662'], ids=['100'], limit=10, page=2)
+    assert isinstance(result[0], Folder)
+    assert result[0].workspace.name == 'Projects'
+    svc.get_folders.assert_called_once_with(workspace_ids=['10234662'], ids=['100'], limit=10, page=2)
+
+
+# ** test: create_folder
+def test_create_folder_event():
+    from tiferet_monday.events.workspace import CreateFolder
+    from tiferet_monday.domain.workspace import Folder
+    svc = Mock()
+    svc.create_folder.return_value = FOLDER_EVENT_PAYLOAD
+    result = CreateFolder(workspace_service=svc).execute(name='Specs', workspace_id='10234662', color='BRIGHT_BLUE')
+    assert isinstance(result, Folder)
+    svc.create_folder.assert_called_once_with(name='Specs', workspace_id='10234662', color='BRIGHT_BLUE', parent_folder_id=None, custom_icon=None, font_weight=None)
+
+
+# ** test: update_folder
+def test_update_folder_event():
+    from tiferet_monday.events.workspace import UpdateFolder
+    from tiferet_monday.domain.workspace import Folder
+    svc = Mock()
+    svc.update_folder.return_value = dict(FOLDER_EVENT_PAYLOAD, name='Renamed')
+    position = {'object_id': '101', 'object_type': 'Folder', 'is_after': False}
+    result = UpdateFolder(workspace_service=svc).execute(folder_id='100', name='Renamed', position=position)
+    assert isinstance(result, Folder)
+    assert result.name == 'Renamed'
+    svc.update_folder.assert_called_once_with(folder_id='100', name='Renamed', color=None, parent_folder_id=None, workspace_id=None, custom_icon=None, font_weight=None, position=position, account_product_id=None)
+
+
+# ** test: delete_folder
+def test_delete_folder_event():
+    from tiferet_monday.events.workspace import DeleteFolder
+    from tiferet_monday.domain.workspace import Folder
+    svc = Mock()
+    svc.delete_folder.return_value = FOLDER_EVENT_PAYLOAD
+    result = DeleteFolder(workspace_service=svc).execute(folder_id='100')
+    assert isinstance(result, Folder)
+    svc.delete_folder.assert_called_once_with(folder_id='100')
+
+
+# ** test: folder_events_exported
+def test_folder_events_exported():
+    from tiferet_monday import events
+    for name in ('QueryFolders', 'CreateFolder', 'UpdateFolder', 'DeleteFolder'):
+        assert hasattr(events, name)

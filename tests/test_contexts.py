@@ -1521,3 +1521,109 @@ def test_monday_context_wires_workspace_service():
     from tiferet_monday.repos.workspace import WorkspaceV2Repository
     app = MondayApp(api_key='test_key')
     assert isinstance(app._workspace_service, WorkspaceV2Repository)
+
+
+# *** tests: folder contexts
+
+FOLDER_CONTEXT_PAYLOAD = {
+    'id': '100',
+    'name': 'Specs',
+    'workspace': {'id': '10234662', 'name': 'Projects'},
+}
+
+
+# ** test: workspace_context_get_folders
+def test_workspace_context_get_folders():
+    from tiferet_monday.domain.workspace import Folder
+    svc = Mock()
+    svc.get_folders.return_value = [FOLDER_CONTEXT_PAYLOAD]
+    ctx = _workspace_context(svc)
+    result = ctx.get_folders(limit=10)
+    assert isinstance(result[0], Folder)
+    svc.get_folders.assert_called_once_with(workspace_ids=['10234662'], ids=None, limit=10, page=1)
+
+
+# ** test: workspace_context_create_folder
+def test_workspace_context_create_folder():
+    from tiferet_monday.domain.workspace import Folder
+    svc = Mock()
+    svc.create_folder.return_value = FOLDER_CONTEXT_PAYLOAD
+    ctx = _workspace_context(svc)
+    result = ctx.create_folder('Specs', color='BRIGHT_BLUE')
+    assert isinstance(result, Folder)
+    svc.create_folder.assert_called_once_with(name='Specs', workspace_id='10234662', color='BRIGHT_BLUE', parent_folder_id=None, custom_icon=None, font_weight=None)
+
+
+# ** test: workspace_context_update_folder
+def test_workspace_context_update_folder():
+    from tiferet_monday.domain.workspace import Folder
+    svc = Mock()
+    svc.update_folder.return_value = dict(FOLDER_CONTEXT_PAYLOAD, name='Renamed')
+    ctx = _workspace_context(svc)
+    result = ctx.update_folder('100', name='Renamed')
+    assert isinstance(result, Folder)
+    assert result.name == 'Renamed'
+    svc.update_folder.assert_called_once_with(folder_id='100', name='Renamed', color=None, parent_folder_id=None, workspace_id=None, custom_icon=None, font_weight=None, position=None, account_product_id=None)
+
+
+# ** test: workspace_context_delete_folder
+def test_workspace_context_delete_folder():
+    from tiferet_monday.domain.workspace import Folder
+    svc = Mock()
+    svc.delete_folder.return_value = FOLDER_CONTEXT_PAYLOAD
+    ctx = _workspace_context(svc)
+    result = ctx.delete_folder('100')
+    assert isinstance(result, Folder)
+    svc.delete_folder.assert_called_once_with(folder_id='100')
+
+
+# ** test: monday_app_get_folders
+def test_monday_app_get_folders():
+    from tiferet_monday import MondayApp
+    from tiferet_monday.domain.workspace import Folder
+    svc = Mock()
+    svc.get_folders.return_value = [FOLDER_CONTEXT_PAYLOAD]
+    app = MondayApp(api_key='test_key')
+    app._workspace_service = svc
+    result = app.get_folders(limit=10)
+    assert isinstance(result[0], Folder)
+    svc.get_folders.assert_called_once_with(workspace_ids=None, ids=None, limit=10, page=1)
+
+
+# ** test: monday_app_create_folder
+def test_monday_app_create_folder():
+    from tiferet_monday import MondayApp
+    from tiferet_monday.domain.workspace import Folder
+    svc = Mock()
+    svc.create_folder.return_value = FOLDER_CONTEXT_PAYLOAD
+    app = MondayApp(api_key='test_key')
+    app._workspace_service = svc
+    result = app.create_folder(name='Specs', workspace_id='10234662')
+    assert isinstance(result, Folder)
+    svc.create_folder.assert_called_once_with(name='Specs', workspace_id='10234662', color=None, parent_folder_id=None, custom_icon=None, font_weight=None)
+
+
+# ** test: monday_app_update_folder
+def test_monday_app_update_folder():
+    from tiferet_monday import MondayApp
+    from tiferet_monday.domain.workspace import Folder
+    svc = Mock()
+    svc.update_folder.return_value = FOLDER_CONTEXT_PAYLOAD
+    app = MondayApp(api_key='test_key')
+    app._workspace_service = svc
+    result = app.update_folder('100', parent_folder_id='99')
+    assert isinstance(result, Folder)
+    svc.update_folder.assert_called_once_with(folder_id='100', name=None, color=None, parent_folder_id='99', workspace_id=None, custom_icon=None, font_weight=None, position=None, account_product_id=None)
+
+
+# ** test: monday_app_delete_folder
+def test_monday_app_delete_folder():
+    from tiferet_monday import MondayApp
+    from tiferet_monday.domain.workspace import Folder
+    svc = Mock()
+    svc.delete_folder.return_value = FOLDER_CONTEXT_PAYLOAD
+    app = MondayApp(api_key='test_key')
+    app._workspace_service = svc
+    result = app.delete_folder('100')
+    assert isinstance(result, Folder)
+    svc.delete_folder.assert_called_once_with(folder_id='100')

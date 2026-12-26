@@ -52,4 +52,8 @@ from .workspace import (
     CreateWorkspace,
     UpdateWorkspace,
     DeleteWorkspace,
+    QueryFolders,
+    CreateFolder,
+    UpdateFolder,
+    DeleteFolder,
 )

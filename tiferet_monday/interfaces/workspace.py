@@ -99,3 +99,106 @@ class WorkspaceService(MondayService):
         :rtype: dict
         '''
         raise NotImplementedError()
+
+    # * method: get_folders
+    @abstractmethod
+    def get_folders(self,
+                    workspace_ids: Optional[List[str]] = None,
+                    ids: Optional[List[str]] = None,
+                    limit: int = 25,
+                    page: int = 1) -> List[dict]:
+        '''
+        Query folders, optionally filtered by workspace IDs or folder IDs.
+
+        :param workspace_ids: Optional list of workspace IDs.
+        :type workspace_ids: Optional[List[str]]
+        :param ids: Optional list of folder IDs.
+        :type ids: Optional[List[str]]
+        :param limit: Number of folders to retrieve.
+        :type limit: int
+        :param page: Page number.
+        :type page: int
+        :return: List of folder data dicts.
+        :rtype: List[dict]
+        '''
+        raise NotImplementedError()
+
+    # * method: create_folder
+    @abstractmethod
+    def create_folder(self,
+                      name: str,
+                      workspace_id: Optional[str] = None,
+                      color: Optional[str] = None,
+                      parent_folder_id: Optional[str] = None,
+                      custom_icon: Optional[str] = None,
+                      font_weight: Optional[str] = None) -> dict:
+        '''
+        Create a folder in a workspace.
+
+        :param name: The folder name.
+        :type name: str
+        :param workspace_id: Optional workspace ID.
+        :type workspace_id: Optional[str]
+        :param color: Optional folder color (FolderColor).
+        :type color: Optional[str]
+        :param parent_folder_id: Optional parent folder ID.
+        :type parent_folder_id: Optional[str]
+        :param custom_icon: Optional folder custom icon (FolderCustomIcon).
+        :type custom_icon: Optional[str]
+        :param font_weight: Optional folder font weight (FolderFontWeight).
+        :type font_weight: Optional[str]
+        :return: The created folder data.
+        :rtype: dict
+        '''
+        raise NotImplementedError()
+
+    # * method: update_folder
+    @abstractmethod
+    def update_folder(self,
+                      folder_id: str,
+                      name: Optional[str] = None,
+                      color: Optional[str] = None,
+                      parent_folder_id: Optional[str] = None,
+                      workspace_id: Optional[str] = None,
+                      custom_icon: Optional[str] = None,
+                      font_weight: Optional[str] = None,
+                      position: Optional[Dict[str, Any]] = None,
+                      account_product_id: Optional[str] = None) -> dict:
+        '''
+        Update a folder.
+
+        :param folder_id: The folder ID.
+        :type folder_id: str
+        :param name: Optional folder name.
+        :type name: Optional[str]
+        :param color: Optional folder color (FolderColor).
+        :type color: Optional[str]
+        :param parent_folder_id: Optional parent folder ID.
+        :type parent_folder_id: Optional[str]
+        :param workspace_id: Optional workspace ID.
+        :type workspace_id: Optional[str]
+        :param custom_icon: Optional folder custom icon (FolderCustomIcon).
+        :type custom_icon: Optional[str]
+        :param font_weight: Optional folder font weight (FolderFontWeight).
+        :type font_weight: Optional[str]
+        :param position: Optional DynamicPosition, e.g. {'object_id': '123', 'object_type': 'Folder', 'is_after': True}.
+        :type position: Optional[Dict[str, Any]]
+        :param account_product_id: Optional target account product ID.
+        :type account_product_id: Optional[str]
+        :return: The updated folder data.
+        :rtype: dict
+        '''
+        raise NotImplementedError()
+
+    # * method: delete_folder
+    @abstractmethod
+    def delete_folder(self, folder_id: str) -> dict:
+        '''
+        Delete a folder.
+
+        :param folder_id: The folder ID.
+        :type folder_id: str
+        :return: The deleted folder data.
+        :rtype: dict
+        '''
+        raise NotImplementedError()
