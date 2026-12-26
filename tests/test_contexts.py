@@ -355,3 +355,73 @@ def test_board_context_delete():
     assert isinstance(result, BoardContext)
     assert result.state == 'deleted'
     svc.delete_board.assert_called_once_with(board_id='1')
+
+
+# *** tests: board context groups
+
+# ** test: create_group
+def test_board_context_create_group():
+    from tiferet_monday.domain.board import Group
+    svc = Mock()
+    svc.create_group.return_value = {'id': 'topics', 'title': 'Active', 'color': '#579bfc'}
+    ctx = _board_context(svc)
+    result = ctx.create_group('Active', group_color='#579bfc')
+    assert isinstance(result, Group)
+    assert result.name == 'Active'
+    svc.create_group.assert_called_once_with(
+        board_id='1',
+        group_name='Active',
+        group_color='#579bfc',
+        position_relative_method=None,
+        relative_to=None,
+    )
+
+
+# ** test: update_group
+def test_board_context_update_group():
+    from tiferet_monday.domain.board import Group
+    svc = Mock()
+    svc.update_group.return_value = {'id': 'topics', 'title': 'Renamed'}
+    ctx = _board_context(svc)
+    result = ctx.update_group('topics', 'title', 'Renamed')
+    assert isinstance(result, Group)
+    assert result.name == 'Renamed'
+    svc.update_group.assert_called_once_with(
+        board_id='1', group_id='topics', group_attribute='title', new_value='Renamed'
+    )
+
+
+# ** test: duplicate_group
+def test_board_context_duplicate_group():
+    from tiferet_monday.domain.board import Group
+    svc = Mock()
+    svc.duplicate_group.return_value = {'id': 'copy', 'title': 'Copy'}
+    ctx = _board_context(svc)
+    result = ctx.duplicate_group('topics', group_title='Copy', add_to_top=False)
+    assert isinstance(result, Group)
+    assert result.id == 'copy'
+    svc.duplicate_group.assert_called_once_with(
+        board_id='1', group_id='topics', group_title='Copy', add_to_top=False
+    )
+
+
+# ** test: archive_group
+def test_board_context_archive_group():
+    from tiferet_monday.domain.board import Group
+    svc = Mock()
+    svc.archive_group.return_value = {'id': 'topics', 'title': 'Active'}
+    ctx = _board_context(svc)
+    result = ctx.archive_group('topics')
+    assert isinstance(result, Group)
+    svc.archive_group.assert_called_once_with(board_id='1', group_id='topics')
+
+
+# ** test: delete_group
+def test_board_context_delete_group():
+    from tiferet_monday.domain.board import Group
+    svc = Mock()
+    svc.delete_group.return_value = {'id': 'topics', 'title': 'Active'}
+    ctx = _board_context(svc)
+    result = ctx.delete_group('topics')
+    assert isinstance(result, Group)
+    svc.delete_group.assert_called_once_with(board_id='1', group_id='topics')

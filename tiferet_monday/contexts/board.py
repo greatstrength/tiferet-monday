@@ -23,6 +23,11 @@ from ..events.board import (
     UpdateBoard,
     DuplicateBoard,
     DeleteBoard,
+    CreateBoardGroup,
+    UpdateBoardGroup,
+    DuplicateBoardGroup,
+    ArchiveBoardGroup,
+    DeleteBoardGroup,
 )
 
 
@@ -379,6 +384,112 @@ class BoardContext(MondayContext):
 
         # Return the deleted board context.
         return self._wrap_board(board)
+
+
+    # * method: create_group
+    def create_group(self, group_name: str, group_color: str = None, position_relative_method: str = None, relative_to: str = None) -> Group:
+        '''
+        Create a group in this board.
+
+        :param group_name: The group name.
+        :type group_name: str
+        :param group_color: Optional group color.
+        :type group_color: str
+        :param position_relative_method: Optional relative position method (before_at / after_at).
+        :type position_relative_method: str
+        :param relative_to: Optional group ID to position next to.
+        :type relative_to: str
+        :return: The created group.
+        :rtype: Group
+        '''
+
+        # Execute the create board group event.
+        event = CreateBoardGroup(board_service=self._board_service)
+        return event.execute(
+            board_id=self.id,
+            group_name=group_name,
+            group_color=group_color,
+            position_relative_method=position_relative_method,
+            relative_to=relative_to,
+        )
+
+    # * method: update_group
+    def update_group(self, group_id: str, group_attribute: str, new_value: str) -> Group:
+        '''
+        Update a single attribute on a group in this board.
+
+        :param group_id: The group ID.
+        :type group_id: str
+        :param group_attribute: The group attribute to update (title / color / position / relative_position_after / relative_position_before).
+        :type group_attribute: str
+        :param new_value: The new attribute value.
+        :type new_value: str
+        :return: The updated group.
+        :rtype: Group
+        '''
+
+        # Execute the update board group event.
+        event = UpdateBoardGroup(board_service=self._board_service)
+        return event.execute(
+            board_id=self.id,
+            group_id=group_id,
+            group_attribute=group_attribute,
+            new_value=new_value,
+        )
+
+    # * method: duplicate_group
+    def duplicate_group(self, group_id: str, group_title: str = None, add_to_top: bool = None) -> Group:
+        '''
+        Duplicate a group in this board.
+
+        :param group_id: The group ID.
+        :type group_id: str
+        :param group_title: Optional title for the duplicated group.
+        :type group_title: str
+        :param add_to_top: Optional flag to add the duplicated group at the top.
+        :type add_to_top: bool
+        :return: The duplicated group.
+        :rtype: Group
+        '''
+
+        # Execute the duplicate board group event.
+        event = DuplicateBoardGroup(board_service=self._board_service)
+        return event.execute(
+            board_id=self.id,
+            group_id=group_id,
+            group_title=group_title,
+            add_to_top=add_to_top,
+        )
+
+    # * method: archive_group
+    def archive_group(self, group_id: str) -> Group:
+        '''
+        Archive a group in this board.
+
+        :param group_id: The group ID.
+        :type group_id: str
+        :return: The archived group.
+        :rtype: Group
+        '''
+
+        # Execute the archive board group event.
+        event = ArchiveBoardGroup(board_service=self._board_service)
+        return event.execute(board_id=self.id, group_id=group_id)
+
+    # * method: delete_group
+    def delete_group(self, group_id: str) -> Group:
+        '''
+        Delete a group in this board.
+
+        :param group_id: The group ID.
+        :type group_id: str
+        :return: The deleted group.
+        :rtype: Group
+        '''
+
+        # Execute the delete board group event.
+        event = DeleteBoardGroup(board_service=self._board_service)
+        return event.execute(board_id=self.id, group_id=group_id)
 
     # * method: __repr__
     def __repr__(self) -> str:

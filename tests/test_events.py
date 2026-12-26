@@ -435,3 +435,76 @@ def test_delete_board_event():
     assert isinstance(result, Board)
     assert result.state == 'deleted'
     svc.delete_board.assert_called_once_with(board_id='1')
+
+
+# *** tests: board group events
+
+GROUP_PAYLOAD = {'id': 'topics', 'title': 'Active', 'position': '1', 'color': '#579bfc'}
+
+
+# ** test: create_board_group_event
+def test_create_board_group_event():
+    from tiferet_monday.events.board import CreateBoardGroup
+    svc = Mock()
+    svc.create_group.return_value = GROUP_PAYLOAD
+    result = CreateBoardGroup(board_service=svc).execute(board_id='1', group_name='Active')
+    assert isinstance(result, Group)
+    assert result.name == 'Active'
+    svc.create_group.assert_called_once_with(
+        board_id='1',
+        group_name='Active',
+        group_color=None,
+        position_relative_method=None,
+        relative_to=None,
+    )
+
+
+# ** test: update_board_group_event
+def test_update_board_group_event():
+    from tiferet_monday.events.board import UpdateBoardGroup
+    svc = Mock()
+    svc.update_group.return_value = dict(GROUP_PAYLOAD, title='Renamed')
+    result = UpdateBoardGroup(board_service=svc).execute(
+        board_id='1', group_id='topics', group_attribute='title', new_value='Renamed'
+    )
+    assert isinstance(result, Group)
+    assert result.name == 'Renamed'
+    svc.update_group.assert_called_once_with(
+        board_id='1', group_id='topics', group_attribute='title', new_value='Renamed'
+    )
+
+
+# ** test: duplicate_board_group_event
+def test_duplicate_board_group_event():
+    from tiferet_monday.events.board import DuplicateBoardGroup
+    svc = Mock()
+    svc.duplicate_group.return_value = dict(GROUP_PAYLOAD, id='copy', title='Copy')
+    result = DuplicateBoardGroup(board_service=svc).execute(
+        board_id='1', group_id='topics', group_title='Copy', add_to_top=True
+    )
+    assert isinstance(result, Group)
+    assert result.id == 'copy'
+    svc.duplicate_group.assert_called_once_with(
+        board_id='1', group_id='topics', group_title='Copy', add_to_top=True
+    )
+
+
+# ** test: archive_board_group_event
+def test_archive_board_group_event():
+    from tiferet_monday.events.board import ArchiveBoardGroup
+    svc = Mock()
+    svc.archive_group.return_value = GROUP_PAYLOAD
+    result = ArchiveBoardGroup(board_service=svc).execute(board_id='1', group_id='topics')
+    assert isinstance(result, Group)
+    assert result.id == 'topics'
+    svc.archive_group.assert_called_once_with(board_id='1', group_id='topics')
+
+
+# ** test: delete_board_group_event
+def test_delete_board_group_event():
+    from tiferet_monday.events.board import DeleteBoardGroup
+    svc = Mock()
+    svc.delete_group.return_value = GROUP_PAYLOAD
+    result = DeleteBoardGroup(board_service=svc).execute(board_id='1', group_id='topics')
+    assert isinstance(result, Group)
+    svc.delete_group.assert_called_once_with(board_id='1', group_id='topics')

@@ -439,3 +439,113 @@ def test_board_delete(mock_post):
     assert 'delete_board (board_id: $boardId)' in payload['query']
     assert 'name' in payload['query']
     assert payload['variables'] == {'boardId': 1}
+
+
+# *** tests: board group mutations
+
+GROUP_FIELDS = {
+    'id': 'topics',
+    'title': 'Active',
+    'position': '1',
+    'color': '#579bfc',
+    'archived': False,
+    'deleted': False,
+}
+
+
+# ** test: create_group
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_board_create_group(mock_post):
+    mock_post.return_value = _mock_response({'create_group': GROUP_FIELDS})
+    repo = BoardV2Repository('test_key')
+    result = repo.create_group(
+        board_id='1',
+        group_name='Active',
+        group_color='#579bfc',
+        position_relative_method='after_at',
+        relative_to='topics',
+    )
+    assert result['title'] == 'Active'
+    assert result['color'] == '#579bfc'
+    payload = mock_post.call_args.kwargs['json']
+    assert 'create_group (' in payload['query']
+    assert '$positionRelativeMethod: PositionRelative' in payload['query']
+    for field in ('id', 'title', 'position', 'color'):
+        assert field in payload['query']
+    assert payload['variables'] == {
+        'boardId': 1,
+        'groupName': 'Active',
+        'groupColor': '#579bfc',
+        'positionRelativeMethod': 'after_at',
+        'relativeTo': 'topics',
+    }
+
+
+# ** test: create_group_defaults
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_board_create_group_defaults(mock_post):
+    mock_post.return_value = _mock_response({'create_group': GROUP_FIELDS})
+    repo = BoardV2Repository('test_key')
+    repo.create_group(board_id='1', group_name='Active')
+    payload = mock_post.call_args.kwargs['json']
+    assert payload['variables'] == {'boardId': 1, 'groupName': 'Active'}
+
+
+# ** test: update_group
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_board_update_group(mock_post):
+    mock_post.return_value = _mock_response({'update_group': dict(GROUP_FIELDS, title='Renamed')})
+    repo = BoardV2Repository('test_key')
+    result = repo.update_group(board_id='1', group_id='topics', group_attribute='title', new_value='Renamed')
+    assert result['title'] == 'Renamed'
+    payload = mock_post.call_args.kwargs['json']
+    assert 'update_group (board_id: $boardId, group_id: $groupId, group_attribute: $groupAttribute, new_value: $newValue)' in payload['query']
+    assert '$groupAttribute: GroupAttributes!' in payload['query']
+    assert '$groupId: String!' in payload['query']
+    assert payload['variables'] == {
+        'boardId': 1,
+        'groupId': 'topics',
+        'groupAttribute': 'title',
+        'newValue': 'Renamed',
+    }
+
+
+# ** test: duplicate_group
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_board_duplicate_group(mock_post):
+    mock_post.return_value = _mock_response({'duplicate_group': dict(GROUP_FIELDS, id='copy', title='Copy')})
+    repo = BoardV2Repository('test_key')
+    result = repo.duplicate_group(board_id='1', group_id='topics', group_title='Copy', add_to_top=True)
+    assert result['id'] == 'copy'
+    payload = mock_post.call_args.kwargs['json']
+    assert 'duplicate_group (board_id: $boardId, group_id: $groupId, group_title: $groupTitle, add_to_top: $addToTop)' in payload['query']
+    assert payload['variables'] == {
+        'boardId': 1,
+        'groupId': 'topics',
+        'groupTitle': 'Copy',
+        'addToTop': True,
+    }
+
+
+# ** test: archive_group
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_board_archive_group(mock_post):
+    mock_post.return_value = _mock_response({'archive_group': dict(GROUP_FIELDS, archived=True)})
+    repo = BoardV2Repository('test_key')
+    result = repo.archive_group(board_id='1', group_id='topics')
+    assert result['archived'] is True
+    payload = mock_post.call_args.kwargs['json']
+    assert 'archive_group (board_id: $boardId, group_id: $groupId)' in payload['query']
+    assert payload['variables'] == {'boardId': 1, 'groupId': 'topics'}
+
+
+# ** test: delete_group
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_board_delete_group(mock_post):
+    mock_post.return_value = _mock_response({'delete_group': dict(GROUP_FIELDS, deleted=True)})
+    repo = BoardV2Repository('test_key')
+    result = repo.delete_group(board_id='1', group_id='topics')
+    assert result['deleted'] is True
+    payload = mock_post.call_args.kwargs['json']
+    assert 'delete_group (board_id: $boardId, group_id: $groupId)' in payload['query']
+    assert payload['variables'] == {'boardId': 1, 'groupId': 'topics'}

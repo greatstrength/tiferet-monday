@@ -518,3 +518,237 @@ class DeleteBoard(MondayEvent):
 
         # Return the board domain object.
         return Board.model_validate(data)
+
+# ** event: create_board_group
+class CreateBoardGroup(MondayEvent):
+    '''
+    Event to create a group in a board.
+    '''
+
+    # * attribute: board_service
+    board_service: BoardService
+
+    # * init
+    def __init__(self, board_service: BoardService):
+        '''
+        Initialize the CreateBoardGroup event.
+
+        :param board_service: The board service.
+        :type board_service: BoardService
+        '''
+
+        # Set the board service dependency.
+        self.board_service = board_service
+
+    # * method: execute
+    def execute(self, board_id: str, group_name: str, group_color: str = None, position_relative_method: str = None, relative_to: str = None, **kwargs) -> Group:
+        '''
+        Create a group in a board.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param group_name: The group name.
+        :type group_name: str
+        :param group_color: Optional group color.
+        :type group_color: str
+        :param position_relative_method: Optional relative position method (before_at / after_at).
+        :type position_relative_method: str
+        :param relative_to: Optional group ID to position next to.
+        :type relative_to: str
+        :return: The created group.
+        :rtype: Group
+        '''
+
+        # Create the group via the service.
+        data = self.board_service.create_group(
+            board_id=board_id,
+            group_name=group_name,
+            group_color=group_color,
+            position_relative_method=position_relative_method,
+            relative_to=relative_to,
+        )
+
+        # Return the group domain object.
+        return Group.model_validate(data)
+
+
+# ** event: update_board_group
+class UpdateBoardGroup(MondayEvent):
+    '''
+    Event to update a single group attribute.
+    '''
+
+    # * attribute: board_service
+    board_service: BoardService
+
+    # * init
+    def __init__(self, board_service: BoardService):
+        '''
+        Initialize the UpdateBoardGroup event.
+
+        :param board_service: The board service.
+        :type board_service: BoardService
+        '''
+
+        # Set the board service dependency.
+        self.board_service = board_service
+
+    # * method: execute
+    def execute(self, board_id: str, group_id: str, group_attribute: str, new_value: str, **kwargs) -> Group:
+        '''
+        Update a single group attribute.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param group_id: The group ID.
+        :type group_id: str
+        :param group_attribute: The group attribute to update.
+        :type group_attribute: str
+        :param new_value: The new attribute value.
+        :type new_value: str
+        :return: The updated group.
+        :rtype: Group
+        '''
+
+        # Update the group via the service.
+        data = self.board_service.update_group(
+            board_id=board_id,
+            group_id=group_id,
+            group_attribute=group_attribute,
+            new_value=new_value,
+        )
+
+        # Return the group domain object.
+        return Group.model_validate(data)
+
+
+# ** event: duplicate_board_group
+class DuplicateBoardGroup(MondayEvent):
+    '''
+    Event to duplicate a group in a board.
+    '''
+
+    # * attribute: board_service
+    board_service: BoardService
+
+    # * init
+    def __init__(self, board_service: BoardService):
+        '''
+        Initialize the DuplicateBoardGroup event.
+
+        :param board_service: The board service.
+        :type board_service: BoardService
+        '''
+
+        # Set the board service dependency.
+        self.board_service = board_service
+
+    # * method: execute
+    def execute(self, board_id: str, group_id: str, group_title: str = None, add_to_top: bool = None, **kwargs) -> Group:
+        '''
+        Duplicate a group in a board.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param group_id: The group ID.
+        :type group_id: str
+        :param group_title: Optional title for the duplicated group.
+        :type group_title: str
+        :param add_to_top: Optional flag to add the duplicated group at the top.
+        :type add_to_top: bool
+        :return: The duplicated group.
+        :rtype: Group
+        '''
+
+        # Duplicate the group via the service.
+        data = self.board_service.duplicate_group(
+            board_id=board_id,
+            group_id=group_id,
+            group_title=group_title,
+            add_to_top=add_to_top,
+        )
+
+        # Return the group domain object.
+        return Group.model_validate(data)
+
+
+# ** event: archive_board_group
+class ArchiveBoardGroup(MondayEvent):
+    '''
+    Event to archive a group in a board.
+    '''
+
+    # * attribute: board_service
+    board_service: BoardService
+
+    # * init
+    def __init__(self, board_service: BoardService):
+        '''
+        Initialize the ArchiveBoardGroup event.
+
+        :param board_service: The board service.
+        :type board_service: BoardService
+        '''
+
+        # Set the board service dependency.
+        self.board_service = board_service
+
+    # * method: execute
+    def execute(self, board_id: str, group_id: str, **kwargs) -> Group:
+        '''
+        Archive a group in a board.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param group_id: The group ID.
+        :type group_id: str
+        :return: The archived group.
+        :rtype: Group
+        '''
+
+        # Archive the group via the service.
+        data = self.board_service.archive_group(board_id=board_id, group_id=group_id)
+
+        # Return the group domain object.
+        return Group.model_validate(data)
+
+
+# ** event: delete_board_group
+class DeleteBoardGroup(MondayEvent):
+    '''
+    Event to delete a group in a board.
+    '''
+
+    # * attribute: board_service
+    board_service: BoardService
+
+    # * init
+    def __init__(self, board_service: BoardService):
+        '''
+        Initialize the DeleteBoardGroup event.
+
+        :param board_service: The board service.
+        :type board_service: BoardService
+        '''
+
+        # Set the board service dependency.
+        self.board_service = board_service
+
+    # * method: execute
+    def execute(self, board_id: str, group_id: str, **kwargs) -> Group:
+        '''
+        Delete a group in a board.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param group_id: The group ID.
+        :type group_id: str
+        :return: The deleted group.
+        :rtype: Group
+        '''
+
+        # Delete the group via the service.
+        data = self.board_service.delete_group(board_id=board_id, group_id=group_id)
+
+        # Return the group domain object.
+        return Group.model_validate(data)

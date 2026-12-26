@@ -393,7 +393,7 @@ class BoardV2Repository(BoardService, MondayApiV2Repository):
         )
 
     # * method: create_group
-    def create_group(self, board_id: str, group_name: str) -> dict:
+    def create_group(self, board_id: str, group_name: str, group_color: str = None, position_relative_method: str = None, relative_to: str = None) -> dict:
         '''
         Create a group in a board.
 
@@ -405,23 +405,187 @@ class BoardV2Repository(BoardService, MondayApiV2Repository):
         :rtype: dict
         '''
 
+        # Build variables, omitting unset optional arguments.
+        variables = {
+            'boardId': int(board_id),
+            'groupName': group_name,
+        }
+        if group_color is not None:
+            variables['groupColor'] = group_color
+        if position_relative_method is not None:
+            variables['positionRelativeMethod'] = position_relative_method
+        if relative_to is not None:
+            variables['relativeTo'] = relative_to
+
         # Execute the mutation.
         return self.execute_query(
             query="""
-                mutation ($boardId: ID!, $groupName: String!) {
-                    create_group (board_id: $boardId, group_name: $groupName) {
+                mutation ($boardId: ID!, $groupName: String!, $groupColor: String, $positionRelativeMethod: PositionRelative, $relativeTo: String) {
+                    create_group (board_id: $boardId, group_name: $groupName, group_color: $groupColor, position_relative_method: $positionRelativeMethod, relative_to: $relativeTo) {
                         id
                         title
                         position
                         color
+                        archived
+                        deleted
+                    }
+                }
+            """,
+            variables=variables,
+            start_node=lambda data: data.get('create_group', {}),
+        )
+
+    # * method: update_group
+    def update_group(self, board_id: str, group_id: str, group_attribute: str, new_value: str) -> dict:
+        '''
+        Update a single group attribute.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param group_id: The group ID.
+        :type group_id: str
+        :param group_attribute: The group attribute to update (title / color / position / relative_position_after / relative_position_before).
+        :type group_attribute: str
+        :param new_value: The new attribute value.
+        :type new_value: str
+        :return: The updated group data.
+        :rtype: dict
+        '''
+
+        # Execute the mutation.
+        return self.execute_query(
+            query="""
+                mutation ($boardId: ID!, $groupId: String!, $groupAttribute: GroupAttributes!, $newValue: String!) {
+                    update_group (board_id: $boardId, group_id: $groupId, group_attribute: $groupAttribute, new_value: $newValue) {
+                        id
+                        title
+                        position
+                        color
+                        archived
+                        deleted
                     }
                 }
             """,
             variables={
                 'boardId': int(board_id),
-                'groupName': group_name,
+                'groupId': group_id,
+                'groupAttribute': group_attribute,
+                'newValue': new_value,
             },
-            start_node=lambda data: data.get('create_group', {}),
+            start_node=lambda data: data.get('update_group', {}),
+        )
+
+    # * method: duplicate_group
+    def duplicate_group(self, board_id: str, group_id: str, group_title: str = None, add_to_top: bool = None) -> dict:
+        '''
+        Duplicate a group in a board.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param group_id: The group ID.
+        :type group_id: str
+        :param group_title: Optional title for the duplicated group.
+        :type group_title: str
+        :param add_to_top: Optional flag to add the duplicated group at the top.
+        :type add_to_top: bool
+        :return: The duplicated group data.
+        :rtype: dict
+        '''
+
+        # Build variables, omitting unset optional arguments.
+        variables = {
+            'boardId': int(board_id),
+            'groupId': group_id,
+        }
+        if group_title is not None:
+            variables['groupTitle'] = group_title
+        if add_to_top is not None:
+            variables['addToTop'] = add_to_top
+
+        # Execute the mutation.
+        return self.execute_query(
+            query="""
+                mutation ($boardId: ID!, $groupId: String!, $groupTitle: String, $addToTop: Boolean) {
+                    duplicate_group (board_id: $boardId, group_id: $groupId, group_title: $groupTitle, add_to_top: $addToTop) {
+                        id
+                        title
+                        position
+                        color
+                        archived
+                        deleted
+                    }
+                }
+            """,
+            variables=variables,
+            start_node=lambda data: data.get('duplicate_group', {}),
+        )
+
+    # * method: archive_group
+    def archive_group(self, board_id: str, group_id: str) -> dict:
+        '''
+        Archive a group in a board.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param group_id: The group ID.
+        :type group_id: str
+        :return: The archived group data.
+        :rtype: dict
+        '''
+
+        # Execute the mutation.
+        return self.execute_query(
+            query="""
+                mutation ($boardId: ID!, $groupId: String!) {
+                    archive_group (board_id: $boardId, group_id: $groupId) {
+                        id
+                        title
+                        position
+                        color
+                        archived
+                        deleted
+                    }
+                }
+            """,
+            variables={
+                'boardId': int(board_id),
+                'groupId': group_id,
+            },
+            start_node=lambda data: data.get('archive_group', {}),
+        )
+
+    # * method: delete_group
+    def delete_group(self, board_id: str, group_id: str) -> dict:
+        '''
+        Delete a group in a board.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param group_id: The group ID.
+        :type group_id: str
+        :return: The deleted group data.
+        :rtype: dict
+        '''
+
+        # Execute the mutation.
+        return self.execute_query(
+            query="""
+                mutation ($boardId: ID!, $groupId: String!) {
+                    delete_group (board_id: $boardId, group_id: $groupId) {
+                        id
+                        title
+                        position
+                        color
+                        archived
+                        deleted
+                    }
+                }
+            """,
+            variables={
+                'boardId': int(board_id),
+                'groupId': group_id,
+            },
+            start_node=lambda data: data.get('delete_group', {}),
         )
 
     # * method: _build_item_page (static)
