@@ -13,6 +13,7 @@ try:
     from .contexts.board import BoardContext
     from .contexts.item import ItemContext
     from .contexts.user import UserContext
+    from .contexts.doc import DocContext
     from .repos.settings import MondayApiError
 except ImportError:
     pass

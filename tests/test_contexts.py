@@ -965,3 +965,106 @@ def test_monday_app_bulk_items():
     assert isinstance(deleted, BulkItemOperationResult) and deleted.job_id == 'job-2'
     item_svc.bulk_archive_items.assert_called_once_with(board_id='1', item_ids=['10'])
     item_svc.bulk_delete_items.assert_called_once_with(board_id='1', item_ids=['11'])
+
+
+# *** tests: doc read contexts
+
+DOC_CONTEXT_PAYLOAD = {
+    'id': '123',
+    'object_id': '456',
+    'name': 'Spec',
+    'doc_kind': 'public',
+    'workspace_id': '7',
+    'doc_folder_id': '3',
+    'url': 'https://example.monday.com/docs/456',
+    'relative_url': '/docs/456',
+}
+
+
+def _doc_context(doc_service):
+    '''Build a DocContext with a mocked doc service.'''
+    from tiferet_monday.contexts.doc import DocContext
+    from tiferet_monday.domain.doc import Document
+    return DocContext(
+        document=Document.model_validate(DOC_CONTEXT_PAYLOAD),
+        api_key='test_key',
+        doc_service=doc_service,
+    )
+
+
+# ** test: doc_context_properties
+def test_doc_context_properties():
+    ctx = _doc_context(Mock())
+    assert ctx.id == '123'
+    assert ctx.object_id == '456'
+    assert ctx.name == 'Spec'
+    assert ctx.doc_kind == 'public'
+    assert ctx.workspace_id == '7'
+    assert ctx.doc_folder_id == '3'
+    assert ctx.url == 'https://example.monday.com/docs/456'
+    assert ctx.relative_url == '/docs/456'
+    assert ctx.document.name == 'Spec'
+
+
+# ** test: doc_context_get_blocks
+def test_doc_context_get_blocks():
+    from tiferet_monday.domain.doc import DocumentBlock
+    svc = Mock()
+    svc.query_doc_blocks.return_value = [{'id': 'b1', 'type': 'normal text'}]
+    ctx = _doc_context(svc)
+    result = ctx.get_blocks(limit=5, page=1)
+    assert isinstance(result[0], DocumentBlock)
+    svc.query_doc_blocks.assert_called_once_with(doc_id='123', limit=5, page=1)
+
+
+# ** test: monday_app_get_docs
+def test_monday_app_get_docs():
+    from tiferet_monday import MondayApp, DocContext
+    svc = Mock()
+    svc.query_docs.return_value = [DOC_CONTEXT_PAYLOAD]
+    app = MondayApp(api_key='test_key')
+    app._doc_service = svc
+    result = app.get_docs(limit=5)
+    assert isinstance(result[0], DocContext)
+    assert result[0].id == '123'
+    assert result[0]._doc_service is svc
+    svc.query_docs.assert_called_once_with(
+        ids=None,
+        object_ids=None,
+        workspace_ids=None,
+        limit=5,
+        page=None,
+        order_by=None,
+    )
+
+
+# ** test: monday_app_get_docs_empty
+def test_monday_app_get_docs_empty():
+    from tiferet_monday import MondayApp
+    svc = Mock()
+    svc.query_docs.return_value = []
+    app = MondayApp(api_key='test_key')
+    app._doc_service = svc
+    assert app.get_docs(limit=5) == []
+
+
+# ** test: monday_app_get_doc
+def test_monday_app_get_doc():
+    from tiferet_monday import MondayApp, DocContext
+    svc = Mock()
+    svc.query_docs.return_value = [DOC_CONTEXT_PAYLOAD]
+    app = MondayApp(api_key='test_key')
+    app._doc_service = svc
+    result = app.get_doc('123')
+    assert isinstance(result, DocContext)
+    assert result.object_id == '456'
+    svc.query_docs.return_value = []
+    assert app.get_doc('999') is None
+
+
+# ** test: monday_context_wires_doc_service
+def test_monday_context_wires_doc_service():
+    from tiferet_monday import MondayApp
+    from tiferet_monday.repos.doc import DocV2Repository
+    app = MondayApp(api_key='test_key')
+    assert isinstance(app._doc_service, DocV2Repository)

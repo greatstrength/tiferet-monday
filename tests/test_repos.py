@@ -1281,3 +1281,100 @@ def test_item_bulk_delete_null_payload_returns_empty_dict(mock_post):
     mock_post.return_value = _mock_response({'bulk_delete_items': None})
     repo = ItemV2Repository('test_key')
     assert repo.bulk_delete_items(board_id='1', item_ids=['10']) == {}
+
+
+# *** tests: doc reads
+
+DOC_PAYLOAD = {
+    'id': '123',
+    'object_id': '456',
+    'name': 'Spec',
+    'doc_kind': 'public',
+    'workspace_id': '7',
+    'doc_folder_id': None,
+    'url': 'https://example.monday.com/docs/456',
+    'relative_url': '/docs/456',
+    'settings': None,
+    'created_at': '2026-10-01T00:00:00Z',
+    'updated_at': '2026-10-02T00:00:00Z',
+    'created_by': {'id': '10', 'name': 'Alice'},
+    'workspace': {'id': '7', 'name': 'Main'},
+}
+
+DOC_BLOCK_PAYLOAD = {
+    'id': 'b1',
+    'doc_id': '123',
+    'parent_block_id': None,
+    'type': 'normal text',
+    'content': {'deltaFormat': [{'insert': 'Hello'}]},
+    'position': 1,
+    'created_at': '2026-10-01T00:00:00Z',
+    'updated_at': '2026-10-01T00:00:00Z',
+    'created_by': {'id': '10', 'name': 'Alice'},
+}
+
+
+# ** test: query_docs_without_filters
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_doc_query_docs_without_filters(mock_post):
+    from tiferet_monday.repos.doc import DocV2Repository
+    mock_post.return_value = _mock_response({'docs': [DOC_PAYLOAD, None]})
+    repo = DocV2Repository('test_key')
+    result = repo.query_docs()
+    assert result == [DOC_PAYLOAD]
+    payload = mock_post.call_args.kwargs['json']
+    assert 'query {' in payload['query']
+    assert 'docs {' in payload['query']
+    for field in ('id', 'object_id', 'name', 'doc_kind', 'workspace_id', 'doc_folder_id', 'url', 'relative_url', 'settings', 'created_by', 'workspace'):
+        assert field in payload['query']
+    assert payload['variables'] == {}
+
+
+# ** test: query_docs_with_filters
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_doc_query_docs_with_filters(mock_post):
+    from tiferet_monday.repos.doc import DocV2Repository
+    mock_post.return_value = _mock_response({'docs': [DOC_PAYLOAD]})
+    repo = DocV2Repository('test_key')
+    result = repo.query_docs(ids=['123'], object_ids=['456'], workspace_ids=['7'], limit=5, page=2, order_by='created_at')
+    assert len(result) == 1
+    payload = mock_post.call_args.kwargs['json']
+    assert 'query ($ids: [ID!], $objectIds: [ID!], $workspaceIds: [ID], $limit: Int, $page: Int, $orderBy: DocsOrderBy)' in payload['query']
+    assert 'docs (ids: $ids, object_ids: $objectIds, workspace_ids: $workspaceIds, limit: $limit, page: $page, order_by: $orderBy)' in payload['query']
+    assert payload['variables'] == {'ids': [123], 'objectIds': [456], 'workspaceIds': [7], 'limit': 5, 'page': 2, 'orderBy': 'created_at'}
+
+
+# ** test: query_docs_null_payload
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_doc_query_docs_null_payload_returns_empty(mock_post):
+    from tiferet_monday.repos.doc import DocV2Repository
+    mock_post.return_value = _mock_response({'docs': None})
+    repo = DocV2Repository('test_key')
+    assert repo.query_docs(limit=5) == []
+
+
+# ** test: query_doc_blocks
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_doc_query_doc_blocks(mock_post):
+    from tiferet_monday.repos.doc import DocV2Repository
+    mock_post.return_value = _mock_response({'docs': [{'id': '123', 'blocks': [DOC_BLOCK_PAYLOAD, None]}]})
+    repo = DocV2Repository('test_key')
+    result = repo.query_doc_blocks(doc_id='123', limit=5, page=1)
+    assert result == [DOC_BLOCK_PAYLOAD]
+    payload = mock_post.call_args.kwargs['json']
+    assert 'query ($ids: [ID!], $limit: Int, $page: Int)' in payload['query']
+    assert 'blocks (limit: $limit, page: $page)' in payload['query']
+    assert 'parent_block_id' in payload['query']
+    assert payload['variables'] == {'ids': [123], 'limit': 5, 'page': 1}
+
+
+# ** test: query_doc_blocks_defaults_and_missing_doc
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_doc_query_doc_blocks_defaults_and_missing_doc(mock_post):
+    from tiferet_monday.repos.doc import DocV2Repository
+    mock_post.return_value = _mock_response({'docs': []})
+    repo = DocV2Repository('test_key')
+    assert repo.query_doc_blocks(doc_id='999') == []
+    payload = mock_post.call_args.kwargs['json']
+    assert 'blocks {' in payload['query']
+    assert payload['variables'] == {'ids': [999]}

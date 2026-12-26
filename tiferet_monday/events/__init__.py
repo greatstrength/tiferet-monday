@@ -20,3 +20,8 @@ from .item import (
     BulkArchiveItems,
     BulkDeleteItems,
 )
+from .doc import (
+    QueryDocs,
+    GetDoc,
+    QueryDocBlocks,
+)

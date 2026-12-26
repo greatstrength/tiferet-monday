@@ -4,3 +4,4 @@
 
 # ** app
 from .asset import AssetV2Repository
+from .doc import DocV2Repository

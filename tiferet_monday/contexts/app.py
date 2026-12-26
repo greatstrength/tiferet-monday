@@ -9,6 +9,7 @@ from typing import Any, Dict, List, Optional
 from .settings import MondayContext
 from .board import BoardContext, BoardItemPage
 from .item import ItemContext
+from .doc import DocContext
 from ..domain.board import Board
 from ..domain.item import Item, BulkItemOperationResult
 from ..domain.user import Team, Account
@@ -30,6 +31,7 @@ from ..events.asset import (
     QueryUpdateAssets,
     UpdateAssetsOnItem,
 )
+from ..events.doc import QueryDocs, GetDoc
 
 
 # *** contexts
@@ -151,6 +153,82 @@ class MondayApp(MondayContext):
             board_service=self._board_service,
             item_service=self._item_service,
         )
+
+    # * method: get_docs
+    def get_docs(self,
+                 ids: List[str] = None,
+                 object_ids: List[str] = None,
+                 workspace_ids: List[str] = None,
+                 limit: int = None,
+                 page: int = None,
+                 order_by: str = None) -> List[DocContext]:
+        '''
+        Query docs, optionally filtered by document IDs, object IDs, or workspace IDs.
+        Returns a list of DocContext objects.
+
+        :param ids: Optional document IDs.
+        :type ids: List[str]
+        :param object_ids: Optional object IDs (the identifiers that appear in doc URLs).
+        :type object_ids: List[str]
+        :param workspace_ids: Optional workspace IDs.
+        :type workspace_ids: List[str]
+        :param limit: Optional number of docs to retrieve.
+        :type limit: int
+        :param page: Optional page number.
+        :type page: int
+        :param order_by: Optional ordering (created_at / used_at).
+        :type order_by: str
+        :return: List of DocContext objects.
+        :rtype: List[DocContext]
+        '''
+
+        # Execute the query docs event.
+        event = QueryDocs(doc_service=self._doc_service)
+        docs = event.execute(
+            ids=ids,
+            object_ids=object_ids,
+            workspace_ids=workspace_ids,
+            limit=limit,
+            page=page,
+            order_by=order_by,
+        )
+
+        # Wrap each document in a DocContext.
+        return [
+            DocContext(
+                document=doc,
+                api_key=self._api_key,
+                doc_service=self._doc_service,
+            )
+            for doc in docs
+        ]
+
+    # * method: get_doc
+    def get_doc(self, doc_id: str) -> Optional[DocContext]:
+        '''
+        Retrieve a doc by document ID. Returns a DocContext for chained operations.
+
+        :param doc_id: The document ID.
+        :type doc_id: str
+        :return: The DocContext, or None if not found.
+        :rtype: Optional[DocContext]
+        '''
+
+        # Execute the get doc event.
+        event = GetDoc(doc_service=self._doc_service)
+        doc = event.execute(doc_id=doc_id)
+
+        # Return None if not found.
+        if not doc:
+            return None
+
+        # Wrap in DocContext.
+        return DocContext(
+            document=doc,
+            api_key=self._api_key,
+            doc_service=self._doc_service,
+        )
+
 
     # * method: get_items
     def get_items(self, item_ids: List[str]) -> List[ItemContext]:

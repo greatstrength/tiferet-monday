@@ -898,3 +898,66 @@ def test_bulk_delete_items_event():
     assert isinstance(result, BulkItemOperationResult)
     assert result.job_id is None
     svc.bulk_delete_items.assert_called_once_with(board_id='1', item_ids=['10'])
+
+
+# *** tests: doc read events
+
+DOC_EVENT_PAYLOAD = {
+    'id': '123',
+    'object_id': '456',
+    'name': 'Spec',
+    'doc_kind': 'public',
+    'workspace_id': '7',
+}
+
+
+# ** test: query_docs_event
+def test_query_docs_event():
+    from tiferet_monday.domain.doc import Document
+    from tiferet_monday.events.doc import QueryDocs
+    svc = Mock()
+    svc.query_docs.return_value = [DOC_EVENT_PAYLOAD]
+    result = QueryDocs(doc_service=svc).execute(workspace_ids=['7'], limit=5, order_by='used_at')
+    assert len(result) == 1
+    assert isinstance(result[0], Document)
+    assert result[0].name == 'Spec'
+    svc.query_docs.assert_called_once_with(
+        ids=None,
+        object_ids=None,
+        workspace_ids=['7'],
+        limit=5,
+        page=None,
+        order_by='used_at',
+    )
+
+
+# ** test: get_doc_event
+def test_get_doc_event():
+    from tiferet_monday.domain.doc import Document
+    from tiferet_monday.events.doc import GetDoc
+    svc = Mock()
+    svc.query_docs.return_value = [DOC_EVENT_PAYLOAD]
+    result = GetDoc(doc_service=svc).execute(doc_id='123')
+    assert isinstance(result, Document)
+    assert result.id == '123'
+    svc.query_docs.assert_called_once_with(ids=['123'], limit=1)
+
+
+# ** test: get_doc_event_not_found
+def test_get_doc_event_not_found_returns_none():
+    from tiferet_monday.events.doc import GetDoc
+    svc = Mock()
+    svc.query_docs.return_value = []
+    assert GetDoc(doc_service=svc).execute(doc_id='999') is None
+
+
+# ** test: query_doc_blocks_event
+def test_query_doc_blocks_event():
+    from tiferet_monday.domain.doc import DocumentBlock
+    from tiferet_monday.events.doc import QueryDocBlocks
+    svc = Mock()
+    svc.query_doc_blocks.return_value = [{'id': 'b1', 'type': 'normal text'}]
+    result = QueryDocBlocks(doc_service=svc).execute(doc_id='123', limit=5)
+    assert isinstance(result[0], DocumentBlock)
+    assert result[0].id == 'b1'
+    svc.query_doc_blocks.assert_called_once_with(doc_id='123', limit=5, page=None)

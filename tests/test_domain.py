@@ -193,3 +193,65 @@ def test_bulk_item_operation_result():
     result = BulkItemOperationResult.model_validate({'job_id': 12345})
     assert result.job_id == '12345'
     assert BulkItemOperationResult().job_id is None
+
+
+# *** tests: doc domain
+
+# ** test: document
+def test_document():
+    from tiferet_monday.domain import Document, DocumentBlock
+    from tiferet_monday.domain.workspace import Workspace
+    doc = Document.model_validate({
+        'id': 123,
+        'object_id': 456,
+        'name': 'Spec',
+        'doc_kind': 'public',
+        'workspace_id': 7,
+        'doc_folder_id': None,
+        'url': 'https://example.monday.com/docs/456',
+        'relative_url': '/docs/456',
+        'settings': {'key': 'value'},
+        'created_at': '2026-10-01T00:00:00Z',
+        'updated_at': '2026-10-02T00:00:00Z',
+        'created_by': {'id': '10', 'name': 'Alice'},
+        'workspace': {'id': '7', 'name': 'Main'},
+        'blocks': [{'id': 'b1', 'type': 'normal text', 'content': {'deltaFormat': []}, 'position': 1.5}],
+    })
+    assert doc.id == '123'
+    assert doc.object_id == '456'
+    assert doc.workspace_id == '7'
+    assert isinstance(doc.created_by, User)
+    assert isinstance(doc.workspace, Workspace)
+    assert isinstance(doc.blocks[0], DocumentBlock)
+    assert doc.blocks[0].position == 1.5
+
+
+# ** test: document_optional_fields
+def test_document_optional_fields_default_to_none():
+    from tiferet_monday.domain import Document
+    doc = Document.model_validate({'id': '1', 'name': 'Untitled'})
+    assert doc.object_id is None
+    assert doc.doc_kind is None
+    assert doc.workspace is None
+    assert doc.blocks is None
+    assert doc.settings is None
+
+
+# ** test: document_block
+def test_document_block():
+    from tiferet_monday.domain import DocumentBlock
+    block = DocumentBlock.model_validate({
+        'id': 'b1',
+        'doc_id': 123,
+        'parent_block_id': 'p1',
+        'type': 'normal text',
+        'content': '{"deltaFormat": []}',
+        'position': 2,
+        'created_by': {'id': '10', 'name': 'Alice'},
+    })
+    assert block.doc_id == '123'
+    assert block.parent_block_id == 'p1'
+    assert block.created_by.name == 'Alice'
+    minimal = DocumentBlock.model_validate({'id': 'b2'})
+    assert minimal.content is None
+    assert minimal.created_by is None

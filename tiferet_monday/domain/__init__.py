@@ -11,6 +11,7 @@ from .workspace import Workspace
 from .tag import Tag
 from .webhook import Webhook
 from .asset import Asset, FileInput
+from .doc import Document, DocumentBlock
 from .column_value import (
     ColumnValue,
     StatusValue,
