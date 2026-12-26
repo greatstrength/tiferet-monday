@@ -586,3 +586,55 @@ def test_delete_board_column_event():
     assert isinstance(result, Column)
     assert result.id == 'status'
     svc.delete_column.assert_called_once_with(board_id='1', column_id='status')
+
+
+# *** tests: asset upload events
+
+ASSET_EVENT_PAYLOAD = {
+    'id': '900',
+    'name': 'report.txt',
+    'url': 'https://files.example/report.txt',
+    'public_url': 'https://files.example/public/report.txt',
+    'file_extension': '.txt',
+    'file_size': 11,
+    'uploaded_by': {'id': '10', 'name': 'Alice'},
+}
+
+
+# ** test: add_file_to_column_event
+def test_add_file_to_column_event():
+    from tiferet_monday.domain.asset import Asset
+    from tiferet_monday.events.asset import AddFileToColumn
+    svc = Mock()
+    svc.add_file_to_column.return_value = ASSET_EVENT_PAYLOAD
+    result = AddFileToColumn(asset_service=svc).execute(
+        item_id='10',
+        column_id='files',
+        file=b'hello world',
+        filename='report.txt',
+    )
+    assert isinstance(result, Asset)
+    assert result.id == '900'
+    assert result.uploaded_by.name == 'Alice'
+    svc.add_file_to_column.assert_called_once_with(
+        item_id='10',
+        column_id='files',
+        file=b'hello world',
+        filename='report.txt',
+    )
+
+
+# ** test: add_file_to_update_event
+def test_add_file_to_update_event():
+    from tiferet_monday.domain.asset import Asset
+    from tiferet_monday.events.asset import AddFileToUpdate
+    svc = Mock()
+    svc.add_file_to_update.return_value = ASSET_EVENT_PAYLOAD
+    result = AddFileToUpdate(asset_service=svc).execute(update_id='200', file=b'hello world')
+    assert isinstance(result, Asset)
+    assert result.name == 'report.txt'
+    svc.add_file_to_update.assert_called_once_with(
+        update_id='200',
+        file=b'hello world',
+        filename=None,
+    )

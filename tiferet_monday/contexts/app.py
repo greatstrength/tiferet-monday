@@ -3,7 +3,7 @@
 # *** imports
 
 # ** core
-from typing import List, Optional
+from typing import Any, List, Optional
 
 # ** app
 from .settings import MondayContext
@@ -14,6 +14,7 @@ from ..domain.user import Team, Account
 from ..domain.workspace import Workspace
 from ..domain.tag import Tag
 from ..domain.webhook import Webhook
+from ..domain.asset import Asset
 from ..events.board import GetBoard, GetBoards, CreateBoard
 from ..events.item import GetItems
 from ..events.user import GetUsers, GetMe, GetTeams, GetAccount
@@ -21,6 +22,7 @@ from ..events.update import CreateNotification
 from ..events.workspace import GetWorkspaces, CreateWorkspace as CreateWorkspaceEvent
 from ..events.tag import GetTags, CreateOrGetTag
 from ..events.webhook import CreateWebhook as CreateWebhookEvent, DeleteWebhook
+from ..events.asset import AddFileToColumn, AddFileToUpdate
 
 
 # *** contexts
@@ -389,6 +391,55 @@ class MondayApp(MondayContext):
         # Execute the delete webhook event.
         event = DeleteWebhook(webhook_service=self._webhook_service)
         return event.execute(webhook_id=webhook_id)
+
+    # * method: add_file_to_column
+    def add_file_to_column(self, item_id: str, column_id: str, file: Any, filename: str = None) -> Asset:
+        '''
+        Upload a file to a file column on an item.
+
+        :param item_id: The item ID.
+        :type item_id: str
+        :param column_id: The file column ID.
+        :type column_id: str
+        :param file: The file to upload, as a file path, raw bytes, or a binary file-like object.
+        :type file: Any
+        :param filename: Optional file name for the upload.
+        :type filename: str
+        :return: The created Asset domain object.
+        :rtype: Asset
+        '''
+
+        # Execute the add file to column event.
+        event = AddFileToColumn(asset_service=self._asset_service)
+        return event.execute(
+            item_id=item_id,
+            column_id=column_id,
+            file=file,
+            filename=filename,
+        )
+
+    # * method: add_file_to_update
+    def add_file_to_update(self, update_id: str, file: Any, filename: str = None) -> Asset:
+        '''
+        Upload a file as an attachment on an update.
+
+        :param update_id: The update ID.
+        :type update_id: str
+        :param file: The file to upload, as a file path, raw bytes, or a binary file-like object.
+        :type file: Any
+        :param filename: Optional file name for the upload.
+        :type filename: str
+        :return: The created Asset domain object.
+        :rtype: Asset
+        '''
+
+        # Execute the add file to update event.
+        event = AddFileToUpdate(asset_service=self._asset_service)
+        return event.execute(
+            update_id=update_id,
+            file=file,
+            filename=filename,
+        )
 
     # * method: __repr__
     def __repr__(self) -> str:

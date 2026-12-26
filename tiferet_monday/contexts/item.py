@@ -8,6 +8,7 @@ from typing import Any, Dict, List, Optional
 # ** app
 from .settings import MondayContext
 from ..domain.item import Item, Update
+from ..domain.asset import Asset
 from ..domain.column_value import ColumnValue
 from ..mappers.column_value import ColumnValueType
 from ..events.item import (
@@ -22,6 +23,7 @@ from ..events.item import (
     CreateItemUpdate,
 )
 from ..events.update import QueryUpdates
+from ..events.asset import AddFileToColumn
 
 # ** infra
 import pydantic
@@ -335,6 +337,30 @@ class ItemContext(MondayContext):
             data, api_key=self._api_key,
             board_service=self._board_service,
             item_service=self._item_service,
+        )
+
+    # * method: add_file_to_column
+    def add_file_to_column(self, column_id: str, file: Any, filename: str = None) -> Asset:
+        '''
+        Upload a file to a file column on this item.
+
+        :param column_id: The file column ID.
+        :type column_id: str
+        :param file: The file to upload, as a file path, raw bytes, or a binary file-like object.
+        :type file: Any
+        :param filename: Optional file name for the upload.
+        :type filename: str
+        :return: The created Asset domain object.
+        :rtype: Asset
+        '''
+
+        # Execute the add file to column event.
+        event = AddFileToColumn(asset_service=self._asset_service)
+        return event.execute(
+            item_id=self.id,
+            column_id=column_id,
+            file=file,
+            filename=filename,
         )
 
     # * method: __repr__

@@ -789,3 +789,64 @@ def test_execute_file_upload_closes_opened_handle_when_request_fails(mock_post, 
     with pytest.raises(requests.ConnectionError):
         repo.execute_file_upload(query=UPLOAD_QUERY, file=str(path))
     assert seen['handle'].closed is True
+
+
+# *** tests: asset upload mutations
+
+ASSET_FIELDS_PAYLOAD = {
+    'id': '900',
+    'name': 'report.txt',
+    'url': 'https://files.example/report.txt',
+    'public_url': 'https://files.example/public/report.txt',
+    'url_thumbnail': None,
+    'file_extension': '.txt',
+    'file_size': 11,
+    'created_at': '2026-10-01T00:00:00Z',
+    'original_geometry': None,
+    'uploaded_by': {'id': '10', 'name': 'Alice'},
+}
+
+
+# ** test: add_file_to_column
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_asset_add_file_to_column(mock_post):
+    from tiferet_monday.repos.asset import AssetV2Repository
+    mock_post.return_value = _mock_response({'add_file_to_column': ASSET_FIELDS_PAYLOAD})
+    repo = AssetV2Repository('test_key')
+    result = repo.add_file_to_column(item_id='10', column_id='files', file=b'hello world', filename='report.txt')
+    assert result['id'] == '900'
+    kwargs = mock_post.call_args.kwargs
+    assert kwargs['url'] == const.MONDAY_API_FILE_URL
+    assert 'add_file_to_column (item_id: $itemId, column_id: $columnId, file: $file)' in kwargs['data']['query']
+    assert '$file: File!' in kwargs['data']['query']
+    for field in ('id', 'name', 'url', 'public_url', 'url_thumbnail', 'file_extension', 'file_size', 'created_at', 'original_geometry', 'uploaded_by'):
+        assert field in kwargs['data']['query']
+    assert json.loads(kwargs['data']['map']) == {'image': ['variables.file']}
+    assert json.loads(kwargs['data']['variables']) == {'itemId': 10, 'columnId': 'files'}
+    assert kwargs['files']['image'] == ('report.txt', b'hello world')
+
+
+# ** test: add_file_to_column_null_payload
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_asset_add_file_to_column_null_payload_returns_empty_dict(mock_post):
+    from tiferet_monday.repos.asset import AssetV2Repository
+    mock_post.return_value = _mock_response({'add_file_to_column': None})
+    repo = AssetV2Repository('test_key')
+    assert repo.add_file_to_column(item_id='10', column_id='files', file=b'x') == {}
+
+
+# ** test: add_file_to_update
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_asset_add_file_to_update(mock_post):
+    from tiferet_monday.repos.asset import AssetV2Repository
+    mock_post.return_value = _mock_response({'add_file_to_update': ASSET_FIELDS_PAYLOAD})
+    repo = AssetV2Repository('test_key')
+    result = repo.add_file_to_update(update_id='200', file=b'hello world', filename='report.txt')
+    assert result['name'] == 'report.txt'
+    kwargs = mock_post.call_args.kwargs
+    assert kwargs['url'] == const.MONDAY_API_FILE_URL
+    assert 'add_file_to_update (update_id: $updateId, file: $file)' in kwargs['data']['query']
+    assert '$file: File!' in kwargs['data']['query']
+    assert 'uploaded_by' in kwargs['data']['query']
+    assert json.loads(kwargs['data']['variables']) == {'updateId': 200}
+    assert kwargs['files']['image'] == ('report.txt', b'hello world')

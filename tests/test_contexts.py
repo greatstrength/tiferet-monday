@@ -492,3 +492,86 @@ def test_board_context_delete_column():
     assert isinstance(result, Column)
     assert result.id == 'status'
     svc.delete_column.assert_called_once_with(board_id='1', column_id='status')
+
+
+# *** tests: asset upload contexts
+
+ASSET_CONTEXT_PAYLOAD = {
+    'id': '900',
+    'name': 'report.txt',
+    'file_extension': '.txt',
+    'file_size': 11,
+}
+
+
+def _item_context_with_assets(asset_service):
+    '''Build an ItemContext with a mocked asset service.'''
+    item = Item.model_validate({'id': '10', 'name': 'Task', 'board_id': '1'})
+    return ItemContext(
+        item=item,
+        api_key='test_key',
+        board_service=Mock(),
+        item_service=Mock(),
+        asset_service=asset_service,
+    )
+
+
+# ** test: item_context_add_file_to_column
+def test_item_context_add_file_to_column():
+    from tiferet_monday.domain.asset import Asset
+    svc = Mock()
+    svc.add_file_to_column.return_value = ASSET_CONTEXT_PAYLOAD
+    ctx = _item_context_with_assets(svc)
+    result = ctx.add_file_to_column('files', b'hello world', filename='report.txt')
+    assert isinstance(result, Asset)
+    assert result.id == '900'
+    svc.add_file_to_column.assert_called_once_with(
+        item_id='10',
+        column_id='files',
+        file=b'hello world',
+        filename='report.txt',
+    )
+
+
+# ** test: monday_app_add_file_to_column
+def test_monday_app_add_file_to_column():
+    from tiferet_monday import MondayApp
+    from tiferet_monday.domain.asset import Asset
+    svc = Mock()
+    svc.add_file_to_column.return_value = ASSET_CONTEXT_PAYLOAD
+    app = MondayApp(api_key='test_key')
+    app._asset_service = svc
+    result = app.add_file_to_column('10', 'files', 'report.txt')
+    assert isinstance(result, Asset)
+    svc.add_file_to_column.assert_called_once_with(
+        item_id='10',
+        column_id='files',
+        file='report.txt',
+        filename=None,
+    )
+
+
+# ** test: monday_app_add_file_to_update
+def test_monday_app_add_file_to_update():
+    from tiferet_monday import MondayApp
+    from tiferet_monday.domain.asset import Asset
+    svc = Mock()
+    svc.add_file_to_update.return_value = ASSET_CONTEXT_PAYLOAD
+    app = MondayApp(api_key='test_key')
+    app._asset_service = svc
+    result = app.add_file_to_update('200', b'hello world', filename='report.txt')
+    assert isinstance(result, Asset)
+    assert result.name == 'report.txt'
+    svc.add_file_to_update.assert_called_once_with(
+        update_id='200',
+        file=b'hello world',
+        filename='report.txt',
+    )
+
+
+# ** test: monday_context_wires_asset_service
+def test_monday_context_wires_asset_service():
+    from tiferet_monday import MondayApp
+    from tiferet_monday.repos.asset import AssetV2Repository
+    app = MondayApp(api_key='test_key')
+    assert isinstance(app._asset_service, AssetV2Repository)
