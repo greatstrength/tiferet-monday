@@ -21,6 +21,10 @@ from ..events.item import (
     MoveItemToGroup,
     ChangeMultipleColumnValues,
     CreateItemUpdate,
+    DuplicateItem,
+    MoveItemToBoard,
+    ChangeItemPosition,
+    ClearItemUpdates,
 )
 from ..events.update import QueryUpdates
 from ..events.asset import AddFileToColumn, QueryItemAssets, UpdateAssetsOnItem
@@ -415,6 +419,120 @@ class ItemContext(MondayContext):
             item_service=self._item_service,
             asset_service=self._asset_service,
         )
+
+
+    # * method: _refresh
+    def _refresh(self, data: dict) -> 'ItemContext':
+        '''
+        Build a refreshed ItemContext from raw item data, sharing this context's services.
+
+        :param data: The raw item data dict.
+        :type data: dict
+        :return: The refreshed ItemContext.
+        :rtype: ItemContext
+        '''
+
+        # Return a refreshed ItemContext.
+        return ItemContext.from_api_data(
+            data, api_key=self._api_key,
+            board_service=self._board_service,
+            item_service=self._item_service,
+            asset_service=self._asset_service,
+        )
+
+    # * method: duplicate
+    def duplicate(self, with_updates: Optional[bool] = None) -> 'ItemContext':
+        '''
+        Duplicate this item. Returns the duplicated item as an ItemContext.
+
+        :param with_updates: Optional flag to duplicate the item with its updates.
+        :type with_updates: Optional[bool]
+        :return: The duplicated ItemContext.
+        :rtype: ItemContext
+        '''
+
+        # Execute the duplicate item event.
+        event = DuplicateItem(item_service=self._item_service)
+        data = event.execute(board_id=self.board_id, item_id=self.id, with_updates=with_updates)
+
+        # Return the duplicated ItemContext.
+        return self._refresh(data)
+
+    # * method: move_to_board
+    def move_to_board(self, board_id: str, group_id: str, columns_mapping: Optional[List[Dict[str, Any]]] = None, subitems_columns_mapping: Optional[List[Dict[str, Any]]] = None) -> 'ItemContext':
+        '''
+        Move this item to a different board and group.
+
+        :param board_id: The target board ID.
+        :type board_id: str
+        :param group_id: The target group ID.
+        :type group_id: str
+        :param columns_mapping: Optional column mappings, each with source and optional target column IDs.
+        :type columns_mapping: Optional[List[Dict[str, Any]]]
+        :param subitems_columns_mapping: Optional subitem column mappings, each with source and optional target column IDs.
+        :type subitems_columns_mapping: Optional[List[Dict[str, Any]]]
+        :return: The moved ItemContext.
+        :rtype: ItemContext
+        '''
+
+        # Execute the move item to board event.
+        event = MoveItemToBoard(item_service=self._item_service)
+        data = event.execute(
+            item_id=self.id,
+            board_id=board_id,
+            group_id=group_id,
+            columns_mapping=columns_mapping,
+            subitems_columns_mapping=subitems_columns_mapping,
+        )
+
+        # Return the moved ItemContext.
+        return self._refresh(data)
+
+    # * method: change_position
+    def change_position(self, group_id: Optional[str] = None, group_top: Optional[bool] = None, position_relative_method: Optional[str] = None, relative_to: Optional[str] = None) -> 'ItemContext':
+        '''
+        Change this item's position within its board.
+
+        :param group_id: Optional target group ID. Mutually exclusive with relative_to.
+        :type group_id: Optional[str]
+        :param group_top: Optional flag to place the item at the top of the group. Only allowed with group_id.
+        :type group_top: Optional[bool]
+        :param position_relative_method: Optional relative position (before_at / after_at). Only allowed with relative_to.
+        :type position_relative_method: Optional[str]
+        :param relative_to: Optional item ID to position relative to. Mutually exclusive with group_id.
+        :type relative_to: Optional[str]
+        :return: The repositioned ItemContext.
+        :rtype: ItemContext
+        '''
+
+        # Execute the change item position event.
+        event = ChangeItemPosition(item_service=self._item_service)
+        data = event.execute(
+            item_id=self.id,
+            group_id=group_id,
+            group_top=group_top,
+            position_relative_method=position_relative_method,
+            relative_to=relative_to,
+        )
+
+        # Return the repositioned ItemContext.
+        return self._refresh(data)
+
+    # * method: clear_updates
+    def clear_updates(self) -> 'ItemContext':
+        '''
+        Clear this item's updates.
+
+        :return: The refreshed ItemContext.
+        :rtype: ItemContext
+        '''
+
+        # Execute the clear item updates event.
+        event = ClearItemUpdates(item_service=self._item_service)
+        data = event.execute(item_id=self.id)
+
+        # Return the refreshed ItemContext.
+        return self._refresh(data)
 
     # * method: __repr__
     def __repr__(self) -> str:

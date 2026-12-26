@@ -743,3 +743,57 @@ def test_query_board_items_by_column_values_with_cursor():
     svc.query_items_page_by_column_values.return_value = ItemPage(items=[Item(id='12', name='tiferet-kb')])
     QueryBoardItemsByColumnValues(board_service=svc).execute(board_id='1', limit=5, cursor='cur1')
     svc.query_items_page_by_column_values.assert_called_once_with(board_id='1', columns=None, limit=5, cursor='cur1')
+
+
+# *** tests: item lifecycle events
+
+# ** test: duplicate_item_event
+def test_duplicate_item_event():
+    from tiferet_monday.events import DuplicateItem
+    svc = Mock()
+    svc.duplicate_item.return_value = {'id': '20', 'name': 'Task'}
+    result = DuplicateItem(item_service=svc).execute(board_id='1', item_id='10', with_updates=True)
+    assert result == {'id': '20', 'name': 'Task'}
+    svc.duplicate_item.assert_called_once_with(board_id='1', item_id='10', with_updates=True)
+
+
+# ** test: move_item_to_board_event
+def test_move_item_to_board_event():
+    from tiferet_monday.events import MoveItemToBoard
+    svc = Mock()
+    svc.move_item_to_board.return_value = {'id': '10', 'name': 'Task'}
+    mapping = [{'source': 'status', 'target': 'status_2'}]
+    result = MoveItemToBoard(item_service=svc).execute(item_id='10', board_id='2', group_id='done', columns_mapping=mapping)
+    assert result['id'] == '10'
+    svc.move_item_to_board.assert_called_once_with(
+        item_id='10',
+        board_id='2',
+        group_id='done',
+        columns_mapping=mapping,
+        subitems_columns_mapping=None,
+    )
+
+
+# ** test: change_item_position_event
+def test_change_item_position_event():
+    from tiferet_monday.events import ChangeItemPosition
+    svc = Mock()
+    svc.change_item_position.return_value = {'id': '10', 'name': 'Task'}
+    ChangeItemPosition(item_service=svc).execute(item_id='10', position_relative_method='after_at', relative_to='11')
+    svc.change_item_position.assert_called_once_with(
+        item_id='10',
+        group_id=None,
+        group_top=None,
+        position_relative_method='after_at',
+        relative_to='11',
+    )
+
+
+# ** test: clear_item_updates_event
+def test_clear_item_updates_event():
+    from tiferet_monday.events import ClearItemUpdates
+    svc = Mock()
+    svc.clear_item_updates.return_value = {'id': '10', 'name': 'Task'}
+    result = ClearItemUpdates(item_service=svc).execute(item_id='10')
+    assert result['id'] == '10'
+    svc.clear_item_updates.assert_called_once_with(item_id='10')

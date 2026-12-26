@@ -1042,3 +1042,105 @@ def test_query_items_page_by_column_values_empty(mock_post):
     result = repo.query_items_page_by_column_values(board_id='1', columns=[])
     assert result.items == []
     assert result.has_more is False
+
+
+# *** tests: item lifecycle mutations
+
+ITEM_FIELDS = {
+    'id': '10',
+    'name': 'Task',
+    'state': 'active',
+    'board': {'id': '1'},
+    'group': {'id': 'topics'},
+}
+
+
+# ** test: duplicate_item
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_item_duplicate(mock_post):
+    mock_post.return_value = _mock_response({'duplicate_item': dict(ITEM_FIELDS, id='20')})
+    repo = ItemV2Repository('test_key')
+    result = repo.duplicate_item(board_id='1', item_id='10', with_updates=True)
+    assert result['id'] == '20'
+    payload = mock_post.call_args.kwargs['json']
+    assert 'duplicate_item (board_id: $boardId, item_id: $itemId, with_updates: $withUpdates)' in payload['query']
+    assert payload['variables'] == {'boardId': 1, 'itemId': 10, 'withUpdates': True}
+
+
+# ** test: duplicate_item_defaults
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_item_duplicate_defaults(mock_post):
+    mock_post.return_value = _mock_response({'duplicate_item': ITEM_FIELDS})
+    repo = ItemV2Repository('test_key')
+    repo.duplicate_item(board_id='1', item_id='10')
+    payload = mock_post.call_args.kwargs['json']
+    assert 'with_updates' not in payload['query']
+    assert payload['variables'] == {'boardId': 1, 'itemId': 10}
+
+
+# ** test: move_item_to_board
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_item_move_to_board(mock_post):
+    mock_post.return_value = _mock_response({'move_item_to_board': dict(ITEM_FIELDS, board={'id': '2'}, group={'id': 'done'})})
+    repo = ItemV2Repository('test_key')
+    mapping = [{'source': 'status', 'target': 'status_2'}]
+    sub_mapping = [{'source': 'sub_text'}]
+    result = repo.move_item_to_board(item_id='10', board_id='2', group_id='done', columns_mapping=mapping, subitems_columns_mapping=sub_mapping)
+    assert result['board']['id'] == '2'
+    payload = mock_post.call_args.kwargs['json']
+    assert '$columnsMapping: [ColumnMappingInput!]' in payload['query']
+    assert '$subitemsColumnsMapping: [ColumnMappingInput!]' in payload['query']
+    assert '$groupId: ID!' in payload['query']
+    assert payload['variables'] == {
+        'itemId': 10,
+        'boardId': 2,
+        'groupId': 'done',
+        'columnsMapping': mapping,
+        'subitemsColumnsMapping': sub_mapping,
+    }
+
+
+# ** test: move_item_to_board_defaults
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_item_move_to_board_defaults(mock_post):
+    mock_post.return_value = _mock_response({'move_item_to_board': ITEM_FIELDS})
+    repo = ItemV2Repository('test_key')
+    repo.move_item_to_board(item_id='10', board_id='2', group_id='done')
+    payload = mock_post.call_args.kwargs['json']
+    assert 'columns_mapping' not in payload['query']
+    assert payload['variables'] == {'itemId': 10, 'boardId': 2, 'groupId': 'done'}
+
+
+# ** test: change_item_position_relative
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_item_change_position_relative(mock_post):
+    mock_post.return_value = _mock_response({'change_item_position': ITEM_FIELDS})
+    repo = ItemV2Repository('test_key')
+    repo.change_item_position(item_id='10', position_relative_method='before_at', relative_to='11')
+    payload = mock_post.call_args.kwargs['json']
+    assert '$positionRelativeMethod: PositionRelative' in payload['query']
+    assert 'group_id' not in payload['query']
+    assert payload['variables'] == {'itemId': 10, 'positionRelativeMethod': 'before_at', 'relativeTo': '11'}
+
+
+# ** test: change_item_position_group
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_item_change_position_group(mock_post):
+    mock_post.return_value = _mock_response({'change_item_position': ITEM_FIELDS})
+    repo = ItemV2Repository('test_key')
+    repo.change_item_position(item_id='10', group_id='done', group_top=True)
+    payload = mock_post.call_args.kwargs['json']
+    assert 'change_item_position (item_id: $itemId, group_id: $groupId, group_top: $groupTop)' in payload['query']
+    assert payload['variables'] == {'itemId': 10, 'groupId': 'done', 'groupTop': True}
+
+
+# ** test: clear_item_updates
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_item_clear_updates(mock_post):
+    mock_post.return_value = _mock_response({'clear_item_updates': ITEM_FIELDS})
+    repo = ItemV2Repository('test_key')
+    result = repo.clear_item_updates(item_id='10')
+    assert result['id'] == '10'
+    payload = mock_post.call_args.kwargs['json']
+    assert 'clear_item_updates (item_id: $itemId)' in payload['query']
+    assert payload['variables'] == {'itemId': 10}

@@ -412,3 +412,189 @@ class ItemV2Repository(ItemService, MondayApiV2Repository):
             },
             start_node=lambda data: data.get('create_update', {}),
         )
+
+    # * method: duplicate_item
+    def duplicate_item(self, board_id: str, item_id: str, with_updates: Optional[bool] = None) -> dict:
+        '''
+        Duplicate an item.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param item_id: The item ID.
+        :type item_id: str
+        :param with_updates: Optional flag to duplicate the item with its updates.
+        :type with_updates: Optional[bool]
+        :return: The duplicated item data.
+        :rtype: dict
+        '''
+
+        # Build variables, omitting unset optional arguments.
+        variables = {
+            'boardId': int(board_id),
+            'itemId': int(item_id),
+        }
+        decl = ''
+        arg = ''
+        if with_updates is not None:
+            variables['withUpdates'] = with_updates
+            decl = ', $withUpdates: Boolean'
+            arg = ', with_updates: $withUpdates'
+
+        # Execute the mutation.
+        return self.execute_query(
+            query=f"""
+                mutation ($boardId: ID!, $itemId: ID!{decl}) {{
+                    duplicate_item (board_id: $boardId, item_id: $itemId{arg}) {{
+                        id
+                        name
+                        state
+                        board {{ id }}
+                        group {{ id }}
+                    }}
+                }}
+            """,
+            variables=variables,
+            start_node=lambda data: data.get('duplicate_item', {}),
+        )
+
+    # * method: move_item_to_board
+    def move_item_to_board(self, item_id: str, board_id: str, group_id: str, columns_mapping: Optional[List[Dict[str, Any]]] = None, subitems_columns_mapping: Optional[List[Dict[str, Any]]] = None) -> dict:
+        '''
+        Move an item to a different board.
+
+        :param item_id: The item ID.
+        :type item_id: str
+        :param board_id: The target board ID.
+        :type board_id: str
+        :param group_id: The target group ID.
+        :type group_id: str
+        :param columns_mapping: Optional column mappings, each with source and optional target column IDs.
+        :type columns_mapping: Optional[List[Dict[str, Any]]]
+        :param subitems_columns_mapping: Optional subitem column mappings, each with source and optional target column IDs.
+        :type subitems_columns_mapping: Optional[List[Dict[str, Any]]]
+        :return: The moved item data.
+        :rtype: dict
+        '''
+
+        # Build variables, omitting unset optional arguments.
+        variables = {
+            'itemId': int(item_id),
+            'boardId': int(board_id),
+            'groupId': group_id,
+        }
+        decls = []
+        args = []
+        if columns_mapping is not None:
+            variables['columnsMapping'] = columns_mapping
+            decls.append('$columnsMapping: [ColumnMappingInput!]')
+            args.append('columns_mapping: $columnsMapping')
+        if subitems_columns_mapping is not None:
+            variables['subitemsColumnsMapping'] = subitems_columns_mapping
+            decls.append('$subitemsColumnsMapping: [ColumnMappingInput!]')
+            args.append('subitems_columns_mapping: $subitemsColumnsMapping')
+        decl = (', ' + ', '.join(decls)) if decls else ''
+        arg = (', ' + ', '.join(args)) if args else ''
+
+        # Execute the mutation.
+        return self.execute_query(
+            query=f"""
+                mutation ($itemId: ID!, $boardId: ID!, $groupId: ID!{decl}) {{
+                    move_item_to_board (item_id: $itemId, board_id: $boardId, group_id: $groupId{arg}) {{
+                        id
+                        name
+                        state
+                        board {{ id }}
+                        group {{ id }}
+                    }}
+                }}
+            """,
+            variables=variables,
+            start_node=lambda data: data.get('move_item_to_board', {}),
+        )
+
+    # * method: change_item_position
+    def change_item_position(self, item_id: str, group_id: Optional[str] = None, group_top: Optional[bool] = None, position_relative_method: Optional[str] = None, relative_to: Optional[str] = None) -> dict:
+        '''
+        Change an item's position within its board.
+
+        :param item_id: The item ID.
+        :type item_id: str
+        :param group_id: Optional target group ID. Mutually exclusive with relative_to.
+        :type group_id: Optional[str]
+        :param group_top: Optional flag to place the item at the top of the group. Only allowed with group_id.
+        :type group_top: Optional[bool]
+        :param position_relative_method: Optional relative position (before_at / after_at). Only allowed with relative_to.
+        :type position_relative_method: Optional[str]
+        :param relative_to: Optional item ID to position relative to. Mutually exclusive with group_id.
+        :type relative_to: Optional[str]
+        :return: The repositioned item data.
+        :rtype: dict
+        '''
+
+        # Build variables, omitting unset optional arguments.
+        variables = {'itemId': int(item_id)}
+        decls = []
+        args = []
+        if group_id is not None:
+            variables['groupId'] = group_id
+            decls.append('$groupId: ID')
+            args.append('group_id: $groupId')
+        if group_top is not None:
+            variables['groupTop'] = group_top
+            decls.append('$groupTop: Boolean')
+            args.append('group_top: $groupTop')
+        if position_relative_method is not None:
+            variables['positionRelativeMethod'] = position_relative_method
+            decls.append('$positionRelativeMethod: PositionRelative')
+            args.append('position_relative_method: $positionRelativeMethod')
+        if relative_to is not None:
+            variables['relativeTo'] = relative_to
+            decls.append('$relativeTo: ID')
+            args.append('relative_to: $relativeTo')
+        decl = (', ' + ', '.join(decls)) if decls else ''
+        arg = (', ' + ', '.join(args)) if args else ''
+
+        # Execute the mutation.
+        return self.execute_query(
+            query=f"""
+                mutation ($itemId: ID!{decl}) {{
+                    change_item_position (item_id: $itemId{arg}) {{
+                        id
+                        name
+                        state
+                        board {{ id }}
+                        group {{ id }}
+                    }}
+                }}
+            """,
+            variables=variables,
+            start_node=lambda data: data.get('change_item_position', {}),
+        )
+
+    # * method: clear_item_updates
+    def clear_item_updates(self, item_id: str) -> dict:
+        '''
+        Clear an item's updates.
+
+        :param item_id: The item ID.
+        :type item_id: str
+        :return: The item data.
+        :rtype: dict
+        '''
+
+        # Execute the mutation.
+        return self.execute_query(
+            query="""
+                mutation ($itemId: ID!) {
+                    clear_item_updates (item_id: $itemId) {
+                        id
+                        name
+                        state
+                        board { id }
+                        group { id }
+                    }
+                }
+            """,
+            variables={'itemId': int(item_id)},
+            start_node=lambda data: data.get('clear_item_updates', {}),
+        )

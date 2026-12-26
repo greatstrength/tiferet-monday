@@ -410,3 +410,185 @@ class CreateItemUpdate(MondayEvent):
 
         # Create the update via the service.
         return self.item_service.create_update(item_id=item_id, body=body)
+
+
+# ** event: duplicate_item
+class DuplicateItem(MondayEvent):
+    '''
+    Event to duplicate an item.
+    '''
+
+    # * attribute: item_service
+    item_service: ItemService
+
+    # * init
+    def __init__(self, item_service: ItemService):
+        '''
+        Initialize the DuplicateItem event.
+
+        :param item_service: The item service.
+        :type item_service: ItemService
+        '''
+
+        # Set the item service dependency.
+        self.item_service = item_service
+
+    # * method: execute
+    def execute(self, board_id: str, item_id: str, with_updates: Optional[bool] = None, **kwargs) -> dict:
+        '''
+        Event to duplicate an item. Returns raw dict for context wrapping.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param item_id: The item ID.
+        :type item_id: str
+        :param with_updates: Optional flag to duplicate the item with its updates.
+        :type with_updates: Optional[bool]
+        :return: The item data.
+        :rtype: dict
+        '''
+
+        # Call the item service.
+        return self.item_service.duplicate_item(
+            board_id=board_id,
+            item_id=item_id,
+            with_updates=with_updates,
+        )
+
+
+# ** event: move_item_to_board
+class MoveItemToBoard(MondayEvent):
+    '''
+    Event to move an item to a different board.
+    '''
+
+    # * attribute: item_service
+    item_service: ItemService
+
+    # * init
+    def __init__(self, item_service: ItemService):
+        '''
+        Initialize the MoveItemToBoard event.
+
+        :param item_service: The item service.
+        :type item_service: ItemService
+        '''
+
+        # Set the item service dependency.
+        self.item_service = item_service
+
+    # * method: execute
+    def execute(self, item_id: str, board_id: str, group_id: str, columns_mapping: Optional[List[Dict[str, Any]]] = None, subitems_columns_mapping: Optional[List[Dict[str, Any]]] = None, **kwargs) -> dict:
+        '''
+        Event to move an item to a different board. Returns raw dict for context wrapping.
+
+        :param item_id: The item ID.
+        :type item_id: str
+        :param board_id: The target board ID.
+        :type board_id: str
+        :param group_id: The target group ID.
+        :type group_id: str
+        :param columns_mapping: Optional column mappings, each with source and optional target column IDs.
+        :type columns_mapping: Optional[List[Dict[str, Any]]]
+        :param subitems_columns_mapping: Optional subitem column mappings, each with source and optional target column IDs.
+        :type subitems_columns_mapping: Optional[List[Dict[str, Any]]]
+        :return: The item data.
+        :rtype: dict
+        '''
+
+        # Call the item service.
+        return self.item_service.move_item_to_board(
+            item_id=item_id,
+            board_id=board_id,
+            group_id=group_id,
+            columns_mapping=columns_mapping,
+            subitems_columns_mapping=subitems_columns_mapping,
+        )
+
+
+# ** event: change_item_position
+class ChangeItemPosition(MondayEvent):
+    '''
+    Event to change an item's position within its board.
+    '''
+
+    # * attribute: item_service
+    item_service: ItemService
+
+    # * init
+    def __init__(self, item_service: ItemService):
+        '''
+        Initialize the ChangeItemPosition event.
+
+        :param item_service: The item service.
+        :type item_service: ItemService
+        '''
+
+        # Set the item service dependency.
+        self.item_service = item_service
+
+    # * method: execute
+    def execute(self, item_id: str, group_id: Optional[str] = None, group_top: Optional[bool] = None, position_relative_method: Optional[str] = None, relative_to: Optional[str] = None, **kwargs) -> dict:
+        '''
+        Event to change an item's position within its board. Returns raw dict for context wrapping.
+
+        :param item_id: The item ID.
+        :type item_id: str
+        :param group_id: Optional target group ID. Mutually exclusive with relative_to.
+        :type group_id: Optional[str]
+        :param group_top: Optional flag to place the item at the top of the group.
+        :type group_top: Optional[bool]
+        :param position_relative_method: Optional relative position (before_at / after_at).
+        :type position_relative_method: Optional[str]
+        :param relative_to: Optional item ID to position relative to.
+        :type relative_to: Optional[str]
+        :return: The item data.
+        :rtype: dict
+        '''
+
+        # Call the item service.
+        return self.item_service.change_item_position(
+            item_id=item_id,
+            group_id=group_id,
+            group_top=group_top,
+            position_relative_method=position_relative_method,
+            relative_to=relative_to,
+        )
+
+
+# ** event: clear_item_updates
+class ClearItemUpdates(MondayEvent):
+    '''
+    Event to clear an item's updates.
+    '''
+
+    # * attribute: item_service
+    item_service: ItemService
+
+    # * init
+    def __init__(self, item_service: ItemService):
+        '''
+        Initialize the ClearItemUpdates event.
+
+        :param item_service: The item service.
+        :type item_service: ItemService
+        '''
+
+        # Set the item service dependency.
+        self.item_service = item_service
+
+    # * method: execute
+    def execute(self, item_id: str, **kwargs) -> dict:
+        '''
+        Event to clear an item's updates. Returns raw dict for context wrapping.
+
+        :param item_id: The item ID.
+        :type item_id: str
+        :return: The item data.
+        :rtype: dict
+        '''
+
+        # Call the item service.
+        return self.item_service.clear_item_updates(
+            item_id=item_id,
+        )

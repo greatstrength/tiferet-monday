@@ -768,3 +768,71 @@ def test_monday_app_filtered_item_queries():
     assert [i.id for i in page.items] == ['11']
     assert isinstance(page.items[0], ItemContext)
     board_svc.query_items_page_by_column_values.assert_called_once_with(board_id='1', columns=columns, limit=5, cursor=None)
+
+
+# *** tests: item context lifecycle
+
+ITEM_PAYLOAD = {
+    'id': '10',
+    'name': 'Task',
+    'state': 'active',
+    'board': {'id': '1'},
+    'group': {'id': 'topics'},
+}
+
+
+# ** test: duplicate
+def test_item_context_duplicate():
+    svc = Mock()
+    svc.duplicate_item.return_value = dict(ITEM_PAYLOAD, id='20')
+    ctx = _item_context(svc)
+    result = ctx.duplicate(with_updates=True)
+    assert isinstance(result, ItemContext)
+    assert result.id == '20'
+    assert result.board_id == '1'
+    svc.duplicate_item.assert_called_once_with(board_id='1', item_id='10', with_updates=True)
+
+
+# ** test: move_to_board
+def test_item_context_move_to_board():
+    svc = Mock()
+    svc.move_item_to_board.return_value = dict(ITEM_PAYLOAD, board={'id': '2'}, group={'id': 'done'})
+    ctx = _item_context(svc)
+    mapping = [{'source': 'status', 'target': 'status_2'}]
+    result = ctx.move_to_board(board_id='2', group_id='done', columns_mapping=mapping)
+    assert result.board_id == '2'
+    assert result.group_id == 'done'
+    svc.move_item_to_board.assert_called_once_with(
+        item_id='10',
+        board_id='2',
+        group_id='done',
+        columns_mapping=mapping,
+        subitems_columns_mapping=None,
+    )
+
+
+# ** test: change_position
+def test_item_context_change_position():
+    svc = Mock()
+    svc.change_item_position.return_value = dict(ITEM_PAYLOAD, group={'id': 'done'})
+    ctx = _item_context(svc)
+    result = ctx.change_position(group_id='done', group_top=True)
+    assert result.group_id == 'done'
+    svc.change_item_position.assert_called_once_with(
+        item_id='10',
+        group_id='done',
+        group_top=True,
+        position_relative_method=None,
+        relative_to=None,
+    )
+
+
+# ** test: clear_updates
+def test_item_context_clear_updates():
+    svc = Mock()
+    svc.clear_item_updates.return_value = ITEM_PAYLOAD
+    ctx = _item_context(svc)
+    result = ctx.clear_updates()
+    assert isinstance(result, ItemContext)
+    assert result.id == '10'
+    svc.clear_item_updates.assert_called_once_with(item_id='10')
