@@ -3,7 +3,7 @@
 # *** imports
 
 # ** core
-from typing import Optional
+from typing import Any, Optional
 
 # ** infra
 from pydantic import AliasChoices, Field
@@ -49,6 +49,18 @@ class Column(MondayDomainObject):
     settings_str: Optional[str] = Field(
         default=None,
         description='A JSON string representing the settings of the column.'
+    )
+
+    # * attribute: settings
+    settings: Optional[Any] = Field(
+        default=None,
+        description='The settings of the column as a JSON object.'
+    )
+
+    # * attribute: revision
+    revision: Optional[str] = Field(
+        default=None,
+        description='The revision of the column, used for optimistic concurrency control.'
     )
 
 

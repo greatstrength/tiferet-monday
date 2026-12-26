@@ -663,3 +663,21 @@ def test_photo_url_exported():
     photo = PhotoUrl.model_validate({'original': 'https://example.com/original.png'})
     assert photo.original == 'https://example.com/original.png'
     assert photo.thumb is None
+
+
+# ** test: column revision and settings
+def test_column_revision_and_settings():
+    col = Column.model_validate({
+        'id': 'status',
+        'title': 'Status',
+        'type': 'status',
+        'settings_str': '{}',
+        'settings': {'labels': []},
+        'revision': 'rev-1',
+    })
+    assert col.settings_str == '{}'
+    assert col.settings == {'labels': []}
+    assert col.revision == 'rev-1'
+    bare = Column.model_validate({'id': 'status', 'title': 'Status', 'type': 'status'})
+    assert bare.settings is None
+    assert bare.revision is None

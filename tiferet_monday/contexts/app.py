@@ -11,7 +11,7 @@ from .board import BoardContext, BoardItemPage
 from .item import ItemContext
 from .doc import DocContext
 from .workspace import WorkspaceContext
-from ..domain.board import Board
+from ..domain.board import Board, Column
 from ..domain.item import Item, Update, BulkItemOperationResult, ItemDependency
 from ..domain.user import Team, Account
 from ..domain.workspace import Workspace, Folder
@@ -29,7 +29,7 @@ from ..domain.search import (
     SearchUserResults,
     SearchWorkspaceResults,
 )
-from ..events.board import GetBoard, GetBoards, CreateBoard, QueryBoardItems, QueryBoardItemsByColumnValues, AggregateBoardItems, QueryItemsHistory, AggregateItemsHistory
+from ..events.board import GetBoard, GetBoards, CreateBoard, QueryBoardItems, QueryBoardItemsByColumnValues, AggregateBoardItems, QueryItemsHistory, AggregateItemsHistory, UpdateBoardColumn, GetColumnTypeSchema
 from ..events.item import GetItems, BulkArchiveItems, BulkDeleteItems, SetItemDescriptionContent, GetItemDependency, UpdateDependencyColumn, BatchUpdateDependencyColumn
 from ..events.user import GetUsers, GetMe, GetTeams, GetAccount
 from ..events.update import CreateNotification, QueryUpdates, CreateUpdate, EditUpdate, DeleteUpdate, LikeUpdate, UnlikeUpdate, PinUpdateToTop, UnpinUpdateFromTop
@@ -1589,6 +1589,63 @@ class MondayApp(MondayContext):
         # Execute the aggregate items history event.
         event = AggregateItemsHistory(board_service=self._board_service)
         return event.execute(query=query)
+
+
+    # * method: update_column
+    def update_column(self, board_id: str, column_id: str, column_type: str, revision: str, title: str = None, description: str = None, width: int = None, capabilities: Optional[dict] = None, settings: Any = None) -> Column:
+        '''
+        Update a column on a board using the generic update_column mutation.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param column_id: The column ID.
+        :type column_id: str
+        :param column_type: The column type. Must match the existing column type.
+        :type column_type: str
+        :param revision: The column revision, used for optimistic concurrency control.
+        :type revision: str
+        :param title: Optional new column title.
+        :type title: str
+        :param description: Optional new column description.
+        :type description: str
+        :param width: Optional new column width.
+        :type width: int
+        :param capabilities: Optional ColumnCapabilitiesInput dict.
+        :type capabilities: Optional[dict]
+        :param settings: Optional type-specific column settings.
+        :type settings: Any
+        :return: The updated column.
+        :rtype: Column
+        '''
+
+        # Execute the update board column event.
+        event = UpdateBoardColumn(board_service=self._board_service)
+        return event.execute(
+            board_id=board_id,
+            column_id=column_id,
+            column_type=column_type,
+            revision=revision,
+            title=title,
+            description=description,
+            width=width,
+            capabilities=capabilities,
+            settings=settings,
+        )
+
+    # * method: get_column_type_schema
+    def get_column_type_schema(self, column_type: str) -> dict:
+        '''
+        Retrieve the JSON schema definition for a column type.
+
+        :param column_type: The column type (e.g. status, dropdown, text).
+        :type column_type: str
+        :return: The column type schema dict.
+        :rtype: dict
+        '''
+
+        # Execute the get column type schema event.
+        event = GetColumnTypeSchema(board_service=self._board_service)
+        return event.execute(column_type=column_type)
 
     # * method: __repr__
     def __repr__(self) -> str:

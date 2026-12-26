@@ -140,7 +140,7 @@ class BoardService(MondayService):
 
     # * method: add_column
     @abstractmethod
-    def add_column(self, board_id: str, title: str, column_type: str, description: str = None, defaults: Any = None, after_column_id: str = None) -> dict:
+    def add_column(self, board_id: str, title: str, column_type: str, description: str = None, defaults: Any = None, after_column_id: str = None, capabilities: Optional[dict] = None, column_id: str = None) -> dict:
         '''
         Add a column to a board.
 
@@ -406,5 +406,47 @@ class BoardService(MondayService):
         :type query: Dict[str, Any]
         :return: The aggregate history result set data dict, or None.
         :rtype: Optional[dict]
+        '''
+        raise NotImplementedError()
+
+    # * method: update_column
+    @abstractmethod
+    def update_column(self, board_id: str, column_id: str, column_type: str, revision: str, title: str = None, description: str = None, width: int = None, capabilities: Optional[dict] = None, settings: Any = None) -> dict:
+        '''
+        Update a column on a board using the generic update_column mutation.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param column_id: The column ID.
+        :type column_id: str
+        :param column_type: The column type. Must match the existing column type.
+        :type column_type: str
+        :param revision: The column revision, used for optimistic concurrency control.
+        :type revision: str
+        :param title: Optional new column title.
+        :type title: str
+        :param description: Optional new column description.
+        :type description: str
+        :param width: Optional new column width.
+        :type width: int
+        :param capabilities: Optional ColumnCapabilitiesInput dict.
+        :type capabilities: Optional[dict]
+        :param settings: Optional type-specific column settings.
+        :type settings: Any
+        :return: The updated column data.
+        :rtype: dict
+        '''
+        raise NotImplementedError()
+
+    # * method: get_column_type_schema
+    @abstractmethod
+    def get_column_type_schema(self, column_type: str) -> dict:
+        '''
+        Retrieve the JSON schema definition for a column type.
+
+        :param column_type: The column type (e.g. status, dropdown, text).
+        :type column_type: str
+        :return: The column type schema dict.
+        :rtype: dict
         '''
         raise NotImplementedError()

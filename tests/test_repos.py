@@ -2468,3 +2468,120 @@ def test_user_queries_select_2026_10_fields(mock_post):
             assert field in query
         for removed in ('photo_original', 'photo_thumb', 'is_guest', 'is_admin', 'is_view_only', 'is_pending', 'enabled'):
             assert removed not in query
+
+
+# *** tests: generic column update and column type schema
+
+UPDATED_COLUMN_FIELDS = {
+    'id': 'status',
+    'title': 'State',
+    'type': 'status',
+    'description': 'State',
+    'settings_str': '{}',
+    'settings': {},
+    'revision': 'rev-2',
+}
+
+
+# ** test: query_columns selects revision and settings
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_board_query_columns_selects_revision_and_settings(mock_post):
+    mock_post.return_value = _mock_response({'boards': [{'columns': [UPDATED_COLUMN_FIELDS]}]})
+    repo = BoardV2Repository('test_key')
+    result = repo.query_columns(board_id='1')
+    assert result[0]['revision'] == 'rev-2'
+    query = mock_post.call_args.kwargs['json']['query']
+    assert 'revision' in query
+    assert 'settings' in query
+    assert 'settings_str' in query
+
+
+# ** test: add_column capabilities and column id
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_board_add_column_capabilities_and_column_id(mock_post):
+    mock_post.return_value = _mock_response({'create_column': UPDATED_COLUMN_FIELDS})
+    repo = BoardV2Repository('test_key')
+    repo.add_column(
+        board_id='1',
+        title='Status',
+        column_type='status',
+        capabilities={'calculated': {'function': 'count'}},
+        column_id='custom_status',
+    )
+    payload = mock_post.call_args.kwargs['json']
+    assert '$capabilities: ColumnCapabilitiesInput' in payload['query']
+    assert 'capabilities: $capabilities' in payload['query']
+    assert 'id: $id' in payload['query']
+    assert payload['variables']['capabilities'] == {'calculated': {'function': 'count'}}
+    assert payload['variables']['id'] == 'custom_status'
+
+
+# ** test: update_column
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_board_update_column(mock_post):
+    mock_post.return_value = _mock_response({'update_column': UPDATED_COLUMN_FIELDS})
+    repo = BoardV2Repository('test_key')
+    result = repo.update_column(
+        board_id='1',
+        column_id='status',
+        column_type='status',
+        revision='rev-1',
+        title='State',
+        description='Updated',
+        width=140,
+        capabilities={'calculated': {'function': 'count'}},
+        settings={'labels': []},
+    )
+    assert result['revision'] == 'rev-2'
+    payload = mock_post.call_args.kwargs['json']
+    assert 'update_column (' in payload['query']
+    assert '$revision: String!' in payload['query']
+    assert '$columnType: ColumnType!' in payload['query']
+    assert '$settings: JSON' in payload['query']
+    assert payload['variables'] == {
+        'boardId': 1,
+        'id': 'status',
+        'columnType': 'status',
+        'revision': 'rev-1',
+        'title': 'State',
+        'description': 'Updated',
+        'width': 140,
+        'capabilities': {'calculated': {'function': 'count'}},
+        'settings': '{"labels": []}',
+    }
+
+
+# ** test: update_column omits optional arguments
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_board_update_column_omits_optional_arguments(mock_post):
+    mock_post.return_value = _mock_response({'update_column': UPDATED_COLUMN_FIELDS})
+    repo = BoardV2Repository('test_key')
+    repo.update_column(board_id='1', column_id='status', column_type='status', revision='rev-1')
+    payload = mock_post.call_args.kwargs['json']
+    assert payload['variables'] == {
+        'boardId': 1,
+        'id': 'status',
+        'columnType': 'status',
+        'revision': 'rev-1',
+    }
+
+
+# ** test: get_column_type_schema
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_board_get_column_type_schema(mock_post):
+    mock_post.return_value = _mock_response({'get_column_type_schema': {'schema': {'type': 'object'}}})
+    repo = BoardV2Repository('test_key')
+    result = repo.get_column_type_schema('status')
+    assert result == {'schema': {'type': 'object'}}
+    payload = mock_post.call_args.kwargs['json']
+    assert 'get_column_type_schema (type: $type)' in payload['query']
+    assert '$type: ColumnType!' in payload['query']
+    assert payload['variables'] == {'type': 'status'}
+
+
+# ** test: get_column_type_schema parses encoded JSON
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_board_get_column_type_schema_parses_encoded_json(mock_post):
+    mock_post.return_value = _mock_response({'get_column_type_schema': '{"schema": {"type": "object"}}'})
+    repo = BoardV2Repository('test_key')
+    assert repo.get_column_type_schema('dropdown') == {'schema': {'type': 'object'}}

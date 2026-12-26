@@ -584,6 +584,8 @@ def test_create_board_column_event():
         description='State',
         defaults=None,
         after_column_id=None,
+        capabilities=None,
+        column_id=None,
     )
 
 
@@ -1677,3 +1679,57 @@ def test_analytics_events_exported():
         assert hasattr(events, name)
     for name in ('AggregateResult', 'AggregateResultEntry', 'AggregateResultSet', 'AggregateQueryResult', 'ItemsHistoryResultValue', 'ItemsHistoryResultEntry', 'ItemsHistoryItem', 'ItemsHistoryResultSet', 'AggregateHistoryResultValue', 'AggregateHistoryResultEntry', 'AggregateHistoryDateResult', 'SourceBoardInfo', 'AggregateHistoryResultSet'):
         assert hasattr(domain, name)
+
+
+# *** tests: generic column update and column type schema events
+
+# ** test: update_board_column_event
+def test_update_board_column_event():
+    from tiferet_monday.events.board import UpdateBoardColumn
+    svc = Mock()
+    svc.update_column.return_value = {
+        'id': 'status',
+        'title': 'State',
+        'type': 'status',
+        'settings': {},
+        'revision': 'rev-2',
+    }
+    result = UpdateBoardColumn(board_service=svc).execute(
+        board_id='1',
+        column_id='status',
+        column_type='status',
+        revision='rev-1',
+        title='State',
+    )
+    assert isinstance(result, Column)
+    assert result.name == 'State'
+    assert result.revision == 'rev-2'
+    assert result.settings == {}
+    svc.update_column.assert_called_once_with(
+        board_id='1',
+        column_id='status',
+        column_type='status',
+        revision='rev-1',
+        title='State',
+        description=None,
+        width=None,
+        capabilities=None,
+        settings=None,
+    )
+
+
+# ** test: get_column_type_schema_event
+def test_get_column_type_schema_event():
+    from tiferet_monday.events.board import GetColumnTypeSchema
+    svc = Mock()
+    svc.get_column_type_schema.return_value = {'schema': {'type': 'object'}}
+    result = GetColumnTypeSchema(board_service=svc).execute(column_type='status')
+    assert result == {'schema': {'type': 'object'}}
+    svc.get_column_type_schema.assert_called_once_with(column_type='status')
+
+
+# ** test: column update events exported
+def test_column_update_events_exported():
+    from tiferet_monday import events
+    for name in ('UpdateBoardColumn', 'GetColumnTypeSchema'):
+        assert hasattr(events, name)

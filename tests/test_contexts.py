@@ -445,6 +445,8 @@ def test_board_context_create_column():
         description='State',
         defaults=None,
         after_column_id=None,
+        capabilities=None,
+        column_id=None,
     )
 
 
@@ -2001,3 +2003,61 @@ def test_user_context_exposes_2026_10_fields():
     assert isinstance(ctx.photo_url, PhotoUrl)
     assert ctx.photo_url.original == 'https://example.com/original.png'
     assert ctx.photo_original == 'https://example.com/original.png'
+
+
+# *** tests: generic column update and column type schema contexts
+
+# ** test: board context update_column
+def test_board_context_update_column():
+    from tiferet_monday.domain.board import Column
+    svc = Mock()
+    svc.update_column.return_value = {'id': 'status', 'title': 'State', 'type': 'status', 'revision': 'rev-2'}
+    ctx = _board_context(svc)
+    result = ctx.update_column('status', 'status', 'rev-1', title='State')
+    assert isinstance(result, Column)
+    assert result.revision == 'rev-2'
+    svc.update_column.assert_called_once_with(
+        board_id='1',
+        column_id='status',
+        column_type='status',
+        revision='rev-1',
+        title='State',
+        description=None,
+        width=None,
+        capabilities=None,
+        settings=None,
+    )
+
+
+# ** test: board context get_column_type_schema
+def test_board_context_get_column_type_schema():
+    svc = Mock()
+    svc.get_column_type_schema.return_value = {'schema': {'type': 'object'}}
+    ctx = _board_context(svc)
+    assert ctx.get_column_type_schema('status') == {'schema': {'type': 'object'}}
+    svc.get_column_type_schema.assert_called_once_with(column_type='status')
+
+
+# ** test: monday app update_column and get_column_type_schema
+def test_monday_app_update_column_and_schema():
+    from tiferet_monday.contexts.app import MondayApp
+    from tiferet_monday.domain.board import Column
+    app = MondayApp(api_key='test_key')
+    app._board_service = Mock()
+    app._board_service.update_column.return_value = {'id': 'status', 'title': 'State', 'type': 'status', 'revision': 'rev-2'}
+    app._board_service.get_column_type_schema.return_value = {'schema': {'type': 'object'}}
+    result = app.update_column('1', 'status', 'status', 'rev-1', title='State')
+    assert isinstance(result, Column)
+    app._board_service.update_column.assert_called_once_with(
+        board_id='1',
+        column_id='status',
+        column_type='status',
+        revision='rev-1',
+        title='State',
+        description=None,
+        width=None,
+        capabilities=None,
+        settings=None,
+    )
+    assert app.get_column_type_schema('dropdown') == {'schema': {'type': 'object'}}
+    app._board_service.get_column_type_schema.assert_called_once_with(column_type='dropdown')

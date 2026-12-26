@@ -863,7 +863,7 @@ class CreateBoardColumn(MondayEvent):
         self.board_service = board_service
 
     # * method: execute
-    def execute(self, board_id: str, title: str, column_type: str, description: str = None, defaults: Any = None, after_column_id: str = None, **kwargs) -> Column:
+    def execute(self, board_id: str, title: str, column_type: str, description: str = None, defaults: Any = None, after_column_id: str = None, capabilities: Optional[dict] = None, column_id: str = None, **kwargs) -> Column:
         '''
         Create a column on a board.
 
@@ -891,6 +891,8 @@ class CreateBoardColumn(MondayEvent):
             description=description,
             defaults=defaults,
             after_column_id=after_column_id,
+            capabilities=capabilities,
+            column_id=column_id,
         )
 
         # Return the column domain object.
@@ -1150,3 +1152,104 @@ class AggregateItemsHistory(MondayEvent):
 
         # Return the aggregate history result set domain object.
         return AggregateHistoryResultSet.model_validate(_drop_nulls(data, ('results', 'entries', 'source_boards')))
+
+
+# ** event: update_board_column
+class UpdateBoardColumn(MondayEvent):
+    '''
+    Event to update a column on a board using the generic update_column mutation.
+    '''
+
+    # * attribute: board_service
+    board_service: BoardService
+
+    # * init
+    def __init__(self, board_service: BoardService):
+        '''
+        Initialize the UpdateBoardColumn event.
+
+        :param board_service: The board service.
+        :type board_service: BoardService
+        '''
+
+        # Set the board service dependency.
+        self.board_service = board_service
+
+    # * method: execute
+    def execute(self, board_id: str, column_id: str, column_type: str, revision: str, title: str = None, description: str = None, width: int = None, capabilities: Optional[dict] = None, settings: Any = None, **kwargs) -> Column:
+        '''
+        Update a column on a board.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param column_id: The column ID.
+        :type column_id: str
+        :param column_type: The column type. Must match the existing column type.
+        :type column_type: str
+        :param revision: The column revision, used for optimistic concurrency control.
+        :type revision: str
+        :param title: Optional new column title.
+        :type title: str
+        :param description: Optional new column description.
+        :type description: str
+        :param width: Optional new column width.
+        :type width: int
+        :param capabilities: Optional ColumnCapabilitiesInput dict.
+        :type capabilities: Optional[dict]
+        :param settings: Optional type-specific column settings.
+        :type settings: Any
+        :return: The updated column.
+        :rtype: Column
+        '''
+
+        # Update the column via the service.
+        data = self.board_service.update_column(
+            board_id=board_id,
+            column_id=column_id,
+            column_type=column_type,
+            revision=revision,
+            title=title,
+            description=description,
+            width=width,
+            capabilities=capabilities,
+            settings=settings,
+        )
+
+        # Return the column domain object.
+        return Column.model_validate(data)
+
+
+# ** event: get_column_type_schema
+class GetColumnTypeSchema(MondayEvent):
+    '''
+    Event to retrieve the JSON schema definition for a column type.
+    '''
+
+    # * attribute: board_service
+    board_service: BoardService
+
+    # * init
+    def __init__(self, board_service: BoardService):
+        '''
+        Initialize the GetColumnTypeSchema event.
+
+        :param board_service: The board service.
+        :type board_service: BoardService
+        '''
+
+        # Set the board service dependency.
+        self.board_service = board_service
+
+    # * method: execute
+    def execute(self, column_type: str, **kwargs) -> dict:
+        '''
+        Retrieve the JSON schema definition for a column type.
+
+        :param column_type: The column type (e.g. status, dropdown, text).
+        :type column_type: str
+        :return: The column type schema dict.
+        :rtype: dict
+        '''
+
+        # Retrieve the column type schema via the service.
+        return self.board_service.get_column_type_schema(column_type=column_type)

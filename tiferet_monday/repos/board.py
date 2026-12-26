@@ -317,6 +317,8 @@ class BoardV2Repository(BoardService, MondayApiV2Repository):
                             type
                             description
                             settings_str
+                            settings
+                            revision
                         }
                     }
                 }
@@ -326,7 +328,7 @@ class BoardV2Repository(BoardService, MondayApiV2Repository):
         )
 
     # * method: add_column
-    def add_column(self, board_id: str, title: str, column_type: str, description: str = None, defaults: Any = None, after_column_id: str = None) -> dict:
+    def add_column(self, board_id: str, title: str, column_type: str, description: str = None, defaults: Any = None, after_column_id: str = None, capabilities: Optional[dict] = None, column_id: str = None) -> dict:
         '''
         Add a column to a board.
 
@@ -354,17 +356,23 @@ class BoardV2Repository(BoardService, MondayApiV2Repository):
             variables['defaults'] = json.dumps(defaults) if isinstance(defaults, (dict, list)) else defaults
         if after_column_id is not None:
             variables['afterColumnId'] = after_column_id
+        if capabilities is not None:
+            variables['capabilities'] = capabilities
+        if column_id is not None:
+            variables['id'] = column_id
 
         # Execute the mutation.
         return self.execute_query(
             query="""
-                mutation ($boardId: ID!, $title: String!, $columnType: ColumnType!, $description: String, $defaults: JSON, $afterColumnId: ID) {
-                    create_column (board_id: $boardId, title: $title, column_type: $columnType, description: $description, defaults: $defaults, after_column_id: $afterColumnId) {
+                mutation ($boardId: ID!, $title: String!, $columnType: ColumnType!, $description: String, $defaults: JSON, $afterColumnId: ID, $capabilities: ColumnCapabilitiesInput, $id: String) {
+                    create_column (board_id: $boardId, title: $title, column_type: $columnType, description: $description, defaults: $defaults, after_column_id: $afterColumnId, capabilities: $capabilities, id: $id) {
                         id
                         title
                         type
                         description
                         settings_str
+                            settings
+                            revision
                     }
                 }
             """,
@@ -397,6 +405,8 @@ class BoardV2Repository(BoardService, MondayApiV2Repository):
                         type
                         description
                         settings_str
+                            settings
+                            revision
                     }
                 }
             """,
@@ -435,6 +445,8 @@ class BoardV2Repository(BoardService, MondayApiV2Repository):
                         type
                         description
                         settings_str
+                            settings
+                            revision
                     }
                 }
             """,
@@ -470,6 +482,8 @@ class BoardV2Repository(BoardService, MondayApiV2Repository):
                         type
                         description
                         settings_str
+                            settings
+                            revision
                     }
                 }
             """,
@@ -1066,3 +1080,97 @@ class BoardV2Repository(BoardService, MondayApiV2Repository):
             variables={'query': query},
             start_node=lambda data: data.get('aggregate_history'),
         )
+
+    # * method: update_column
+    def update_column(self, board_id: str, column_id: str, column_type: str, revision: str, title: str = None, description: str = None, width: int = None, capabilities: Optional[dict] = None, settings: Any = None) -> dict:
+        '''
+        Update a column on a board using the generic update_column mutation.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param column_id: The column ID.
+        :type column_id: str
+        :param column_type: The column type. Must match the existing column type.
+        :type column_type: str
+        :param revision: The column revision, used for optimistic concurrency control.
+        :type revision: str
+        :param title: Optional new column title.
+        :type title: str
+        :param description: Optional new column description.
+        :type description: str
+        :param width: Optional new column width.
+        :type width: int
+        :param capabilities: Optional ColumnCapabilitiesInput dict.
+        :type capabilities: Optional[dict]
+        :param settings: Optional type-specific column settings.
+        :type settings: Any
+        :return: The updated column data.
+        :rtype: dict
+        '''
+
+        # Build variables, omitting unset optional arguments.
+        variables = {
+            'boardId': int(board_id),
+            'id': column_id,
+            'columnType': column_type,
+            'revision': revision,
+        }
+        if title is not None:
+            variables['title'] = title
+        if description is not None:
+            variables['description'] = description
+        if width is not None:
+            variables['width'] = width
+        if capabilities is not None:
+            variables['capabilities'] = capabilities
+        if settings is not None:
+            variables['settings'] = json.dumps(settings) if isinstance(settings, (dict, list)) else settings
+
+        # Execute the mutation.
+        return self.execute_query(
+            query="""
+                mutation ($boardId: ID!, $id: String!, $columnType: ColumnType!, $revision: String!, $title: String, $description: String, $width: Int, $capabilities: ColumnCapabilitiesInput, $settings: JSON) {
+                    update_column (board_id: $boardId, id: $id, column_type: $columnType, revision: $revision, title: $title, description: $description, width: $width, capabilities: $capabilities, settings: $settings) {
+                        id
+                        title
+                        type
+                        description
+                        settings_str
+                            settings
+                            revision
+                    }
+                }
+            """,
+            variables=variables,
+            start_node=lambda data: data.get('update_column', {}),
+        )
+
+    # * method: get_column_type_schema
+    def get_column_type_schema(self, column_type: str) -> dict:
+        '''
+        Retrieve the JSON schema definition for a column type.
+
+        :param column_type: The column type (e.g. status, dropdown, text).
+        :type column_type: str
+        :return: The column type schema dict.
+        :rtype: dict
+        '''
+
+        # Execute the query.
+        data = self.execute_query(
+            query="""
+                query ($type: ColumnType!) {
+                    get_column_type_schema (type: $type)
+                }
+            """,
+            variables={'type': column_type},
+            start_node=lambda data: data.get('get_column_type_schema'),
+        )
+
+        # Parse the JSON scalar and return a dict.
+        parsed = self._parse_json_scalar(data)
+        if parsed is None:
+            return {}
+        if isinstance(parsed, dict):
+            return parsed
+        return {'schema': parsed}

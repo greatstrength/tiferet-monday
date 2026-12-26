@@ -78,6 +78,8 @@ from .board import (
     AggregateBoardItems,
     QueryItemsHistory,
     AggregateItemsHistory,
+    UpdateBoardColumn,
+    GetColumnTypeSchema,
 )
 
 from .search import (
