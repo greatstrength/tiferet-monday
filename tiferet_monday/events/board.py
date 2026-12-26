@@ -8,7 +8,7 @@ from typing import Any, Dict, List, Optional
 # ** app
 from .settings import MondayEvent
 from ..interfaces.board import BoardService
-from ..domain.board import Board, Column, Group
+from ..domain.board import Board, Column, Group, RequiredColumns
 from ..domain.item import ItemPage
 from ..domain.analytics import AggregateQueryResult, ItemsHistoryResultSet, AggregateHistoryResultSet
 
@@ -1489,3 +1489,97 @@ class UpdateDropdownColumn(MondayEvent):
 
         # Return the column domain object.
         return Column.model_validate(data)
+
+
+# ** event: add_required_column
+class AddRequiredColumn(MondayEvent):
+    '''
+    Event to add a required column to a board.
+    '''
+
+    # * attribute: board_service
+    board_service: BoardService
+
+    # * init
+    def __init__(self, board_service: BoardService):
+        '''
+        Initialize the AddRequiredColumn event.
+
+        :param board_service: The board service.
+        :type board_service: BoardService
+        '''
+
+        # Set the board service dependency.
+        self.board_service = board_service
+
+    # * method: execute
+    def execute(self, board_id: str, column_id: str, entity_type: str = None, **kwargs) -> RequiredColumns:
+        '''
+        Add a required column to a board.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param column_id: The column ID to require.
+        :type column_id: str
+        :param entity_type: Optional ValidationsEntityType (board). Defaults to board on Monday.
+        :type entity_type: str
+        :return: The required columns.
+        :rtype: RequiredColumns
+        '''
+
+        # Add the required column via the service.
+        data = self.board_service.add_required_column(
+            board_id=board_id,
+            column_id=column_id,
+            entity_type=entity_type,
+        )
+
+        # Return the required columns domain object.
+        return RequiredColumns.model_validate(data or {})
+
+
+# ** event: remove_required_column
+class RemoveRequiredColumn(MondayEvent):
+    '''
+    Event to remove a required column from a board.
+    '''
+
+    # * attribute: board_service
+    board_service: BoardService
+
+    # * init
+    def __init__(self, board_service: BoardService):
+        '''
+        Initialize the RemoveRequiredColumn event.
+
+        :param board_service: The board service.
+        :type board_service: BoardService
+        '''
+
+        # Set the board service dependency.
+        self.board_service = board_service
+
+    # * method: execute
+    def execute(self, board_id: str, column_id: str, entity_type: str = None, **kwargs) -> RequiredColumns:
+        '''
+        Remove a required column from a board.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param column_id: The column ID to stop requiring.
+        :type column_id: str
+        :param entity_type: Optional ValidationsEntityType (board). Defaults to board on Monday.
+        :type entity_type: str
+        :return: The required columns.
+        :rtype: RequiredColumns
+        '''
+
+        # Remove the required column via the service.
+        data = self.board_service.remove_required_column(
+            board_id=board_id,
+            column_id=column_id,
+            entity_type=entity_type,
+        )
+
+        # Return the required columns domain object.
+        return RequiredColumns.model_validate(data or {})

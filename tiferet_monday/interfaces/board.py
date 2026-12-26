@@ -550,3 +550,37 @@ class BoardService(MondayService):
         :rtype: dict
         '''
         raise NotImplementedError()
+
+    # * method: add_required_column
+    @abstractmethod
+    def add_required_column(self, board_id: str, column_id: str, entity_type: str = None) -> dict:
+        '''
+        Add a required column to a board.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param column_id: The column ID to require.
+        :type column_id: str
+        :param entity_type: Optional ValidationsEntityType (board). Defaults to board on Monday.
+        :type entity_type: str
+        :return: The required columns data.
+        :rtype: dict
+        '''
+        raise NotImplementedError()
+
+    # * method: remove_required_column
+    @abstractmethod
+    def remove_required_column(self, board_id: str, column_id: str, entity_type: str = None) -> dict:
+        '''
+        Remove a required column from a board.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param column_id: The column ID to stop requiring.
+        :type column_id: str
+        :param entity_type: Optional ValidationsEntityType (board). Defaults to board on Monday.
+        :type entity_type: str
+        :return: The required columns data.
+        :rtype: dict
+        '''
+        raise NotImplementedError()

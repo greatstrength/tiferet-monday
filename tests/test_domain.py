@@ -681,3 +681,11 @@ def test_column_revision_and_settings():
     bare = Column.model_validate({'id': 'status', 'title': 'Status', 'type': 'status'})
     assert bare.settings is None
     assert bare.revision is None
+
+
+# ** test: required columns
+def test_required_columns():
+    from tiferet_monday.domain.board import RequiredColumns
+    required = RequiredColumns.model_validate({'required_column_ids': ['status', 'text']})
+    assert required.required_column_ids == ['status', 'text']
+    assert RequiredColumns.model_validate({}).required_column_ids == []

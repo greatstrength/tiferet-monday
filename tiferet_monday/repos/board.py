@@ -1390,3 +1390,69 @@ class BoardV2Repository(BoardService, MondayApiV2Repository):
             variables=variables,
             start_node=lambda data: data.get('update_dropdown_column', {}),
         )
+
+    # * method: add_required_column
+    def add_required_column(self, board_id: str, column_id: str, entity_type: str = None) -> dict:
+        '''
+        Add a required column to a board.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param column_id: The column ID to require.
+        :type column_id: str
+        :param entity_type: Optional ValidationsEntityType (board). Defaults to board on Monday.
+        :type entity_type: str
+        :return: The required columns data.
+        :rtype: dict
+        '''
+
+        # Build variables, omitting the unset entity type.
+        variables = {'id': int(board_id), 'columnId': column_id}
+        if entity_type is not None:
+            variables['type'] = entity_type
+
+        # Execute the mutation.
+        return self.execute_query(
+            query="""
+                mutation ($id: ID!, $columnId: String!, $type: ValidationsEntityType) {
+                    add_required_column (id: $id, column_id: $columnId, type: $type) {
+                        required_column_ids
+                    }
+                }
+            """,
+            variables=variables,
+            start_node=lambda data: data.get('add_required_column', {}),
+        )
+
+    # * method: remove_required_column
+    def remove_required_column(self, board_id: str, column_id: str, entity_type: str = None) -> dict:
+        '''
+        Remove a required column from a board.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param column_id: The column ID to stop requiring.
+        :type column_id: str
+        :param entity_type: Optional ValidationsEntityType (board). Defaults to board on Monday.
+        :type entity_type: str
+        :return: The required columns data.
+        :rtype: dict
+        '''
+
+        # Build variables, omitting the unset entity type.
+        variables = {'id': int(board_id), 'columnId': column_id}
+        if entity_type is not None:
+            variables['type'] = entity_type
+
+        # Execute the mutation.
+        return self.execute_query(
+            query="""
+                mutation ($id: ID!, $columnId: String!, $type: ValidationsEntityType) {
+                    remove_required_column (id: $id, column_id: $columnId, type: $type) {
+                        required_column_ids
+                    }
+                }
+            """,
+            variables=variables,
+            start_node=lambda data: data.get('remove_required_column', {}),
+        )

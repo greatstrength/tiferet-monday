@@ -2119,3 +2119,37 @@ def test_monday_app_typed_columns():
     app._board_service.update_dropdown_column.assert_called_once_with(
         board_id='1', column_id='dropdown', revision='rev-1', title=None, description=None, width=None, settings=None,
     )
+
+
+# *** tests: required column contexts
+
+# ** test: board context required columns
+def test_board_context_required_columns():
+    from tiferet_monday.domain.board import RequiredColumns
+    svc = Mock()
+    svc.add_required_column.return_value = {'required_column_ids': ['status']}
+    svc.remove_required_column.return_value = {'required_column_ids': []}
+    ctx = _board_context(svc)
+    added = ctx.add_required_column('status')
+    assert isinstance(added, RequiredColumns)
+    assert added.required_column_ids == ['status']
+    svc.add_required_column.assert_called_once_with(board_id='1', column_id='status', entity_type=None)
+    removed = ctx.remove_required_column('status', entity_type='board')
+    assert removed.required_column_ids == []
+    svc.remove_required_column.assert_called_once_with(board_id='1', column_id='status', entity_type='board')
+
+
+# ** test: monday app required columns
+def test_monday_app_required_columns():
+    from tiferet_monday.contexts.app import MondayApp
+    from tiferet_monday.domain.board import RequiredColumns
+    app = MondayApp(api_key='test_key')
+    app._board_service = Mock()
+    app._board_service.add_required_column.return_value = {'required_column_ids': ['status']}
+    app._board_service.remove_required_column.return_value = {'required_column_ids': []}
+    added = app.add_required_column('1', 'status', entity_type='board')
+    assert isinstance(added, RequiredColumns)
+    app._board_service.add_required_column.assert_called_once_with(board_id='1', column_id='status', entity_type='board')
+    removed = app.remove_required_column('1', 'status')
+    assert removed.required_column_ids == []
+    app._board_service.remove_required_column.assert_called_once_with(board_id='1', column_id='status', entity_type=None)

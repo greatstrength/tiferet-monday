@@ -2726,3 +2726,31 @@ def test_board_update_dropdown_column(mock_post):
         'description': 'Languages',
         'settings': settings,
     }
+
+
+# *** tests: required column mutations
+
+# ** test: add_required_column
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_board_add_required_column(mock_post):
+    mock_post.return_value = _mock_response({'add_required_column': {'required_column_ids': ['status']}})
+    repo = BoardV2Repository('test_key')
+    result = repo.add_required_column(board_id='1', column_id='status', entity_type='board')
+    assert result['required_column_ids'] == ['status']
+    payload = mock_post.call_args.kwargs['json']
+    assert 'add_required_column (id: $id, column_id: $columnId, type: $type)' in payload['query']
+    assert '$type: ValidationsEntityType' in payload['query']
+    assert 'required_column_ids' in payload['query']
+    assert payload['variables'] == {'id': 1, 'columnId': 'status', 'type': 'board'}
+
+
+# ** test: remove_required_column omits entity type
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_board_remove_required_column_omits_entity_type(mock_post):
+    mock_post.return_value = _mock_response({'remove_required_column': {'required_column_ids': []}})
+    repo = BoardV2Repository('test_key')
+    result = repo.remove_required_column(board_id='1', column_id='status')
+    assert result['required_column_ids'] == []
+    payload = mock_post.call_args.kwargs['json']
+    assert 'remove_required_column (id: $id, column_id: $columnId, type: $type)' in payload['query']
+    assert payload['variables'] == {'id': 1, 'columnId': 'status'}

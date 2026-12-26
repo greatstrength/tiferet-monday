@@ -11,7 +11,7 @@ from .board import BoardContext, BoardItemPage
 from .item import ItemContext
 from .doc import DocContext
 from .workspace import WorkspaceContext
-from ..domain.board import Board, Column
+from ..domain.board import Board, Column, RequiredColumns
 from ..domain.item import Item, Update, BulkItemOperationResult, ItemDependency
 from ..domain.user import Team, Account
 from ..domain.workspace import Workspace, Folder
@@ -29,7 +29,7 @@ from ..domain.search import (
     SearchUserResults,
     SearchWorkspaceResults,
 )
-from ..events.board import GetBoard, GetBoards, CreateBoard, QueryBoardItems, QueryBoardItemsByColumnValues, AggregateBoardItems, QueryItemsHistory, AggregateItemsHistory, UpdateBoardColumn, GetColumnTypeSchema, CreateStatusColumn, UpdateStatusColumn, CreateDropdownColumn, UpdateDropdownColumn
+from ..events.board import GetBoard, GetBoards, CreateBoard, QueryBoardItems, QueryBoardItemsByColumnValues, AggregateBoardItems, QueryItemsHistory, AggregateItemsHistory, UpdateBoardColumn, GetColumnTypeSchema, CreateStatusColumn, UpdateStatusColumn, CreateDropdownColumn, UpdateDropdownColumn, AddRequiredColumn, RemoveRequiredColumn
 from ..events.item import GetItems, BulkArchiveItems, BulkDeleteItems, SetItemDescriptionContent, GetItemDependency, UpdateDependencyColumn, BatchUpdateDependencyColumn
 from ..events.user import GetUsers, GetMe, GetTeams, GetAccount
 from ..events.update import CreateNotification, QueryUpdates, CreateUpdate, EditUpdate, DeleteUpdate, LikeUpdate, UnlikeUpdate, PinUpdateToTop, UnpinUpdateFromTop
@@ -1787,6 +1787,45 @@ class MondayApp(MondayContext):
             width=width,
             settings=settings,
         )
+
+
+    # * method: add_required_column
+    def add_required_column(self, board_id: str, column_id: str, entity_type: str = None) -> RequiredColumns:
+        '''
+        Add a required column to a board.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param column_id: The column ID to require.
+        :type column_id: str
+        :param entity_type: Optional ValidationsEntityType (board). Defaults to board on Monday.
+        :type entity_type: str
+        :return: The required columns.
+        :rtype: RequiredColumns
+        '''
+
+        # Execute the add required column event.
+        event = AddRequiredColumn(board_service=self._board_service)
+        return event.execute(board_id=board_id, column_id=column_id, entity_type=entity_type)
+
+    # * method: remove_required_column
+    def remove_required_column(self, board_id: str, column_id: str, entity_type: str = None) -> RequiredColumns:
+        '''
+        Remove a required column from a board.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param column_id: The column ID to stop requiring.
+        :type column_id: str
+        :param entity_type: Optional ValidationsEntityType (board). Defaults to board on Monday.
+        :type entity_type: str
+        :return: The required columns.
+        :rtype: RequiredColumns
+        '''
+
+        # Execute the remove required column event.
+        event = RemoveRequiredColumn(board_service=self._board_service)
+        return event.execute(board_id=board_id, column_id=column_id, entity_type=entity_type)
 
     # * method: __repr__
     def __repr__(self) -> str:

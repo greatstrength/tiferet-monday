@@ -84,6 +84,8 @@ from .board import (
     UpdateStatusColumn,
     CreateDropdownColumn,
     UpdateDropdownColumn,
+    AddRequiredColumn,
+    RemoveRequiredColumn,
 )
 
 from .search import (

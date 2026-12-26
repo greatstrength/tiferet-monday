@@ -1815,3 +1815,37 @@ def test_typed_column_events_exported():
     from tiferet_monday import events
     for name in ('CreateStatusColumn', 'UpdateStatusColumn', 'CreateDropdownColumn', 'UpdateDropdownColumn'):
         assert hasattr(events, name)
+
+
+# *** tests: required column events
+
+# ** test: add_required_column_event
+def test_add_required_column_event():
+    from tiferet_monday.events.board import AddRequiredColumn
+    from tiferet_monday.domain.board import RequiredColumns
+    svc = Mock()
+    svc.add_required_column.return_value = {'required_column_ids': ['status']}
+    result = AddRequiredColumn(board_service=svc).execute(board_id='1', column_id='status')
+    assert isinstance(result, RequiredColumns)
+    assert result.required_column_ids == ['status']
+    svc.add_required_column.assert_called_once_with(board_id='1', column_id='status', entity_type=None)
+
+
+# ** test: remove_required_column_event
+def test_remove_required_column_event():
+    from tiferet_monday.events.board import RemoveRequiredColumn
+    from tiferet_monday.domain.board import RequiredColumns
+    svc = Mock()
+    svc.remove_required_column.return_value = {'required_column_ids': []}
+    result = RemoveRequiredColumn(board_service=svc).execute(board_id='1', column_id='status', entity_type='board')
+    assert isinstance(result, RequiredColumns)
+    assert result.required_column_ids == []
+    svc.remove_required_column.assert_called_once_with(board_id='1', column_id='status', entity_type='board')
+
+
+# ** test: required column events exported
+def test_required_column_events_exported():
+    from tiferet_monday import events, domain
+    for name in ('AddRequiredColumn', 'RemoveRequiredColumn'):
+        assert hasattr(events, name)
+    assert hasattr(domain, 'RequiredColumns')

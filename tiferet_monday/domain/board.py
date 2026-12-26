@@ -3,7 +3,7 @@
 # *** imports
 
 # ** core
-from typing import Any, Optional
+from typing import Any, List, Optional
 
 # ** infra
 from pydantic import AliasChoices, Field
@@ -148,4 +148,17 @@ class Board(MondayDomainObject):
     updated_at: Optional[str] = Field(
         default=None,
         description='The last time the board was updated (ISO8601).'
+    )
+
+
+# ** model: required_columns
+class RequiredColumns(MondayDomainObject):
+    '''
+    Represents the required columns configured on a Monday.com board.
+    '''
+
+    # * attribute: required_column_ids
+    required_column_ids: List[str] = Field(
+        default_factory=list,
+        description='The IDs of the columns required on the board.'
     )

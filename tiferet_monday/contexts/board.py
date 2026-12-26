@@ -10,7 +10,7 @@ from pydantic import Field
 
 # ** app
 from .settings import MondayContext
-from ..domain.board import Board, Column, Group
+from ..domain.board import Board, Column, Group, RequiredColumns
 from ..domain.analytics import AggregateQueryResult, ItemsHistoryResultSet, AggregateHistoryResultSet
 from ..domain.item import ItemPage, BulkItemOperationResult, ItemDependency
 from ..domain.settings import MondayDomainObject
@@ -38,6 +38,8 @@ from ..events.board import (
     UpdateStatusColumn,
     CreateDropdownColumn,
     UpdateDropdownColumn,
+    AddRequiredColumn,
+    RemoveRequiredColumn,
     ChangeColumnTitle,
     ChangeColumnMetadata,
     DeleteBoardColumn,
@@ -1074,6 +1076,41 @@ class BoardContext(MondayContext):
             width=width,
             settings=settings,
         )
+
+
+    # * method: add_required_column
+    def add_required_column(self, column_id: str, entity_type: str = None) -> RequiredColumns:
+        '''
+        Add a required column to this board.
+
+        :param column_id: The column ID to require.
+        :type column_id: str
+        :param entity_type: Optional ValidationsEntityType (board). Defaults to board on Monday.
+        :type entity_type: str
+        :return: The required columns.
+        :rtype: RequiredColumns
+        '''
+
+        # Execute the add required column event.
+        event = AddRequiredColumn(board_service=self._board_service)
+        return event.execute(board_id=self.id, column_id=column_id, entity_type=entity_type)
+
+    # * method: remove_required_column
+    def remove_required_column(self, column_id: str, entity_type: str = None) -> RequiredColumns:
+        '''
+        Remove a required column from this board.
+
+        :param column_id: The column ID to stop requiring.
+        :type column_id: str
+        :param entity_type: Optional ValidationsEntityType (board). Defaults to board on Monday.
+        :type entity_type: str
+        :return: The required columns.
+        :rtype: RequiredColumns
+        '''
+
+        # Execute the remove required column event.
+        event = RemoveRequiredColumn(board_service=self._board_service)
+        return event.execute(board_id=self.id, column_id=column_id, entity_type=entity_type)
 
     # * method: __repr__
     def __repr__(self) -> str:
