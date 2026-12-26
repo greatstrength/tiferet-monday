@@ -255,3 +255,32 @@ def test_document_block():
     minimal = DocumentBlock.model_validate({'id': 'b2'})
     assert minimal.content is None
     assert minimal.created_by is None
+
+
+# *** tests: doc markdown and html result domain
+
+# ** test: export_markdown_result
+def test_export_markdown_result():
+    from tiferet_monday.domain import ExportMarkdownResult
+    result = ExportMarkdownResult.model_validate({'success': True, 'markdown': '# Title', 'error': None})
+    assert result.success is True
+    assert result.markdown == '# Title'
+    failed = ExportMarkdownResult.model_validate({'success': False, 'error': 'Doc not found'})
+    assert failed.markdown is None
+    assert failed.error == 'Doc not found'
+
+
+# ** test: doc_blocks_from_markdown_result
+def test_doc_blocks_from_markdown_result():
+    from tiferet_monday.domain import DocBlocksFromMarkdownResult
+    result = DocBlocksFromMarkdownResult.model_validate({'success': True, 'block_ids': ['b1', 'b2']})
+    assert result.block_ids == ['b1', 'b2']
+    assert result.error is None
+
+
+# ** test: import_doc_from_html_result
+def test_import_doc_from_html_result():
+    from tiferet_monday.domain import ImportDocFromHtmlResult
+    result = ImportDocFromHtmlResult.model_validate({'success': True, 'doc_id': 123})
+    assert result.doc_id == '123'
+    assert result.error is None

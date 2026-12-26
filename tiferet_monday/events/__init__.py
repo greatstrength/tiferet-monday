@@ -33,4 +33,7 @@ from .doc import (
     UpdateDocBlock,
     DeleteDocBlock,
     DeleteDocBlocks,
+    ExportMarkdownFromDoc,
+    AddContentToDocFromMarkdown,
+    ImportDocFromHtml,
 )

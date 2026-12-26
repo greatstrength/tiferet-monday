@@ -1122,3 +1122,47 @@ def test_delete_doc_blocks_event():
     svc.delete_doc_blocks.return_value = [{'id': 'b1'}, {'id': 'b2'}]
     assert DeleteDocBlocks(doc_service=svc).execute(block_ids=['b1', 'b2']) == [{'id': 'b1'}, {'id': 'b2'}]
     svc.delete_doc_blocks.assert_called_once_with(block_ids=['b1', 'b2'])
+
+
+# *** tests: doc markdown and html interop events
+
+# ** test: export_markdown_from_doc_event
+def test_export_markdown_from_doc_event():
+    from tiferet_monday.domain.doc import ExportMarkdownResult
+    from tiferet_monday.events.doc import ExportMarkdownFromDoc
+    svc = Mock()
+    svc.export_markdown_from_doc.return_value = {'success': True, 'markdown': '# Title', 'error': None}
+    result = ExportMarkdownFromDoc(doc_service=svc).execute(doc_id='123', block_ids=['b1'])
+    assert isinstance(result, ExportMarkdownResult)
+    assert result.markdown == '# Title'
+    svc.export_markdown_from_doc.assert_called_once_with(doc_id='123', block_ids=['b1'])
+
+
+# ** test: add_content_to_doc_from_markdown_event
+def test_add_content_to_doc_from_markdown_event():
+    from tiferet_monday.domain.doc import DocBlocksFromMarkdownResult
+    from tiferet_monday.events.doc import AddContentToDocFromMarkdown
+    svc = Mock()
+    svc.add_content_to_doc_from_markdown.return_value = {'success': True, 'block_ids': ['b1']}
+    result = AddContentToDocFromMarkdown(doc_service=svc).execute(doc_id='123', markdown='# Title')
+    assert isinstance(result, DocBlocksFromMarkdownResult)
+    assert result.block_ids == ['b1']
+    svc.add_content_to_doc_from_markdown.assert_called_once_with(doc_id='123', markdown='# Title', after_block_id=None)
+
+
+# ** test: import_doc_from_html_event
+def test_import_doc_from_html_event():
+    from tiferet_monday.domain.doc import ImportDocFromHtmlResult
+    from tiferet_monday.events.doc import ImportDocFromHtml
+    svc = Mock()
+    svc.import_doc_from_html.return_value = {'success': True, 'doc_id': '123'}
+    result = ImportDocFromHtml(doc_service=svc).execute(workspace_id='7', html='<h1>Title</h1>', kind='public', title='Title')
+    assert isinstance(result, ImportDocFromHtmlResult)
+    assert result.doc_id == '123'
+    svc.import_doc_from_html.assert_called_once_with(
+        workspace_id='7',
+        html='<h1>Title</h1>',
+        kind='public',
+        folder_id=None,
+        title='Title',
+    )

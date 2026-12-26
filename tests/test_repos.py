@@ -1554,3 +1554,75 @@ def test_doc_delete_doc_blocks(mock_post):
     assert 'mutation ($blockIds: [ID!]!)' in payload['query']
     assert 'delete_doc_blocks (block_ids: $blockIds)' in payload['query']
     assert payload['variables'] == {'blockIds': ['b1', 'b2']}
+
+
+# *** tests: doc markdown and html interop
+
+# ** test: export_markdown_from_doc
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_doc_export_markdown_from_doc(mock_post):
+    from tiferet_monday.repos.doc import DocV2Repository
+    mock_post.return_value = _mock_response({'export_markdown_from_doc': {'success': True, 'markdown': '# Title', 'error': None}})
+    repo = DocV2Repository('test_key')
+    result = repo.export_markdown_from_doc(doc_id='123', block_ids=['b1'])
+    assert result['markdown'] == '# Title'
+    payload = mock_post.call_args.kwargs['json']
+    assert 'query ($docId: ID!, $blockIds: [String!])' in payload['query']
+    assert 'export_markdown_from_doc (docId: $docId, blockIds: $blockIds)' in payload['query']
+    for field in ('success', 'markdown', 'error'):
+        assert field in payload['query']
+    assert payload['variables'] == {'docId': 123, 'blockIds': ['b1']}
+
+
+# ** test: export_markdown_from_doc_whole_doc
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_doc_export_markdown_from_doc_whole_doc(mock_post):
+    from tiferet_monday.repos.doc import DocV2Repository
+    mock_post.return_value = _mock_response({'export_markdown_from_doc': None})
+    repo = DocV2Repository('test_key')
+    assert repo.export_markdown_from_doc(doc_id='123') == {}
+    payload = mock_post.call_args.kwargs['json']
+    assert 'blockIds' not in payload['query']
+    assert payload['variables'] == {'docId': 123}
+
+
+# ** test: add_content_to_doc_from_markdown
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_doc_add_content_to_doc_from_markdown(mock_post):
+    from tiferet_monday.repos.doc import DocV2Repository
+    mock_post.return_value = _mock_response({'add_content_to_doc_from_markdown': {'success': True, 'block_ids': ['b1'], 'error': None}})
+    repo = DocV2Repository('test_key')
+    result = repo.add_content_to_doc_from_markdown(doc_id='123', markdown='# Title', after_block_id='b0')
+    assert result['block_ids'] == ['b1']
+    payload = mock_post.call_args.kwargs['json']
+    assert 'mutation ($docId: ID!, $markdown: String!, $afterBlockId: String)' in payload['query']
+    assert 'add_content_to_doc_from_markdown (docId: $docId, markdown: $markdown, afterBlockId: $afterBlockId)' in payload['query']
+    assert 'block_ids' in payload['query']
+    assert payload['variables'] == {'docId': 123, 'markdown': '# Title', 'afterBlockId': 'b0'}
+
+
+# ** test: import_doc_from_html
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_doc_import_doc_from_html(mock_post):
+    from tiferet_monday.repos.doc import DocV2Repository
+    mock_post.return_value = _mock_response({'import_doc_from_html': {'success': True, 'doc_id': '123', 'error': None}})
+    repo = DocV2Repository('test_key')
+    result = repo.import_doc_from_html(workspace_id='7', html='<h1>Title</h1>', kind='private', folder_id='3', title='Title')
+    assert result['doc_id'] == '123'
+    payload = mock_post.call_args.kwargs['json']
+    assert 'mutation ($workspaceId: ID!, $html: String!, $kind: DocKind, $folderId: ID, $title: String)' in payload['query']
+    assert 'import_doc_from_html (workspaceId: $workspaceId, html: $html, kind: $kind, folderId: $folderId, title: $title)' in payload['query']
+    assert payload['variables'] == {'workspaceId': 7, 'html': '<h1>Title</h1>', 'kind': 'private', 'folderId': 3, 'title': 'Title'}
+
+
+# ** test: import_doc_from_html_required_only
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_doc_import_doc_from_html_required_only(mock_post):
+    from tiferet_monday.repos.doc import DocV2Repository
+    mock_post.return_value = _mock_response({'import_doc_from_html': {'success': False, 'doc_id': None, 'error': 'Invalid HTML'}})
+    repo = DocV2Repository('test_key')
+    result = repo.import_doc_from_html(workspace_id='7', html='<p>x</p>')
+    assert result['success'] is False
+    payload = mock_post.call_args.kwargs['json']
+    assert 'mutation ($workspaceId: ID!, $html: String!)' in payload['query']
+    assert payload['variables'] == {'workspaceId': 7, 'html': '<p>x</p>'}

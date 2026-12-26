@@ -205,3 +205,61 @@ class DocService(MondayService):
         :rtype: List[dict]
         '''
         raise NotImplementedError()
+
+    # * method: export_markdown_from_doc
+    @abstractmethod
+    def export_markdown_from_doc(self, doc_id: str, block_ids: List[str] = None) -> dict:
+        '''
+        Export doc content as markdown.
+
+        :param doc_id: The document ID.
+        :type doc_id: str
+        :param block_ids: Optional block IDs to export. Exports the whole doc when omitted.
+        :type block_ids: List[str]
+        :return: The export markdown result data (success, markdown, error).
+        :rtype: dict
+        '''
+        raise NotImplementedError()
+
+    # * method: add_content_to_doc_from_markdown
+    @abstractmethod
+    def add_content_to_doc_from_markdown(self, doc_id: str, markdown: str, after_block_id: str = None) -> dict:
+        '''
+        Add markdown content to a doc.
+
+        :param doc_id: The document ID.
+        :type doc_id: str
+        :param markdown: The markdown content to add.
+        :type markdown: str
+        :param after_block_id: Optional block ID to insert the new content after.
+        :type after_block_id: str
+        :return: The doc blocks from markdown result data (success, block_ids, error).
+        :rtype: dict
+        '''
+        raise NotImplementedError()
+
+    # * method: import_doc_from_html
+    @abstractmethod
+    def import_doc_from_html(self,
+                             workspace_id: str,
+                             html: str,
+                             kind: str = None,
+                             folder_id: str = None,
+                             title: str = None) -> dict:
+        '''
+        Import an HTML document as a new doc in a workspace.
+
+        :param workspace_id: The destination workspace ID.
+        :type workspace_id: str
+        :param html: The HTML content to import.
+        :type html: str
+        :param kind: Optional doc kind (public / private / share).
+        :type kind: str
+        :param folder_id: Optional destination folder ID.
+        :type folder_id: str
+        :param title: Optional title for the new doc.
+        :type title: str
+        :return: The import doc from HTML result data (success, doc_id, error).
+        :rtype: dict
+        '''
+        raise NotImplementedError()

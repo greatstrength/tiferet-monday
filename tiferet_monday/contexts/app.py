@@ -17,6 +17,7 @@ from ..domain.workspace import Workspace
 from ..domain.tag import Tag
 from ..domain.webhook import Webhook
 from ..domain.asset import Asset
+from ..domain.doc import ImportDocFromHtmlResult
 from ..events.board import GetBoard, GetBoards, CreateBoard, QueryBoardItems, QueryBoardItemsByColumnValues
 from ..events.item import GetItems, BulkArchiveItems, BulkDeleteItems
 from ..events.user import GetUsers, GetMe, GetTeams, GetAccount
@@ -31,7 +32,7 @@ from ..events.asset import (
     QueryUpdateAssets,
     UpdateAssetsOnItem,
 )
-from ..events.doc import QueryDocs, GetDoc, CreateDoc
+from ..events.doc import QueryDocs, GetDoc, CreateDoc, ImportDocFromHtml
 
 
 # *** contexts
@@ -252,6 +253,41 @@ class MondayApp(MondayContext):
             document=doc,
             api_key=self._api_key,
             doc_service=self._doc_service,
+        )
+
+
+    # * method: import_doc_from_html
+    def import_doc_from_html(self,
+                             workspace_id: str,
+                             html: str,
+                             kind: str = None,
+                             folder_id: str = None,
+                             title: str = None) -> ImportDocFromHtmlResult:
+        '''
+        Import an HTML document as a new doc in a workspace.
+
+        :param workspace_id: The destination workspace ID.
+        :type workspace_id: str
+        :param html: The HTML content to import.
+        :type html: str
+        :param kind: Optional doc kind (public / private / share).
+        :type kind: str
+        :param folder_id: Optional destination folder ID.
+        :type folder_id: str
+        :param title: Optional title for the new doc.
+        :type title: str
+        :return: The import doc from HTML result.
+        :rtype: ImportDocFromHtmlResult
+        '''
+
+        # Execute the import doc from HTML event.
+        event = ImportDocFromHtml(doc_service=self._doc_service)
+        return event.execute(
+            workspace_id=workspace_id,
+            html=html,
+            kind=kind,
+            folder_id=folder_id,
+            title=title,
         )
 
 

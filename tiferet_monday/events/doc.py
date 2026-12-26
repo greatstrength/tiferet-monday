@@ -8,7 +8,13 @@ from typing import Any, Dict, List, Optional
 # ** app
 from .settings import MondayEvent
 from ..interfaces.doc import DocService
-from ..domain.doc import Document, DocumentBlock
+from ..domain.doc import (
+    Document,
+    DocumentBlock,
+    ExportMarkdownResult,
+    DocBlocksFromMarkdownResult,
+    ImportDocFromHtmlResult,
+)
 
 
 # *** events
@@ -632,3 +638,152 @@ class DeleteDocBlocks(MondayEvent):
 
         # Delete the blocks via the service and return the id payloads.
         return self.doc_service.delete_doc_blocks(block_ids=block_ids)
+
+
+# *** events: markdown and html interop
+
+# ** event: export_markdown_from_doc
+class ExportMarkdownFromDoc(MondayEvent):
+    '''
+    Event to export doc content as markdown.
+    '''
+
+    # * attribute: doc_service
+    doc_service: DocService
+
+    # * init
+    def __init__(self, doc_service: DocService):
+        '''
+        Initialize the ExportMarkdownFromDoc event.
+
+        :param doc_service: The doc service.
+        :type doc_service: DocService
+        '''
+
+        # Set the doc service dependency.
+        self.doc_service = doc_service
+
+    # * method: execute
+    def execute(self, doc_id: str, block_ids: List[str] = None, **kwargs) -> ExportMarkdownResult:
+        '''
+        Export doc content as markdown.
+
+        :param doc_id: The document ID.
+        :type doc_id: str
+        :param block_ids: Optional block IDs to export. Exports the whole doc when omitted.
+        :type block_ids: List[str]
+        :return: The export markdown result.
+        :rtype: ExportMarkdownResult
+        '''
+
+        # Export the markdown via the service.
+        data = self.doc_service.export_markdown_from_doc(doc_id=doc_id, block_ids=block_ids)
+
+        # Return the export markdown result domain object.
+        return ExportMarkdownResult.model_validate(data)
+
+
+# ** event: add_content_to_doc_from_markdown
+class AddContentToDocFromMarkdown(MondayEvent):
+    '''
+    Event to add markdown content to a doc.
+    '''
+
+    # * attribute: doc_service
+    doc_service: DocService
+
+    # * init
+    def __init__(self, doc_service: DocService):
+        '''
+        Initialize the AddContentToDocFromMarkdown event.
+
+        :param doc_service: The doc service.
+        :type doc_service: DocService
+        '''
+
+        # Set the doc service dependency.
+        self.doc_service = doc_service
+
+    # * method: execute
+    def execute(self, doc_id: str, markdown: str, after_block_id: str = None, **kwargs) -> DocBlocksFromMarkdownResult:
+        '''
+        Add markdown content to a doc.
+
+        :param doc_id: The document ID.
+        :type doc_id: str
+        :param markdown: The markdown content to add.
+        :type markdown: str
+        :param after_block_id: Optional block ID to insert the new content after.
+        :type after_block_id: str
+        :return: The doc blocks from markdown result.
+        :rtype: DocBlocksFromMarkdownResult
+        '''
+
+        # Add the markdown content via the service.
+        data = self.doc_service.add_content_to_doc_from_markdown(
+            doc_id=doc_id,
+            markdown=markdown,
+            after_block_id=after_block_id,
+        )
+
+        # Return the doc blocks from markdown result domain object.
+        return DocBlocksFromMarkdownResult.model_validate(data)
+
+
+# ** event: import_doc_from_html
+class ImportDocFromHtml(MondayEvent):
+    '''
+    Event to import an HTML document as a new doc.
+    '''
+
+    # * attribute: doc_service
+    doc_service: DocService
+
+    # * init
+    def __init__(self, doc_service: DocService):
+        '''
+        Initialize the ImportDocFromHtml event.
+
+        :param doc_service: The doc service.
+        :type doc_service: DocService
+        '''
+
+        # Set the doc service dependency.
+        self.doc_service = doc_service
+
+    # * method: execute
+    def execute(self,
+                workspace_id: str,
+                html: str,
+                kind: str = None,
+                folder_id: str = None,
+                title: str = None,
+                **kwargs) -> ImportDocFromHtmlResult:
+        '''
+        Import an HTML document as a new doc in a workspace.
+
+        :param workspace_id: The destination workspace ID.
+        :type workspace_id: str
+        :param html: The HTML content to import.
+        :type html: str
+        :param kind: Optional doc kind (public / private / share).
+        :type kind: str
+        :param folder_id: Optional destination folder ID.
+        :type folder_id: str
+        :param title: Optional title for the new doc.
+        :type title: str
+        :return: The import doc from HTML result.
+        :rtype: ImportDocFromHtmlResult
+        '''
+
+        # Import the HTML document via the service.
+        data = self.doc_service.import_doc_from_html(
+            workspace_id=workspace_id,
+            html=html,
+            kind=kind,
+            folder_id=folder_id,
+            title=title,
+        )
+
+        # Return the import doc from HTML result domain object.
+        return ImportDocFromHtmlResult.model_validate(data)

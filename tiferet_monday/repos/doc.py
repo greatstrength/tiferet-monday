@@ -540,3 +540,137 @@ class DocV2Repository(DocService, MondayApiV2Repository):
             variables={'blockIds': list(block_ids)},
             start_node=lambda data: [block for block in (data.get('delete_doc_blocks') or []) if block],
         )
+
+    # * method: export_markdown_from_doc
+    def export_markdown_from_doc(self, doc_id: str, block_ids: List[str] = None) -> dict:
+        '''
+        Export doc content as markdown.
+
+        :param doc_id: The document ID.
+        :type doc_id: str
+        :param block_ids: Optional block IDs to export. Exports the whole doc when omitted.
+        :type block_ids: List[str]
+        :return: The export markdown result data (success, markdown, error).
+        :rtype: dict
+        '''
+
+        # Build variables, omitting block IDs when unset.
+        variables = {'docId': int(doc_id)}
+        decl = ''
+        arg = ''
+        if block_ids is not None:
+            variables['blockIds'] = list(block_ids)
+            decl = ', $blockIds: [String!]'
+            arg = ', blockIds: $blockIds'
+
+        # Execute the query.
+        return self.execute_query(
+            query=f"""
+                query ($docId: ID!{decl}) {{
+                    export_markdown_from_doc (docId: $docId{arg}) {{
+                        success
+                        markdown
+                        error
+                    }}
+                }}
+            """,
+            variables=variables,
+            start_node=lambda data: data.get('export_markdown_from_doc') or {},
+        )
+
+    # * method: add_content_to_doc_from_markdown
+    def add_content_to_doc_from_markdown(self, doc_id: str, markdown: str, after_block_id: str = None) -> dict:
+        '''
+        Add markdown content to a doc.
+
+        :param doc_id: The document ID.
+        :type doc_id: str
+        :param markdown: The markdown content to add.
+        :type markdown: str
+        :param after_block_id: Optional block ID to insert the new content after.
+        :type after_block_id: str
+        :return: The doc blocks from markdown result data (success, block_ids, error).
+        :rtype: dict
+        '''
+
+        # Build variables, omitting after_block_id when unset.
+        variables = {'docId': int(doc_id), 'markdown': markdown}
+        decl = ''
+        arg = ''
+        if after_block_id is not None:
+            variables['afterBlockId'] = after_block_id
+            decl = ', $afterBlockId: String'
+            arg = ', afterBlockId: $afterBlockId'
+
+        # Execute the mutation.
+        return self.execute_query(
+            query=f"""
+                mutation ($docId: ID!, $markdown: String!{decl}) {{
+                    add_content_to_doc_from_markdown (docId: $docId, markdown: $markdown{arg}) {{
+                        success
+                        block_ids
+                        error
+                    }}
+                }}
+            """,
+            variables=variables,
+            start_node=lambda data: data.get('add_content_to_doc_from_markdown') or {},
+        )
+
+    # * method: import_doc_from_html
+    def import_doc_from_html(self,
+                             workspace_id: str,
+                             html: str,
+                             kind: str = None,
+                             folder_id: str = None,
+                             title: str = None) -> dict:
+        '''
+        Import an HTML document as a new doc in a workspace.
+
+        :param workspace_id: The destination workspace ID.
+        :type workspace_id: str
+        :param html: The HTML content to import.
+        :type html: str
+        :param kind: Optional doc kind (public / private / share).
+        :type kind: str
+        :param folder_id: Optional destination folder ID.
+        :type folder_id: str
+        :param title: Optional title for the new doc.
+        :type title: str
+        :return: The import doc from HTML result data (success, doc_id, error).
+        :rtype: dict
+        '''
+
+        # Build variables, omitting unset optional arguments.
+        variables = {'workspaceId': int(workspace_id), 'html': html}
+        decls = []
+        args = []
+        if kind is not None:
+            variables['kind'] = kind
+            decls.append('$kind: DocKind')
+            args.append('kind: $kind')
+        if folder_id is not None:
+            variables['folderId'] = int(folder_id)
+            decls.append('$folderId: ID')
+            args.append('folderId: $folderId')
+        if title is not None:
+            variables['title'] = title
+            decls.append('$title: String')
+            args.append('title: $title')
+        decl = ''.join(', ' + d for d in decls)
+        arg = ''.join(', ' + a for a in args)
+
+        # Execute the mutation.
+        return self.execute_query(
+            query=f"""
+                mutation ($workspaceId: ID!, $html: String!{decl}) {{
+                    import_doc_from_html (workspaceId: $workspaceId, html: $html{arg}) {{
+                        success
+                        doc_id
+                        error
+                    }}
+                }}
+            """,
+            variables=variables,
+            start_node=lambda data: data.get('import_doc_from_html') or {},
+        )

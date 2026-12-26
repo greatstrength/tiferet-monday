@@ -7,7 +7,7 @@ from typing import Any, Dict, List, Optional
 
 # ** app
 from .settings import MondayContext
-from ..domain.doc import Document, DocumentBlock
+from ..domain.doc import Document, DocumentBlock, ExportMarkdownResult, DocBlocksFromMarkdownResult
 from ..events.doc import (
     QueryDocBlocks,
     UpdateDocName,
@@ -18,6 +18,8 @@ from ..events.doc import (
     UpdateDocBlock,
     DeleteDocBlock,
     DeleteDocBlocks,
+    ExportMarkdownFromDoc,
+    AddContentToDocFromMarkdown,
 )
 
 
@@ -290,3 +292,35 @@ class DocContext(MondayContext):
         # Execute the delete doc blocks event.
         event = DeleteDocBlocks(doc_service=self._doc_service)
         return event.execute(block_ids=block_ids)
+
+    # * method: export_markdown
+    def export_markdown(self, block_ids: List[str] = None) -> ExportMarkdownResult:
+        '''
+        Export the content of this doc as markdown.
+
+        :param block_ids: Optional block IDs to export. Exports the whole doc when omitted.
+        :type block_ids: List[str]
+        :return: The export markdown result.
+        :rtype: ExportMarkdownResult
+        '''
+
+        # Execute the export markdown from doc event.
+        event = ExportMarkdownFromDoc(doc_service=self._doc_service)
+        return event.execute(doc_id=self.id, block_ids=block_ids)
+
+    # * method: add_markdown
+    def add_markdown(self, markdown: str, after_block_id: str = None) -> DocBlocksFromMarkdownResult:
+        '''
+        Add markdown content to this doc.
+
+        :param markdown: The markdown content to add.
+        :type markdown: str
+        :param after_block_id: Optional block ID to insert the new content after.
+        :type after_block_id: str
+        :return: The doc blocks from markdown result.
+        :rtype: DocBlocksFromMarkdownResult
+        '''
+
+        # Execute the add content to doc from markdown event.
+        event = AddContentToDocFromMarkdown(doc_service=self._doc_service)
+        return event.execute(doc_id=self.id, markdown=markdown, after_block_id=after_block_id)

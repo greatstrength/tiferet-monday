@@ -1178,3 +1178,49 @@ def test_doc_context_delete_blocks():
     ctx = _doc_context(svc)
     assert ctx.delete_blocks(['b1']) == [{'id': 'b1'}]
     svc.delete_doc_blocks.assert_called_once_with(block_ids=['b1'])
+
+
+# *** tests: doc markdown and html interop contexts
+
+# ** test: doc_context_export_markdown
+def test_doc_context_export_markdown():
+    from tiferet_monday.domain.doc import ExportMarkdownResult
+    svc = Mock()
+    svc.export_markdown_from_doc.return_value = {'success': True, 'markdown': '# Title'}
+    ctx = _doc_context(svc)
+    result = ctx.export_markdown()
+    assert isinstance(result, ExportMarkdownResult)
+    assert result.markdown == '# Title'
+    svc.export_markdown_from_doc.assert_called_once_with(doc_id='123', block_ids=None)
+
+
+# ** test: doc_context_add_markdown
+def test_doc_context_add_markdown():
+    from tiferet_monday.domain.doc import DocBlocksFromMarkdownResult
+    svc = Mock()
+    svc.add_content_to_doc_from_markdown.return_value = {'success': True, 'block_ids': ['b1']}
+    ctx = _doc_context(svc)
+    result = ctx.add_markdown('# Title', after_block_id='b0')
+    assert isinstance(result, DocBlocksFromMarkdownResult)
+    assert result.block_ids == ['b1']
+    svc.add_content_to_doc_from_markdown.assert_called_once_with(doc_id='123', markdown='# Title', after_block_id='b0')
+
+
+# ** test: monday_app_import_doc_from_html
+def test_monday_app_import_doc_from_html():
+    from tiferet_monday import MondayApp
+    from tiferet_monday.domain.doc import ImportDocFromHtmlResult
+    svc = Mock()
+    svc.import_doc_from_html.return_value = {'success': True, 'doc_id': '123'}
+    app = MondayApp(api_key='test_key')
+    app._doc_service = svc
+    result = app.import_doc_from_html('7', '<h1>Title</h1>', kind='share', folder_id='3', title='Title')
+    assert isinstance(result, ImportDocFromHtmlResult)
+    assert result.doc_id == '123'
+    svc.import_doc_from_html.assert_called_once_with(
+        workspace_id='7',
+        html='<h1>Title</h1>',
+        kind='share',
+        folder_id='3',
+        title='Title',
+    )

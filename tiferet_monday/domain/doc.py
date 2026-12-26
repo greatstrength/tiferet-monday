@@ -166,3 +166,78 @@ class Document(MondayDomainObject):
         default=None,
         description='The content blocks of the document, when requested.'
     )
+
+
+# ** model: export_markdown_result
+class ExportMarkdownResult(MondayDomainObject):
+    '''
+    Represents the result of exporting doc content as markdown.
+    '''
+
+    # * attribute: success
+    success: bool = Field(
+        ...,
+        description='Whether the document content was successfully exported as markdown.'
+    )
+
+    # * attribute: markdown
+    markdown: Optional[str] = Field(
+        default=None,
+        description='The exported markdown content.'
+    )
+
+    # * attribute: error
+    error: Optional[str] = Field(
+        default=None,
+        description='The error message when the export failed.'
+    )
+
+
+# ** model: doc_blocks_from_markdown_result
+class DocBlocksFromMarkdownResult(MondayDomainObject):
+    '''
+    Represents the result of adding markdown content to a doc.
+    '''
+
+    # * attribute: success
+    success: bool = Field(
+        ...,
+        description='Whether the markdown was successfully converted and added to the document.'
+    )
+
+    # * attribute: block_ids
+    block_ids: Optional[List[str]] = Field(
+        default=None,
+        description='The IDs of the blocks created from the markdown content.'
+    )
+
+    # * attribute: error
+    error: Optional[str] = Field(
+        default=None,
+        description='The error message when the operation failed.'
+    )
+
+
+# ** model: import_doc_from_html_result
+class ImportDocFromHtmlResult(MondayDomainObject):
+    '''
+    Represents the result of importing an HTML document as a doc.
+    '''
+
+    # * attribute: success
+    success: bool = Field(
+        ...,
+        description='Whether the HTML was successfully converted and imported as a new document.'
+    )
+
+    # * attribute: doc_id
+    doc_id: Optional[str] = Field(
+        default=None,
+        description='The ID of the newly created document.'
+    )
+
+    # * attribute: error
+    error: Optional[str] = Field(
+        default=None,
+        description='The error message when the import failed.'
+    )
