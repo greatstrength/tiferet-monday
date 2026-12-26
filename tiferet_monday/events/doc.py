@@ -3,7 +3,7 @@
 # *** imports
 
 # ** core
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 
 # ** app
 from .settings import MondayEvent
@@ -160,3 +160,254 @@ class QueryDocBlocks(MondayEvent):
 
         # Return document block domain objects.
         return [DocumentBlock.model_validate(block) for block in data]
+
+
+# *** helpers
+
+# ** helper: document_from_json_payload
+def document_from_json_payload(payload: Any) -> Optional[Dict[str, Any]]:
+    '''
+    Extract document data from a doc mutation JSON scalar payload.
+    Accepts the document itself or a payload nesting it under doc or document.
+
+    :param payload: The parsed JSON scalar payload.
+    :type payload: Any
+    :return: The document data dict when the payload describes a document, otherwise None.
+    :rtype: Optional[Dict[str, Any]]
+    '''
+
+    # Unwrap a nested document.
+    candidate = payload
+    if isinstance(payload, dict):
+        for key in ('doc', 'document'):
+            if isinstance(payload.get(key), dict):
+                candidate = payload[key]
+                break
+
+    # Return the candidate when it describes a document.
+    if isinstance(candidate, dict) and candidate.get('id') is not None and candidate.get('name') is not None:
+        return candidate
+    return None
+
+
+# ** helper: document_id_from_json_payload
+def document_id_from_json_payload(payload: Any) -> Optional[str]:
+    '''
+    Extract a document ID from a doc mutation JSON scalar payload.
+    Accepts a bare ID, or a dict carrying id, doc_id, or docId (optionally nested under doc or document).
+
+    :param payload: The parsed JSON scalar payload.
+    :type payload: Any
+    :return: The document ID, or None when the payload carries none.
+    :rtype: Optional[str]
+    '''
+
+    # Accept a bare ID.
+    if isinstance(payload, (str, int)) and not isinstance(payload, bool):
+        return str(payload)
+    if not isinstance(payload, dict):
+        return None
+
+    # Unwrap a nested document.
+    for key in ('doc', 'document'):
+        if isinstance(payload.get(key), dict):
+            payload = payload[key]
+            break
+
+    # Look for a document ID under the known keys.
+    for key in ('id', 'doc_id', 'docId'):
+        if payload.get(key) is not None:
+            return str(payload[key])
+    return None
+
+
+# *** events: doc lifecycle
+
+# ** event: create_doc
+class CreateDoc(MondayEvent):
+    '''
+    Event to create a doc.
+    '''
+
+    # * attribute: doc_service
+    doc_service: DocService
+
+    # * init
+    def __init__(self, doc_service: DocService):
+        '''
+        Initialize the CreateDoc event.
+
+        :param doc_service: The doc service.
+        :type doc_service: DocService
+        '''
+
+        # Set the doc service dependency.
+        self.doc_service = doc_service
+
+    # * method: execute
+    def execute(self, location: dict, doc_owner_ids: List[str] = None, **kwargs) -> Document:
+        '''
+        Create a doc in a workspace or on a board item column.
+
+        :param location: The CreateDocInput location (workspace or board).
+        :type location: dict
+        :param doc_owner_ids: Optional user IDs to set as doc owners.
+        :type doc_owner_ids: List[str]
+        :return: The created document.
+        :rtype: Document
+        '''
+
+        # Create the doc via the service.
+        data = self.doc_service.create_doc(location=location, doc_owner_ids=doc_owner_ids)
+
+        # Return the document domain object.
+        return Document.model_validate(data)
+
+
+# ** event: update_doc_name
+class UpdateDocName(MondayEvent):
+    '''
+    Event to update a doc name.
+    '''
+
+    # * attribute: doc_service
+    doc_service: DocService
+
+    # * init
+    def __init__(self, doc_service: DocService):
+        '''
+        Initialize the UpdateDocName event.
+
+        :param doc_service: The doc service.
+        :type doc_service: DocService
+        '''
+
+        # Set the doc service dependency.
+        self.doc_service = doc_service
+
+    # * method: execute
+    def execute(self, doc_id: str, name: str, **kwargs) -> Document:
+        '''
+        Update a doc name.
+        update_doc_name returns a JSON scalar. When that payload is not a document,
+        the doc is re-read so callers receive a Document domain object.
+
+        :param doc_id: The document ID.
+        :type doc_id: str
+        :param name: The new document name.
+        :type name: str
+        :return: The updated document.
+        :rtype: Document
+        '''
+
+        # Update the doc name via the service.
+        data = self.doc_service.update_doc_name(doc_id=doc_id, name=name)
+
+        # Use the JSON payload when it already describes a document.
+        candidate = document_from_json_payload(data)
+        if candidate is not None:
+            return Document.model_validate(candidate)
+
+        # Re-read the doc when the JSON payload is only a confirmation.
+        docs = self.doc_service.query_docs(ids=[doc_id], limit=1)
+        if not docs:
+            raise ValueError(f'Doc {doc_id} was not found after update.')
+        return Document.model_validate(docs[0])
+
+
+# ** event: duplicate_doc
+class DuplicateDoc(MondayEvent):
+    '''
+    Event to duplicate a doc.
+    '''
+
+    # * attribute: doc_service
+    doc_service: DocService
+
+    # * init
+    def __init__(self, doc_service: DocService):
+        '''
+        Initialize the DuplicateDoc event.
+
+        :param doc_service: The doc service.
+        :type doc_service: DocService
+        '''
+
+        # Set the doc service dependency.
+        self.doc_service = doc_service
+
+    # * method: execute
+    def execute(self, doc_id: str, duplicate_type: str = None, **kwargs) -> Document:
+        '''
+        Duplicate a doc.
+        duplicate_doc returns a JSON scalar. When that payload is not a document,
+        the duplicated doc is read by the ID carried in the payload.
+
+        :param doc_id: The document ID.
+        :type doc_id: str
+        :param duplicate_type: Optional duplication type (duplicate_doc_with_content / duplicate_doc_with_content_and_updates).
+        :type duplicate_type: str
+        :return: The duplicated document.
+        :rtype: Document
+        '''
+
+        # Duplicate the doc via the service.
+        data = self.doc_service.duplicate_doc(doc_id=doc_id, duplicate_type=duplicate_type)
+
+        # Use the JSON payload when it already describes a document.
+        candidate = document_from_json_payload(data)
+        if candidate is not None:
+            return Document.model_validate(candidate)
+
+        # Read the duplicated doc by the ID carried in the payload.
+        new_id = document_id_from_json_payload(data)
+        if new_id is None:
+            raise ValueError(f'Duplicated doc ID was not returned for doc {doc_id}.')
+        docs = self.doc_service.query_docs(ids=[new_id], limit=1)
+        if not docs:
+            raise ValueError(f'Duplicated doc {new_id} was not found.')
+        return Document.model_validate(docs[0])
+
+
+# ** event: delete_doc
+class DeleteDoc(MondayEvent):
+    '''
+    Event to delete a doc.
+    '''
+
+    # * attribute: doc_service
+    doc_service: DocService
+
+    # * init
+    def __init__(self, doc_service: DocService):
+        '''
+        Initialize the DeleteDoc event.
+
+        :param doc_service: The doc service.
+        :type doc_service: DocService
+        '''
+
+        # Set the doc service dependency.
+        self.doc_service = doc_service
+
+    # * method: execute
+    def execute(self, doc_id: str, **kwargs) -> Optional[Document]:
+        '''
+        Delete a doc.
+        delete_doc returns a JSON scalar. The deleted document is returned when the payload
+        describes it, otherwise None.
+
+        :param doc_id: The document ID.
+        :type doc_id: str
+        :return: The deleted document, or None when the payload is only a confirmation.
+        :rtype: Optional[Document]
+        '''
+
+        # Delete the doc via the service.
+        data = self.doc_service.delete_doc(doc_id=doc_id)
+
+        # Return the deleted document when the JSON payload describes it.
+        candidate = document_from_json_payload(data)
+        if candidate is not None:
+            return Document.model_validate(candidate)
+        return None

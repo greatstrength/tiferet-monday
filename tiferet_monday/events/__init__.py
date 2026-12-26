@@ -24,4 +24,8 @@ from .doc import (
     QueryDocs,
     GetDoc,
     QueryDocBlocks,
+    CreateDoc,
+    UpdateDocName,
+    DuplicateDoc,
+    DeleteDoc,
 )

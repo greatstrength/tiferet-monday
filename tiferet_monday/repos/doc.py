@@ -239,3 +239,120 @@ class DocV2Repository(DocService, MondayApiV2Repository):
             variables=variables,
             start_node=_doc_blocks,
         )
+
+    # * method: create_doc
+    def create_doc(self, location: dict, doc_owner_ids: List[str] = None) -> dict:
+        '''
+        Create a doc in a workspace or on a board item column.
+
+        :param location: The CreateDocInput location (workspace or board).
+        :type location: dict
+        :param doc_owner_ids: Optional user IDs to set as doc owners.
+        :type doc_owner_ids: List[str]
+        :return: The created document data.
+        :rtype: dict
+        '''
+
+        # Build variables, omitting doc owners when unset.
+        variables = {'location': location}
+        decl = ''
+        arg = ''
+        if doc_owner_ids is not None:
+            variables['docOwnerIds'] = [int(i) for i in doc_owner_ids]
+            decl = ', $docOwnerIds: [ID!]'
+            arg = ', doc_owner_ids: $docOwnerIds'
+
+        # Execute the mutation.
+        return self.execute_query(
+            query=f"""
+                mutation ($location: CreateDocInput!{decl}) {{
+                    create_doc (location: $location{arg}) {{
+                        {DOCUMENT_FIELDS}
+                    }}
+                }}
+            """,
+            variables=variables,
+            start_node=lambda data: data.get('create_doc') or {},
+        )
+
+    # * method: update_doc_name
+    def update_doc_name(self, doc_id: str, name: str) -> Any:
+        '''
+        Update a doc name.
+        update_doc_name returns a JSON scalar, so no selection set is requested.
+
+        :param doc_id: The document ID.
+        :type doc_id: str
+        :param name: The new document name.
+        :type name: str
+        :return: The parsed update_doc_name JSON payload.
+        :rtype: Any
+        '''
+
+        # Execute the mutation.
+        return self.execute_query(
+            query="""
+                mutation ($docId: ID!, $name: String!) {
+                    update_doc_name (docId: $docId, name: $name)
+                }
+            """,
+            variables={'docId': int(doc_id), 'name': name},
+            start_node=lambda data: parse_json_scalar(data.get('update_doc_name')),
+        )
+
+    # * method: duplicate_doc
+    def duplicate_doc(self, doc_id: str, duplicate_type: str = None) -> Any:
+        '''
+        Duplicate a doc.
+        duplicate_doc returns a JSON scalar, so no selection set is requested.
+
+        :param doc_id: The document ID.
+        :type doc_id: str
+        :param duplicate_type: Optional duplication type (duplicate_doc_with_content / duplicate_doc_with_content_and_updates).
+        :type duplicate_type: str
+        :return: The parsed duplicate_doc JSON payload.
+        :rtype: Any
+        '''
+
+        # Build variables, omitting the duplication type when unset.
+        variables = {'docId': int(doc_id)}
+        decl = ''
+        arg = ''
+        if duplicate_type is not None:
+            variables['duplicateType'] = duplicate_type
+            decl = ', $duplicateType: DuplicateType'
+            arg = ', duplicateType: $duplicateType'
+
+        # Execute the mutation.
+        return self.execute_query(
+            query=f"""
+                mutation ($docId: ID!{decl}) {{
+                    duplicate_doc (docId: $docId{arg})
+                }}
+            """,
+            variables=variables,
+            start_node=lambda data: parse_json_scalar(data.get('duplicate_doc')),
+        )
+
+    # * method: delete_doc
+    def delete_doc(self, doc_id: str) -> Any:
+        '''
+        Delete a doc.
+        delete_doc returns a JSON scalar, so no selection set is requested.
+
+        :param doc_id: The document ID.
+        :type doc_id: str
+        :return: The parsed delete_doc JSON payload.
+        :rtype: Any
+        '''
+
+        # Execute the mutation.
+        return self.execute_query(
+            query="""
+                mutation ($docId: ID!) {
+                    delete_doc (docId: $docId)
+                }
+            """,
+            variables={'docId': int(doc_id)},
+            start_node=lambda data: parse_json_scalar(data.get('delete_doc')),
+        )

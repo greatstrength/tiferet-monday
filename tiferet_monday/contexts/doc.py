@@ -3,12 +3,17 @@
 # *** imports
 
 # ** core
-from typing import List, Optional
+from typing import Any, List, Optional
 
 # ** app
 from .settings import MondayContext
 from ..domain.doc import Document, DocumentBlock
-from ..events.doc import QueryDocBlocks
+from ..events.doc import (
+    QueryDocBlocks,
+    UpdateDocName,
+    DuplicateDoc,
+    DeleteDoc,
+)
 
 
 # *** contexts
@@ -129,3 +134,59 @@ class DocContext(MondayContext):
         # Execute the query doc blocks event.
         event = QueryDocBlocks(doc_service=self._doc_service)
         return event.execute(doc_id=self.id, limit=limit, page=page)
+
+    # * method: update_name
+    def update_name(self, name: str) -> 'DocContext':
+        '''
+        Update the name of this doc.
+
+        :param name: The new document name.
+        :type name: str
+        :return: The updated doc context.
+        :rtype: DocContext
+        '''
+
+        # Execute the update doc name event.
+        event = UpdateDocName(doc_service=self._doc_service)
+        document = event.execute(doc_id=self.id, name=name)
+
+        # Return the updated doc context.
+        return self._wrap_document(document)
+
+    # * method: duplicate
+    def duplicate(self, duplicate_type: str = None) -> 'DocContext':
+        '''
+        Duplicate this doc.
+
+        :param duplicate_type: Optional duplication type (duplicate_doc_with_content / duplicate_doc_with_content_and_updates).
+        :type duplicate_type: str
+        :return: The duplicated doc context.
+        :rtype: DocContext
+        '''
+
+        # Execute the duplicate doc event.
+        event = DuplicateDoc(doc_service=self._doc_service)
+        document = event.execute(doc_id=self.id, duplicate_type=duplicate_type)
+
+        # Return the duplicated doc context.
+        return self._wrap_document(document)
+
+    # * method: delete
+    def delete(self) -> 'DocContext':
+        '''
+        Delete this doc.
+
+        :return: The deleted doc context when the mutation payload describes it, otherwise this doc context.
+        :rtype: DocContext
+        '''
+
+        # Execute the delete doc event.
+        event = DeleteDoc(doc_service=self._doc_service)
+        document = event.execute(doc_id=self.id)
+
+        # Return this doc context when the payload is only a confirmation.
+        if document is None:
+            return self
+
+        # Return the deleted doc context.
+        return self._wrap_document(document)

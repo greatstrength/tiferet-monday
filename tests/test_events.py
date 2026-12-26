@@ -961,3 +961,101 @@ def test_query_doc_blocks_event():
     assert isinstance(result[0], DocumentBlock)
     assert result[0].id == 'b1'
     svc.query_doc_blocks.assert_called_once_with(doc_id='123', limit=5, page=None)
+
+
+# *** tests: doc lifecycle events
+
+# ** test: create_doc_event
+def test_create_doc_event():
+    from tiferet_monday.domain.doc import Document
+    from tiferet_monday.events.doc import CreateDoc
+    svc = Mock()
+    svc.create_doc.return_value = DOC_EVENT_PAYLOAD
+    location = {'workspace': {'workspace_id': '7', 'name': 'Spec'}}
+    result = CreateDoc(doc_service=svc).execute(location=location, doc_owner_ids=['10'])
+    assert isinstance(result, Document)
+    svc.create_doc.assert_called_once_with(location=location, doc_owner_ids=['10'])
+
+
+# ** test: update_doc_name_event_payload_document
+def test_update_doc_name_event_uses_payload_document():
+    from tiferet_monday.events.doc import UpdateDocName
+    svc = Mock()
+    svc.update_doc_name.return_value = {'id': '123', 'name': 'Renamed'}
+    result = UpdateDocName(doc_service=svc).execute(doc_id='123', name='Renamed')
+    assert result.name == 'Renamed'
+    svc.query_docs.assert_not_called()
+
+
+# ** test: update_doc_name_event_rereads
+def test_update_doc_name_event_rereads_on_confirmation():
+    from tiferet_monday.events.doc import UpdateDocName
+    svc = Mock()
+    svc.update_doc_name.return_value = {'success': True}
+    svc.query_docs.return_value = [dict(DOC_EVENT_PAYLOAD, name='Renamed')]
+    result = UpdateDocName(doc_service=svc).execute(doc_id='123', name='Renamed')
+    assert result.name == 'Renamed'
+    svc.query_docs.assert_called_once_with(ids=['123'], limit=1)
+
+
+# ** test: update_doc_name_event_missing_after_update
+def test_update_doc_name_event_missing_after_update_raises():
+    from tiferet_monday.events.doc import UpdateDocName
+    svc = Mock()
+    svc.update_doc_name.return_value = True
+    svc.query_docs.return_value = []
+    with pytest.raises(ValueError):
+        UpdateDocName(doc_service=svc).execute(doc_id='123', name='Renamed')
+
+
+# ** test: duplicate_doc_event_nested_document
+def test_duplicate_doc_event_nested_document():
+    from tiferet_monday.events.doc import DuplicateDoc
+    svc = Mock()
+    svc.duplicate_doc.return_value = {'doc': dict(DOC_EVENT_PAYLOAD, id='124')}
+    result = DuplicateDoc(doc_service=svc).execute(doc_id='123', duplicate_type='duplicate_doc_with_content_and_updates')
+    assert result.id == '124'
+    svc.duplicate_doc.assert_called_once_with(doc_id='123', duplicate_type='duplicate_doc_with_content_and_updates')
+    svc.query_docs.assert_not_called()
+
+
+# ** test: duplicate_doc_event_reads_new_id
+def test_duplicate_doc_event_reads_new_id():
+    from tiferet_monday.events.doc import DuplicateDoc
+    svc = Mock()
+    svc.duplicate_doc.return_value = {'doc_id': 124}
+    svc.query_docs.return_value = [dict(DOC_EVENT_PAYLOAD, id='124')]
+    result = DuplicateDoc(doc_service=svc).execute(doc_id='123')
+    assert result.id == '124'
+    svc.query_docs.assert_called_once_with(ids=['124'], limit=1)
+
+
+# ** test: duplicate_doc_event_bare_id
+def test_duplicate_doc_event_bare_id():
+    from tiferet_monday.events.doc import DuplicateDoc
+    svc = Mock()
+    svc.duplicate_doc.return_value = '124'
+    svc.query_docs.return_value = [dict(DOC_EVENT_PAYLOAD, id='124')]
+    assert DuplicateDoc(doc_service=svc).execute(doc_id='123').id == '124'
+
+
+# ** test: duplicate_doc_event_without_id
+def test_duplicate_doc_event_without_id_raises():
+    from tiferet_monday.events.doc import DuplicateDoc
+    svc = Mock()
+    svc.duplicate_doc.return_value = {'success': True}
+    with pytest.raises(ValueError):
+        DuplicateDoc(doc_service=svc).execute(doc_id='123')
+
+
+# ** test: delete_doc_event
+def test_delete_doc_event():
+    from tiferet_monday.domain.doc import Document
+    from tiferet_monday.events.doc import DeleteDoc
+    svc = Mock()
+    svc.delete_doc.return_value = {'id': '123', 'name': 'Spec'}
+    result = DeleteDoc(doc_service=svc).execute(doc_id='123')
+    assert isinstance(result, Document)
+    svc.delete_doc.assert_called_once_with(doc_id='123')
+    svc.delete_doc.return_value = {'success': True}
+    assert DeleteDoc(doc_service=svc).execute(doc_id='123') is None

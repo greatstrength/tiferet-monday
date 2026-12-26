@@ -31,7 +31,7 @@ from ..events.asset import (
     QueryUpdateAssets,
     UpdateAssetsOnItem,
 )
-from ..events.doc import QueryDocs, GetDoc
+from ..events.doc import QueryDocs, GetDoc, CreateDoc
 
 
 # *** contexts
@@ -221,6 +221,31 @@ class MondayApp(MondayContext):
         # Return None if not found.
         if not doc:
             return None
+
+        # Wrap in DocContext.
+        return DocContext(
+            document=doc,
+            api_key=self._api_key,
+            doc_service=self._doc_service,
+        )
+
+
+    # * method: create_doc
+    def create_doc(self, location: Dict[str, Any], doc_owner_ids: List[str] = None) -> DocContext:
+        '''
+        Create a doc in a workspace or on a board item column. Returns a DocContext for chained operations.
+
+        :param location: The CreateDocInput location, e.g. {'workspace': {'workspace_id': '7', 'name': 'Spec', 'kind': 'public'}} or {'board': {'item_id': '10', 'column_id': 'doc'}}.
+        :type location: Dict[str, Any]
+        :param doc_owner_ids: Optional user IDs to set as doc owners.
+        :type doc_owner_ids: List[str]
+        :return: The created DocContext.
+        :rtype: DocContext
+        '''
+
+        # Execute the create doc event.
+        event = CreateDoc(doc_service=self._doc_service)
+        doc = event.execute(location=location, doc_owner_ids=doc_owner_ids)
 
         # Wrap in DocContext.
         return DocContext(

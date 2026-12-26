@@ -1068,3 +1068,55 @@ def test_monday_context_wires_doc_service():
     from tiferet_monday.repos.doc import DocV2Repository
     app = MondayApp(api_key='test_key')
     assert isinstance(app._doc_service, DocV2Repository)
+
+
+# *** tests: doc lifecycle contexts
+
+# ** test: monday_app_create_doc
+def test_monday_app_create_doc():
+    from tiferet_monday import MondayApp, DocContext
+    svc = Mock()
+    svc.create_doc.return_value = DOC_CONTEXT_PAYLOAD
+    app = MondayApp(api_key='test_key')
+    app._doc_service = svc
+    location = {'workspace': {'workspace_id': '7', 'name': 'Spec'}}
+    result = app.create_doc(location)
+    assert isinstance(result, DocContext)
+    assert result.id == '123'
+    svc.create_doc.assert_called_once_with(location=location, doc_owner_ids=None)
+
+
+# ** test: doc_context_update_name
+def test_doc_context_update_name():
+    from tiferet_monday.contexts.doc import DocContext
+    svc = Mock()
+    svc.update_doc_name.return_value = dict(DOC_CONTEXT_PAYLOAD, name='Renamed')
+    ctx = _doc_context(svc)
+    result = ctx.update_name('Renamed')
+    assert isinstance(result, DocContext)
+    assert result.name == 'Renamed'
+    assert result._doc_service is svc
+    svc.update_doc_name.assert_called_once_with(doc_id='123', name='Renamed')
+
+
+# ** test: doc_context_duplicate
+def test_doc_context_duplicate():
+    from tiferet_monday.contexts.doc import DocContext
+    svc = Mock()
+    svc.duplicate_doc.return_value = dict(DOC_CONTEXT_PAYLOAD, id='124')
+    ctx = _doc_context(svc)
+    result = ctx.duplicate('duplicate_doc_with_content')
+    assert isinstance(result, DocContext)
+    assert result.id == '124'
+    svc.duplicate_doc.assert_called_once_with(doc_id='123', duplicate_type='duplicate_doc_with_content')
+
+
+# ** test: doc_context_delete
+def test_doc_context_delete():
+    svc = Mock()
+    svc.delete_doc.return_value = {'success': True}
+    ctx = _doc_context(svc)
+    assert ctx.delete() is ctx
+    svc.delete_doc.assert_called_once_with(doc_id='123')
+    svc.delete_doc.return_value = dict(DOC_CONTEXT_PAYLOAD, name='Deleted Spec')
+    assert ctx.delete().name == 'Deleted Spec'

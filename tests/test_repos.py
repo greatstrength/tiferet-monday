@@ -1378,3 +1378,87 @@ def test_doc_query_doc_blocks_defaults_and_missing_doc(mock_post):
     payload = mock_post.call_args.kwargs['json']
     assert 'blocks {' in payload['query']
     assert payload['variables'] == {'ids': [999]}
+
+
+# *** tests: doc lifecycle mutations
+
+# ** test: create_doc
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_doc_create_doc_in_workspace(mock_post):
+    from tiferet_monday.repos.doc import DocV2Repository
+    mock_post.return_value = _mock_response({'create_doc': DOC_PAYLOAD})
+    repo = DocV2Repository('test_key')
+    location = {'workspace': {'workspace_id': 7, 'name': 'Spec', 'kind': 'public'}}
+    result = repo.create_doc(location=location, doc_owner_ids=['10'])
+    assert result['id'] == '123'
+    payload = mock_post.call_args.kwargs['json']
+    assert 'mutation ($location: CreateDocInput!, $docOwnerIds: [ID!])' in payload['query']
+    assert 'create_doc (location: $location, doc_owner_ids: $docOwnerIds)' in payload['query']
+    assert 'object_id' in payload['query']
+    assert payload['variables'] == {'location': location, 'docOwnerIds': [10]}
+
+
+# ** test: create_doc_without_owners
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_doc_create_doc_without_owners(mock_post):
+    from tiferet_monday.repos.doc import DocV2Repository
+    mock_post.return_value = _mock_response({'create_doc': None})
+    repo = DocV2Repository('test_key')
+    location = {'board': {'item_id': 10, 'column_id': 'doc'}}
+    assert repo.create_doc(location=location) == {}
+    payload = mock_post.call_args.kwargs['json']
+    assert 'doc_owner_ids' not in payload['query']
+    assert payload['variables'] == {'location': location}
+
+
+# ** test: update_doc_name
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_doc_update_doc_name_parses_json_string(mock_post):
+    from tiferet_monday.repos.doc import DocV2Repository
+    mock_post.return_value = _mock_response({'update_doc_name': '{"success": true}'})
+    repo = DocV2Repository('test_key')
+    result = repo.update_doc_name(doc_id='123', name='Renamed')
+    assert result == {'success': True}
+    payload = mock_post.call_args.kwargs['json']
+    assert 'update_doc_name (docId: $docId, name: $name)' in payload['query']
+    assert '{' not in payload['query'].split('update_doc_name (docId: $docId, name: $name)')[1]
+    assert payload['variables'] == {'docId': 123, 'name': 'Renamed'}
+
+
+# ** test: duplicate_doc
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_doc_duplicate_doc_accepts_decoded_json(mock_post):
+    from tiferet_monday.repos.doc import DocV2Repository
+    mock_post.return_value = _mock_response({'duplicate_doc': {'id': '124'}})
+    repo = DocV2Repository('test_key')
+    result = repo.duplicate_doc(doc_id='123', duplicate_type='duplicate_doc_with_content')
+    assert result == {'id': '124'}
+    payload = mock_post.call_args.kwargs['json']
+    assert 'mutation ($docId: ID!, $duplicateType: DuplicateType)' in payload['query']
+    assert 'duplicate_doc (docId: $docId, duplicateType: $duplicateType)' in payload['query']
+    assert payload['variables'] == {'docId': 123, 'duplicateType': 'duplicate_doc_with_content'}
+
+
+# ** test: duplicate_doc_without_type
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_doc_duplicate_doc_without_type(mock_post):
+    from tiferet_monday.repos.doc import DocV2Repository
+    mock_post.return_value = _mock_response({'duplicate_doc': '124'})
+    repo = DocV2Repository('test_key')
+    assert repo.duplicate_doc(doc_id='123') == 124
+    payload = mock_post.call_args.kwargs['json']
+    assert 'duplicateType' not in payload['query']
+    assert payload['variables'] == {'docId': 123}
+
+
+# ** test: delete_doc
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_doc_delete_doc(mock_post):
+    from tiferet_monday.repos.doc import DocV2Repository
+    mock_post.return_value = _mock_response({'delete_doc': '{"id": "123", "name": "Spec"}'})
+    repo = DocV2Repository('test_key')
+    result = repo.delete_doc(doc_id='123')
+    assert result == {'id': '123', 'name': 'Spec'}
+    payload = mock_post.call_args.kwargs['json']
+    assert 'delete_doc (docId: $docId)' in payload['query']
+    assert payload['variables'] == {'docId': 123}
