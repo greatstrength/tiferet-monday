@@ -1741,3 +1741,61 @@ def test_monday_app_delete_webhook():
     result = app.delete_webhook('60')
     assert result == WEBHOOK_PAYLOAD
     svc.delete_webhook.assert_called_once_with(webhook_id='60')
+
+
+# *** tests: meta context
+
+# ** test: monday_context_wires_meta_service
+def test_monday_context_wires_meta_service():
+    from tiferet_monday import MondayApp
+    from tiferet_monday.repos.meta import MetaV2Repository
+    app = MondayApp(api_key='test_key')
+    assert isinstance(app._meta_service, MetaV2Repository)
+
+
+# ** test: monday_context_accepts_meta_service
+def test_monday_context_accepts_meta_service():
+    from tiferet_monday.contexts.settings import MondayContext
+    svc = Mock()
+    ctx = MondayContext(api_key='test_key', meta_service=svc)
+    assert ctx._meta_service is svc
+
+
+# ** test: monday_app_get_complexity
+def test_monday_app_get_complexity():
+    from tiferet_monday import MondayApp
+    from tiferet_monday.domain.meta import Complexity
+    svc = Mock()
+    svc.get_complexity.return_value = {'before': 100, 'after': 90, 'query': 10, 'reset_in_x_seconds': 30}
+    app = MondayApp(api_key='test_key')
+    app._meta_service = svc
+    result = app.get_complexity()
+    assert isinstance(result, Complexity)
+    assert result.before == 100
+    assert result.after == 90
+
+
+# ** test: monday_app_get_api_version
+def test_monday_app_get_api_version():
+    from tiferet_monday import MondayApp
+    from tiferet_monday.domain.meta import ApiVersion
+    svc = Mock()
+    svc.get_version.return_value = {'value': '2026-10', 'display_name': '2026-10', 'kind': 'current'}
+    app = MondayApp(api_key='test_key')
+    app._meta_service = svc
+    result = app.get_api_version()
+    assert isinstance(result, ApiVersion)
+    assert result.kind == 'current'
+
+
+# ** test: monday_app_get_api_versions
+def test_monday_app_get_api_versions():
+    from tiferet_monday import MondayApp
+    from tiferet_monday.domain.meta import ApiVersion
+    svc = Mock()
+    svc.get_versions.return_value = [{'value': '2026-10', 'display_name': '2026-10', 'kind': 'current'}]
+    app = MondayApp(api_key='test_key')
+    app._meta_service = svc
+    result = app.get_api_versions()
+    assert len(result) == 1
+    assert isinstance(result[0], ApiVersion)

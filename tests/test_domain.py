@@ -371,3 +371,41 @@ def test_folder_defaults():
     assert folder.workspace is None
     assert folder.workspace_id == '7'
     assert folder.parent_folder_id == '2'
+
+
+# ** test: complexity
+def test_complexity():
+    from tiferet_monday.domain import Complexity
+    complexity = Complexity.model_validate({'before': 10000000, 'after': 9999900, 'query': 100, 'reset_in_x_seconds': 60})
+    assert complexity.before == 10000000
+    assert complexity.after == 9999900
+    assert complexity.query == 100
+    assert complexity.reset_in_x_seconds == 60
+
+
+# ** test: complexity_defaults
+def test_complexity_defaults():
+    from tiferet_monday.domain import Complexity
+    complexity = Complexity.model_validate({})
+    assert complexity.before is None
+    assert complexity.after is None
+    assert complexity.query is None
+    assert complexity.reset_in_x_seconds is None
+
+
+# ** test: api_version
+def test_api_version():
+    from tiferet_monday.domain import ApiVersion
+    version = ApiVersion.model_validate({'value': '2026-10', 'display_name': '2026-10', 'kind': 'current'})
+    assert version.value == '2026-10'
+    assert version.display_name == '2026-10'
+    assert version.kind == 'current'
+
+
+# ** test: api_version_defaults
+def test_api_version_defaults():
+    from tiferet_monday.domain import ApiVersion
+    version = ApiVersion.model_validate({})
+    assert version.value is None
+    assert version.display_name is None
+    assert version.kind is None

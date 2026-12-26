@@ -16,6 +16,7 @@ from ..repos.tag import TagV2Repository
 from ..repos.webhook import WebhookV2Repository
 from ..repos.asset import AssetV2Repository
 from ..repos.doc import DocV2Repository
+from ..repos.meta import MetaV2Repository
 
 
 # *** contexts
@@ -57,6 +58,9 @@ class MondayContext:
     # * attribute: _doc_service
     _doc_service: DocV2Repository
 
+    # * attribute: _meta_service
+    _meta_service: MetaV2Repository
+
     # * init
     def __init__(self,
                  api_key: str,
@@ -68,7 +72,8 @@ class MondayContext:
                  tag_service: TagV2Repository = None,
                  webhook_service: WebhookV2Repository = None,
                  asset_service: AssetV2Repository = None,
-                 doc_service: DocV2Repository = None):
+                 doc_service: DocV2Repository = None,
+                 meta_service: MetaV2Repository = None):
         '''
         Initialize the Monday context.
 
@@ -92,6 +97,8 @@ class MondayContext:
         :type asset_service: AssetV2Repository
         :param doc_service: Optional pre-initialized doc service.
         :type doc_service: DocV2Repository
+        :param meta_service: Optional pre-initialized meta service.
+        :type meta_service: MetaV2Repository
         '''
 
         # Set the API key.
@@ -107,3 +114,4 @@ class MondayContext:
         self._webhook_service = webhook_service or WebhookV2Repository(api_key)
         self._asset_service = asset_service or AssetV2Repository(api_key)
         self._doc_service = doc_service or DocV2Repository(api_key)
+        self._meta_service = meta_service or MetaV2Repository(api_key)

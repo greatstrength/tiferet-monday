@@ -19,6 +19,7 @@ from ..domain.tag import Tag
 from ..domain.webhook import Webhook
 from ..domain.asset import Asset
 from ..domain.doc import ImportDocFromHtmlResult
+from ..domain.meta import Complexity, ApiVersion
 from ..events.board import GetBoard, GetBoards, CreateBoard, QueryBoardItems, QueryBoardItemsByColumnValues
 from ..events.item import GetItems, BulkArchiveItems, BulkDeleteItems
 from ..events.user import GetUsers, GetMe, GetTeams, GetAccount
@@ -34,6 +35,7 @@ from ..events.asset import (
     UpdateAssetsOnItem,
 )
 from ..events.doc import QueryDocs, GetDoc, CreateDoc, ImportDocFromHtml
+from ..events.meta import GetComplexity, GetApiVersion, GetApiVersions
 
 
 # *** contexts
@@ -1189,6 +1191,46 @@ class MondayApp(MondayContext):
         # Execute the delete folder event.
         event = DeleteFolder(workspace_service=self._workspace_service)
         return event.execute(folder_id=folder_id)
+
+
+    # * method: get_complexity
+    def get_complexity(self) -> Complexity:
+        '''
+        Retrieve the complexity budget for the request.
+
+        :return: The Complexity domain object.
+        :rtype: Complexity
+        '''
+
+        # Execute the get complexity event.
+        event = GetComplexity(meta_service=self._meta_service)
+        return event.execute()
+
+    # * method: get_api_version
+    def get_api_version(self) -> ApiVersion:
+        '''
+        Retrieve the API version used by the request.
+
+        :return: The ApiVersion domain object.
+        :rtype: ApiVersion
+        '''
+
+        # Execute the get API version event.
+        event = GetApiVersion(meta_service=self._meta_service)
+        return event.execute()
+
+    # * method: get_api_versions
+    def get_api_versions(self) -> List[ApiVersion]:
+        '''
+        Retrieve the available API versions.
+
+        :return: List of ApiVersion domain objects.
+        :rtype: List[ApiVersion]
+        '''
+
+        # Execute the get API versions event.
+        event = GetApiVersions(meta_service=self._meta_service)
+        return event.execute()
 
     # * method: __repr__
     def __repr__(self) -> str:

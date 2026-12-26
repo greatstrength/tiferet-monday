@@ -2081,3 +2081,66 @@ def test_folder_delete(mock_post):
     assert 'mutation ($folderId: ID!)' in payload['query']
     assert 'delete_folder (folder_id: $folderId)' in payload['query']
     assert payload['variables'] == {'folderId': 100}
+
+
+# *** tests: meta_v2_repository
+
+# ** test: get_complexity
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_meta_get_complexity(mock_post):
+    from tiferet_monday.repos.meta import MetaV2Repository
+    payload = {'before': 10000000, 'after': 9999900, 'query': 100, 'reset_in_x_seconds': 60}
+    mock_post.return_value = _mock_response({'complexity': payload})
+    repo = MetaV2Repository('test_key')
+    assert repo.get_complexity() == payload
+    query = mock_post.call_args.kwargs['json']['query']
+    assert 'complexity {' in query
+    for field in ('before', 'after', 'query', 'reset_in_x_seconds'):
+        assert field in query
+
+
+# ** test: get_complexity_null
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_meta_get_complexity_null(mock_post):
+    from tiferet_monday.repos.meta import MetaV2Repository
+    mock_post.return_value = _mock_response({'complexity': None})
+    assert MetaV2Repository('test_key').get_complexity() == {}
+
+
+# ** test: get_version
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_meta_get_version(mock_post):
+    from tiferet_monday.repos.meta import MetaV2Repository
+    payload = {'value': '2026-10', 'display_name': '2026-10', 'kind': 'current'}
+    mock_post.return_value = _mock_response({'version': payload})
+    repo = MetaV2Repository('test_key')
+    assert repo.get_version() == payload
+    query = mock_post.call_args.kwargs['json']['query']
+    assert 'version {' in query
+    for field in ('value', 'display_name', 'kind'):
+        assert field in query
+
+
+# ** test: get_versions
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_meta_get_versions(mock_post):
+    from tiferet_monday.repos.meta import MetaV2Repository
+    payload = [
+        {'value': '2026-10', 'display_name': '2026-10', 'kind': 'current'},
+        {'value': '2026-07', 'display_name': '2026-07', 'kind': 'maintenance'},
+    ]
+    mock_post.return_value = _mock_response({'versions': payload + [None]})
+    repo = MetaV2Repository('test_key')
+    assert repo.get_versions() == payload
+    query = mock_post.call_args.kwargs['json']['query']
+    assert 'versions {' in query
+    for field in ('value', 'display_name', 'kind'):
+        assert field in query
+
+
+# ** test: get_versions_null
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_meta_get_versions_null(mock_post):
+    from tiferet_monday.repos.meta import MetaV2Repository
+    mock_post.return_value = _mock_response({'versions': None})
+    assert MetaV2Repository('test_key').get_versions() == []

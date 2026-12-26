@@ -10,6 +10,7 @@ from .user import User, Team, Account
 from .workspace import Workspace, Folder
 from .tag import Tag
 from .webhook import Webhook
+from .meta import Complexity, ApiVersion
 from .asset import Asset, FileInput
 from .doc import Document, DocumentBlock, ExportMarkdownResult, DocBlocksFromMarkdownResult, ImportDocFromHtmlResult
 from .column_value import (

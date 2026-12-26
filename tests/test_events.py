@@ -1424,3 +1424,55 @@ def test_folder_events_exported():
     from tiferet_monday import events
     for name in ('QueryFolders', 'CreateFolder', 'UpdateFolder', 'DeleteFolder'):
         assert hasattr(events, name)
+
+
+# *** tests: meta events
+
+# ** test: get_complexity
+def test_get_complexity_event():
+    from tiferet_monday.events.meta import GetComplexity
+    from tiferet_monday.domain.meta import Complexity
+    svc = Mock()
+    svc.get_complexity.return_value = {'before': 100, 'after': 90, 'query': 10, 'reset_in_x_seconds': 30}
+    result = GetComplexity(meta_service=svc).execute()
+    assert isinstance(result, Complexity)
+    assert result.query == 10
+    svc.get_complexity.assert_called_once_with()
+
+
+# ** test: get_api_version
+def test_get_api_version_event():
+    from tiferet_monday.events.meta import GetApiVersion
+    from tiferet_monday.domain.meta import ApiVersion
+    svc = Mock()
+    svc.get_version.return_value = {'value': '2026-10', 'display_name': '2026-10', 'kind': 'current'}
+    result = GetApiVersion(meta_service=svc).execute()
+    assert isinstance(result, ApiVersion)
+    assert result.value == '2026-10'
+    svc.get_version.assert_called_once_with()
+
+
+# ** test: get_api_versions
+def test_get_api_versions_event():
+    from tiferet_monday.events.meta import GetApiVersions
+    from tiferet_monday.domain.meta import ApiVersion
+    svc = Mock()
+    svc.get_versions.return_value = [
+        {'value': '2026-10', 'display_name': '2026-10', 'kind': 'current'},
+        {'value': 'dev', 'display_name': 'dev', 'kind': 'dev'},
+    ]
+    result = GetApiVersions(meta_service=svc).execute()
+    assert len(result) == 2
+    assert all(isinstance(v, ApiVersion) for v in result)
+    assert result[1].kind == 'dev'
+
+
+# ** test: meta_events_exported
+def test_meta_events_exported():
+    from tiferet_monday import events, domain, interfaces, repos
+    for name in ('GetComplexity', 'GetApiVersion', 'GetApiVersions'):
+        assert hasattr(events, name)
+    assert hasattr(domain, 'Complexity')
+    assert hasattr(domain, 'ApiVersion')
+    assert hasattr(interfaces, 'MetaService')
+    assert hasattr(repos, 'MetaV2Repository')
