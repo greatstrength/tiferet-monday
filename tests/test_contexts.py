@@ -632,3 +632,53 @@ def test_monday_app_get_update_assets():
     result = app.get_update_assets('200')
     assert isinstance(result[0], Asset)
     svc.get_update_assets.assert_called_once_with(update_id='200')
+
+
+# *** tests: update assets contexts
+
+# ** test: item_context_update_assets
+def test_item_context_update_assets():
+    svc = Mock()
+    svc.update_assets_on_item.return_value = {
+        'id': '10',
+        'name': 'Task',
+        'state': 'active',
+        'board': {'id': '1'},
+        'group': {'id': 'topics'},
+    }
+    ctx = _item_context_with_assets(svc)
+    files = [{'name': 'report.txt', 'file_type': 'asset', 'asset_id': '900'}]
+    result = ctx.update_assets('files', files)
+    assert isinstance(result, ItemContext)
+    assert result.id == '10'
+    assert result.board_id == '1'
+    assert result.group_id == 'topics'
+    svc.update_assets_on_item.assert_called_once_with(
+        board_id='1',
+        item_id='10',
+        column_id='files',
+        files=files,
+    )
+
+
+# ** test: monday_app_update_assets_on_item
+def test_monday_app_update_assets_on_item():
+    from tiferet_monday import MondayApp
+    svc = Mock()
+    svc.update_assets_on_item.return_value = {
+        'id': '10',
+        'name': 'Task',
+        'board': {'id': '1'},
+    }
+    app = MondayApp(api_key='test_key')
+    app._asset_service = svc
+    files = [{'name': 'Doc', 'fileType': 'doc', 'objectId': '555'}]
+    result = app.update_assets_on_item('1', '10', 'files', files)
+    assert isinstance(result, Item)
+    assert result.board_id == '1'
+    svc.update_assets_on_item.assert_called_once_with(
+        board_id='1',
+        item_id='10',
+        column_id='files',
+        files=files,
+    )

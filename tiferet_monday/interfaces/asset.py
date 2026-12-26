@@ -106,3 +106,26 @@ class AssetService(MondayService):
         :rtype: List[dict]
         '''
         raise NotImplementedError()
+
+    # * method: update_assets_on_item
+    @abstractmethod
+    def update_assets_on_item(self,
+                              board_id: str,
+                              item_id: str,
+                              column_id: str,
+                              files: List[Any]) -> dict:
+        '''
+        Update a file column on an item by linking existing assets, external file URLs, or Monday docs.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param item_id: The item ID.
+        :type item_id: str
+        :param column_id: The file column ID.
+        :type column_id: str
+        :param files: The file entries, as FileInput domain objects or dicts.
+        :type files: List[Any]
+        :return: The updated item data.
+        :rtype: dict
+        '''
+        raise NotImplementedError()

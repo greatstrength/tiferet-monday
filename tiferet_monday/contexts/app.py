@@ -10,6 +10,7 @@ from .settings import MondayContext
 from .board import BoardContext
 from .item import ItemContext
 from ..domain.board import Board
+from ..domain.item import Item
 from ..domain.user import Team, Account
 from ..domain.workspace import Workspace
 from ..domain.tag import Tag
@@ -22,7 +23,13 @@ from ..events.update import CreateNotification
 from ..events.workspace import GetWorkspaces, CreateWorkspace as CreateWorkspaceEvent
 from ..events.tag import GetTags, CreateOrGetTag
 from ..events.webhook import CreateWebhook as CreateWebhookEvent, DeleteWebhook
-from ..events.asset import AddFileToColumn, AddFileToUpdate, QueryAssets, QueryUpdateAssets
+from ..events.asset import (
+    AddFileToColumn,
+    AddFileToUpdate,
+    QueryAssets,
+    QueryUpdateAssets,
+    UpdateAssetsOnItem,
+)
 
 
 # *** contexts
@@ -470,6 +477,32 @@ class MondayApp(MondayContext):
         # Execute the query update assets event.
         event = QueryUpdateAssets(asset_service=self._asset_service)
         return event.execute(update_id=update_id)
+
+    # * method: update_assets_on_item
+    def update_assets_on_item(self, board_id: str, item_id: str, column_id: str, files: List[Any]) -> Item:
+        '''
+        Update a file column on an item by linking existing assets, external file URLs, or Monday docs.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param item_id: The item ID.
+        :type item_id: str
+        :param column_id: The file column ID.
+        :type column_id: str
+        :param files: The file entries, as FileInput domain objects or dicts.
+        :type files: List[Any]
+        :return: The updated Item domain object.
+        :rtype: Item
+        '''
+
+        # Execute the update assets on item event.
+        event = UpdateAssetsOnItem(asset_service=self._asset_service)
+        return event.execute(
+            board_id=board_id,
+            item_id=item_id,
+            column_id=column_id,
+            files=files,
+        )
 
     # * method: __repr__
     def __repr__(self) -> str:

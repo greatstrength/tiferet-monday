@@ -8,6 +8,7 @@ from typing import Any, BinaryIO, List, Optional, Union
 # ** app
 from .settings import MondayApiV2Repository
 from ..interfaces.asset import AssetService
+from ..domain.asset import FileInput
 
 
 # *** constants
@@ -28,6 +29,43 @@ ASSET_FIELDS = """
         name
     }
 """
+
+
+# *** helpers
+
+# ** helper: serialize_file_input
+def serialize_file_input(entry: Any) -> dict:
+    '''
+    Serialize a file entry to the Monday.com FileInput shape.
+    Accepts a FileInput domain object or a dict using snake_case or Monday.com camelCase keys.
+
+    :param entry: The file entry.
+    :type entry: Any
+    :return: The FileInput dict using Monday.com field names.
+    :rtype: dict
+    '''
+
+    # Serialize a FileInput domain object.
+    if isinstance(entry, FileInput):
+        return entry.to_api()
+
+    # Normalize dict keys to the Monday.com FileInput field names.
+    key_map = {
+        'name': 'name',
+        'file_type': 'fileType',
+        'fileType': 'fileType',
+        'asset_id': 'assetId',
+        'assetId': 'assetId',
+        'link_to_file': 'linkToFile',
+        'linkToFile': 'linkToFile',
+        'object_id': 'objectId',
+        'objectId': 'objectId',
+    }
+    return {
+        key_map.get(key, key): value
+        for key, value in dict(entry).items()
+        if value is not None
+    }
 
 
 # *** repos
@@ -236,4 +274,51 @@ class AssetV2Repository(AssetService, MondayApiV2Repository):
             """,
             variables={'ids': [int(update_id)]},
             start_node=_update_assets,
+        )
+
+    # * method: update_assets_on_item
+    def update_assets_on_item(self,
+                              board_id: str,
+                              item_id: str,
+                              column_id: str,
+                              files: List[Any]) -> dict:
+        '''
+        Update a file column on an item by linking existing assets, external file URLs, or Monday docs.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param item_id: The item ID.
+        :type item_id: str
+        :param column_id: The file column ID.
+        :type column_id: str
+        :param files: The file entries, as FileInput domain objects or dicts.
+        :type files: List[Any]
+        :return: The updated item data.
+        :rtype: dict
+        '''
+
+        # Execute the mutation.
+        return self.execute_query(
+            query="""
+                mutation ($boardId: ID!, $itemId: ID!, $columnId: String!, $files: [FileInput!]!) {
+                    update_assets_on_item (board_id: $boardId, item_id: $itemId, column_id: $columnId, files: $files) {
+                        id
+                        name
+                        state
+                        board {
+                            id
+                        }
+                        group {
+                            id
+                        }
+                    }
+                }
+            """,
+            variables={
+                'boardId': int(board_id),
+                'itemId': int(item_id),
+                'columnId': column_id,
+                'files': [serialize_file_input(entry) for entry in files],
+            },
+            start_node=lambda data: data.get('update_assets_on_item') or {},
         )

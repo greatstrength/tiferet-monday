@@ -23,7 +23,7 @@ from ..events.item import (
     CreateItemUpdate,
 )
 from ..events.update import QueryUpdates
-from ..events.asset import AddFileToColumn, QueryItemAssets
+from ..events.asset import AddFileToColumn, QueryItemAssets, UpdateAssetsOnItem
 
 # ** infra
 import pydantic
@@ -382,6 +382,38 @@ class ItemContext(MondayContext):
             item_id=self.id,
             assets_source=assets_source,
             column_ids=column_ids,
+        )
+
+    # * method: update_assets
+    def update_assets(self, column_id: str, files: List[Any]) -> 'ItemContext':
+        '''
+        Update a file column on this item by linking existing assets, external file URLs, or Monday docs.
+        Returns a refreshed ItemContext.
+
+        :param column_id: The file column ID.
+        :type column_id: str
+        :param files: The file entries, as FileInput domain objects or dicts.
+        :type files: List[Any]
+        :return: The updated ItemContext.
+        :rtype: ItemContext
+        '''
+
+        # Execute the update assets on item event.
+        event = UpdateAssetsOnItem(asset_service=self._asset_service)
+        item = event.execute(
+            board_id=self.board_id,
+            item_id=self.id,
+            column_id=column_id,
+            files=files,
+        )
+
+        # Return a refreshed ItemContext.
+        return ItemContext(
+            item=item,
+            api_key=self._api_key,
+            board_service=self._board_service,
+            item_service=self._item_service,
+            asset_service=self._asset_service,
         )
 
     # * method: __repr__

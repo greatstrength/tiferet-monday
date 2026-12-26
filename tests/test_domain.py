@@ -176,3 +176,12 @@ def test_asset_optional_fields_default_to_none():
     assert asset.public_url is None
     assert asset.url_thumbnail is None
     assert asset.uploaded_by is None
+
+
+# ** test: file_input
+def test_file_input_serializes_monday_field_names():
+    from tiferet_monday.domain import FileInput
+    entry = FileInput.model_validate({'name': 'Doc', 'fileType': 'doc', 'objectId': 555})
+    assert entry.file_type == 'doc'
+    assert entry.object_id == '555'
+    assert entry.to_api() == {'name': 'Doc', 'fileType': 'doc', 'objectId': '555'}

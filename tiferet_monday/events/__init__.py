@@ -9,4 +9,5 @@ from .asset import (
     QueryAssets,
     QueryItemAssets,
     QueryUpdateAssets,
+    UpdateAssetsOnItem,
 )

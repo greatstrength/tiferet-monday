@@ -9,6 +9,7 @@ from typing import Any, BinaryIO, List, Union
 from .settings import MondayEvent
 from ..interfaces.asset import AssetService
 from ..domain.asset import Asset
+from ..domain.item import Item
 
 
 # *** events
@@ -246,3 +247,65 @@ class QueryUpdateAssets(MondayEvent):
 
         # Return the asset domain objects.
         return [Asset.model_validate(asset) for asset in data]
+
+
+# ** event: update_assets_on_item
+class UpdateAssetsOnItem(MondayEvent):
+    '''
+    Event to update a file column on an item by linking existing assets, external file URLs, or Monday docs.
+    '''
+
+    # * attribute: asset_service
+    asset_service: AssetService
+
+    # * init
+    def __init__(self, asset_service: AssetService):
+        '''
+        Initialize the UpdateAssetsOnItem event.
+
+        :param asset_service: The asset service.
+        :type asset_service: AssetService
+        '''
+
+        # Set the asset service dependency.
+        self.asset_service = asset_service
+
+    # * method: execute
+    def execute(self,
+                board_id: str,
+                item_id: str,
+                column_id: str,
+                files: List[Any],
+                **kwargs) -> Item:
+        '''
+        Update a file column on an item.
+
+        :param board_id: The board ID.
+        :type board_id: str
+        :param item_id: The item ID.
+        :type item_id: str
+        :param column_id: The file column ID.
+        :type column_id: str
+        :param files: The file entries, as FileInput domain objects or dicts.
+        :type files: List[Any]
+        :return: The updated item.
+        :rtype: Item
+        '''
+
+        # Update the assets via the service.
+        data = self.asset_service.update_assets_on_item(
+            board_id=board_id,
+            item_id=item_id,
+            column_id=column_id,
+            files=files,
+        )
+
+        # Normalize nested board/group into flat fields.
+        normalized = dict(data)
+        if 'board' in normalized and isinstance(normalized['board'], dict):
+            normalized['board_id'] = str(normalized.pop('board', {}).get('id', ''))
+        if 'group' in normalized and isinstance(normalized['group'], dict):
+            normalized['group_id'] = str(normalized.pop('group', {}).get('id', ''))
+
+        # Return the item domain object.
+        return Item.model_validate(normalized)

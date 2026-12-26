@@ -922,3 +922,47 @@ def test_asset_get_update_assets_missing_update_returns_empty(mock_post):
     mock_post.return_value = _mock_response({'updates': []})
     repo = AssetV2Repository('test_key')
     assert repo.get_update_assets(update_id='999') == []
+
+
+# *** tests: update assets on item
+
+ITEM_PAYLOAD = {
+    'id': '10',
+    'name': 'Task',
+    'state': 'active',
+    'board': {'id': '1'},
+    'group': {'id': 'topics'},
+}
+
+
+# ** test: update_assets_on_item
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_asset_update_assets_on_item(mock_post):
+    from tiferet_monday.repos.asset import AssetV2Repository
+    from tiferet_monday.domain.asset import FileInput
+    mock_post.return_value = _mock_response({'update_assets_on_item': ITEM_PAYLOAD})
+    repo = AssetV2Repository('test_key')
+    result = repo.update_assets_on_item(
+        board_id='1',
+        item_id='10',
+        column_id='files',
+        files=[
+            FileInput(name='report.txt', file_type='asset', asset_id='900'),
+            {'name': 'Spec', 'file_type': 'link', 'link_to_file': 'https://example.com/spec'},
+            {'name': 'Doc', 'fileType': 'doc', 'objectId': '555'},
+        ],
+    )
+    assert result['id'] == '10'
+    payload = mock_post.call_args.kwargs['json']
+    assert 'update_assets_on_item (board_id: $boardId, item_id: $itemId, column_id: $columnId, files: $files)' in payload['query']
+    assert '$files: [FileInput!]!' in payload['query']
+    assert payload['variables'] == {
+        'boardId': 1,
+        'itemId': 10,
+        'columnId': 'files',
+        'files': [
+            {'name': 'report.txt', 'fileType': 'asset', 'assetId': '900'},
+            {'name': 'Spec', 'fileType': 'link', 'linkToFile': 'https://example.com/spec'},
+            {'name': 'Doc', 'fileType': 'doc', 'objectId': '555'},
+        ],
+    }

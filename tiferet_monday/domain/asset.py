@@ -6,7 +6,7 @@
 from typing import Optional
 
 # ** infra
-from pydantic import Field
+from pydantic import AliasChoices, Field
 
 # ** app
 from .settings import MondayDomainObject
@@ -80,3 +80,61 @@ class Asset(MondayDomainObject):
         default=None,
         description='The user who uploaded the asset.'
     )
+
+
+# ** model: file_input
+class FileInput(MondayDomainObject):
+    '''
+    Represents a file entry for the update_assets_on_item mutation.
+    Links an existing asset, an external file URL, or a Monday doc to a file column.
+    '''
+
+    # * attribute: name
+    name: str = Field(
+        ...,
+        description='The display name of the file entry.'
+    )
+
+    # * attribute: file_type
+    file_type: str = Field(
+        ...,
+        validation_alias=AliasChoices('file_type', 'fileType'),
+        serialization_alias='fileType',
+        description='The file column value type (asset / box / doc / dropbox / google_drive / link / onedrive).'
+    )
+
+    # * attribute: asset_id
+    asset_id: Optional[str] = Field(
+        default=None,
+        validation_alias=AliasChoices('asset_id', 'assetId'),
+        serialization_alias='assetId',
+        description='The ID of an existing asset, when file_type is asset.'
+    )
+
+    # * attribute: link_to_file
+    link_to_file: Optional[str] = Field(
+        default=None,
+        validation_alias=AliasChoices('link_to_file', 'linkToFile'),
+        serialization_alias='linkToFile',
+        description='The external file URL, when file_type is an external source or link.'
+    )
+
+    # * attribute: object_id
+    object_id: Optional[str] = Field(
+        default=None,
+        validation_alias=AliasChoices('object_id', 'objectId'),
+        serialization_alias='objectId',
+        description='The Monday doc object ID, when file_type is doc.'
+    )
+
+    # * method: to_api
+    def to_api(self) -> dict:
+        '''
+        Serialize the file entry to the Monday.com FileInput shape.
+
+        :return: The FileInput dict using Monday.com field names.
+        :rtype: dict
+        '''
+
+        # Dump by serialization alias, dropping unset optional fields.
+        return self.model_dump(by_alias=True, exclude_none=True)

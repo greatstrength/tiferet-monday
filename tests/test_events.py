@@ -679,3 +679,34 @@ def test_query_update_assets_event():
     result = QueryUpdateAssets(asset_service=svc).execute(update_id='200')
     assert result == []
     svc.get_update_assets.assert_called_once_with(update_id='200')
+
+
+# *** tests: update assets on item event
+
+# ** test: update_assets_on_item_event
+def test_update_assets_on_item_event():
+    from tiferet_monday.events.asset import UpdateAssetsOnItem
+    svc = Mock()
+    svc.update_assets_on_item.return_value = {
+        'id': '10',
+        'name': 'Task',
+        'state': 'active',
+        'board': {'id': '1'},
+        'group': {'id': 'topics'},
+    }
+    files = [{'name': 'report.txt', 'file_type': 'asset', 'asset_id': '900'}]
+    result = UpdateAssetsOnItem(asset_service=svc).execute(
+        board_id='1',
+        item_id='10',
+        column_id='files',
+        files=files,
+    )
+    assert isinstance(result, Item)
+    assert result.board_id == '1'
+    assert result.group_id == 'topics'
+    svc.update_assets_on_item.assert_called_once_with(
+        board_id='1',
+        item_id='10',
+        column_id='files',
+        files=files,
+    )
