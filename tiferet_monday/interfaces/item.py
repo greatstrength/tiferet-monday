@@ -303,3 +303,76 @@ class ItemService(MondayService):
         :rtype: dict
         '''
         raise NotImplementedError()
+
+    # * method: set_item_description_content
+    @abstractmethod
+    def set_item_description_content(self, item_id: str, markdown: str) -> dict:
+        '''
+        Set the description content of an item from markdown.
+
+        :param item_id: The item ID.
+        :type item_id: str
+        :param markdown: The markdown content to set as the item description.
+        :type markdown: str
+        :return: The doc blocks from markdown result data (success, block_ids, error).
+        :rtype: dict
+        '''
+        raise NotImplementedError()
+
+    # * method: get_item_dependency
+    @abstractmethod
+    def get_item_dependency(self, board_id: str, item_id: str) -> Optional[dict]:
+        '''
+        Query an item and its dependency predecessor edges.
+
+        :param board_id: The board ID containing the item.
+        :type board_id: str
+        :param item_id: The item ID.
+        :type item_id: str
+        :return: The item dependency data dict, or None.
+        :rtype: Optional[dict]
+        '''
+        raise NotImplementedError()
+
+    # * method: update_dependency_column
+    @abstractmethod
+    def update_dependency_column(self,
+                                 board_id: str,
+                                 item_id: str,
+                                 column_id: str,
+                                 value: Dict[str, Any],
+                                 successor_new_date: Optional[Dict[str, Any]] = None) -> Any:
+        '''
+        Update a dependency column value on an item.
+
+        :param board_id: The board ID containing the item.
+        :type board_id: str
+        :param item_id: The item (pulse) ID.
+        :type item_id: str
+        :param column_id: The dependency column ID.
+        :type column_id: str
+        :param value: The DependencyValueInput dict (added_pulse / removed_pulse).
+        :type value: Dict[str, Any]
+        :param successor_new_date: Optional TimelineDateInput dict for the successor date.
+        :type successor_new_date: Optional[Dict[str, Any]]
+        :return: The parsed JSON scalar payload.
+        :rtype: Any
+        '''
+        raise NotImplementedError()
+
+    # * method: batch_update_dependency_column
+    @abstractmethod
+    def batch_update_dependency_column(self, board_id: str, column_id: str, values: List[Dict[str, Any]]) -> Any:
+        '''
+        Update dependency column values for multiple items on a board.
+
+        :param board_id: The board ID containing the items.
+        :type board_id: str
+        :param column_id: The dependency column ID.
+        :type column_id: str
+        :param values: List of DependencyPulseValueInput dicts (pulseId, value).
+        :type values: List[Dict[str, Any]]
+        :return: The parsed JSON scalar payload.
+        :rtype: Any
+        '''
+        raise NotImplementedError()

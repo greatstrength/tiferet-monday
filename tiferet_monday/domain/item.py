@@ -261,3 +261,47 @@ class BulkItemOperationResult(MondayDomainObject):
         default=None,
         description='The job ID for polling progress via the job_status query.'
     )
+
+
+# ** model: dependency_edge
+class DependencyEdge(MondayDomainObject):
+    '''
+    Represents a dependency edge for a predecessor relationship between two items.
+    '''
+
+    # * attribute: source_item_id
+    source_item_id: Optional[str] = Field(
+        default=None,
+        description='The ID of the predecessor item.'
+    )
+
+    # * attribute: dependency_type
+    dependency_type: Optional[str] = Field(
+        default=None,
+        description='The type of dependency relationship (FS / SS / FF / SF).'
+    )
+
+    # * attribute: lag
+    lag: Optional[int] = Field(
+        default=None,
+        description='The lag in days between the predecessor and dependent item (can be negative).'
+    )
+
+
+# ** model: item_dependency
+class ItemDependency(MondayDomainObject):
+    '''
+    Represents an item and all its dependency predecessor edges.
+    '''
+
+    # * attribute: item_id
+    item_id: Optional[str] = Field(
+        default=None,
+        description='The ID of the item.'
+    )
+
+    # * attribute: predecessors
+    predecessors: List[DependencyEdge] = Field(
+        default_factory=list,
+        description='The predecessor dependency edges for this item.'
+    )

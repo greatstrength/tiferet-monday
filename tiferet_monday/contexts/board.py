@@ -11,7 +11,7 @@ from pydantic import Field
 # ** app
 from .settings import MondayContext
 from ..domain.board import Board, Column, Group
-from ..domain.item import ItemPage, BulkItemOperationResult
+from ..domain.item import ItemPage, BulkItemOperationResult, ItemDependency
 from ..domain.settings import MondayDomainObject
 from ..events.board import (
     GetBoard,
@@ -35,7 +35,7 @@ from ..events.board import (
     ChangeColumnMetadata,
     DeleteBoardColumn,
 )
-from ..events.item import BulkArchiveItems, BulkDeleteItems
+from ..events.item import BulkArchiveItems, BulkDeleteItems, GetItemDependency, BatchUpdateDependencyColumn
 from ..domain.webhook import Webhook
 from ..events.webhook import QueryWebhooks, CreateWebhook, DeleteWebhook
 
@@ -780,6 +780,39 @@ class BoardContext(MondayContext):
         # Execute the delete webhook event.
         event = DeleteWebhook(webhook_service=self._webhook_service)
         return event.execute(webhook_id=webhook_id)
+
+
+    # * method: get_item_dependency
+    def get_item_dependency(self, item_id: str) -> Optional[ItemDependency]:
+        '''
+        Retrieve an item's dependency predecessor edges on this board.
+
+        :param item_id: The item ID.
+        :type item_id: str
+        :return: The ItemDependency domain object, or None.
+        :rtype: Optional[ItemDependency]
+        '''
+
+        # Execute the get item dependency event for this board.
+        event = GetItemDependency(item_service=self._item_service)
+        return event.execute(board_id=self.id, item_id=item_id)
+
+    # * method: batch_update_dependency_column
+    def batch_update_dependency_column(self, column_id: str, values: List[Dict[str, Any]]) -> Any:
+        '''
+        Update dependency column values for multiple items on this board.
+
+        :param column_id: The dependency column ID.
+        :type column_id: str
+        :param values: List of DependencyPulseValueInput dicts (pulseId, value).
+        :type values: List[Dict[str, Any]]
+        :return: The parsed JSON scalar payload.
+        :rtype: Any
+        '''
+
+        # Execute the batch update dependency column event for this board.
+        event = BatchUpdateDependencyColumn(item_service=self._item_service)
+        return event.execute(board_id=self.id, column_id=column_id, values=values)
 
     # * method: __repr__
     def __repr__(self) -> str:

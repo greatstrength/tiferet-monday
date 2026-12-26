@@ -1540,3 +1540,76 @@ def test_search_events_exported():
         assert hasattr(domain, name)
     assert hasattr(interfaces, 'SearchService')
     assert hasattr(repos, 'SearchV2Repository')
+
+
+# *** tests: item description and dependency events
+
+# ** test: set_item_description_content
+def test_set_item_description_content_event():
+    from tiferet_monday.events.item import SetItemDescriptionContent
+    from tiferet_monday.domain.doc import DocBlocksFromMarkdownResult
+    svc = Mock()
+    svc.set_item_description_content.return_value = {'success': True, 'block_ids': ['b1'], 'error': None}
+    result = SetItemDescriptionContent(item_service=svc).execute(item_id='10', markdown='# Hi')
+    assert isinstance(result, DocBlocksFromMarkdownResult)
+    assert result.success is True and result.block_ids == ['b1']
+    svc.set_item_description_content.assert_called_once_with(item_id='10', markdown='# Hi')
+
+
+# ** test: set_item_description_content_null
+def test_set_item_description_content_event_null():
+    from tiferet_monday.events.item import SetItemDescriptionContent
+    svc = Mock()
+    svc.set_item_description_content.return_value = {}
+    assert SetItemDescriptionContent(item_service=svc).execute(item_id='10', markdown='x').success is False
+
+
+# ** test: get_item_dependency
+def test_get_item_dependency_event():
+    from tiferet_monday.events.item import GetItemDependency
+    from tiferet_monday.domain.item import ItemDependency, DependencyEdge
+    svc = Mock()
+    svc.get_item_dependency.return_value = {'item_id': '10', 'predecessors': [{'source_item_id': '9', 'dependency_type': 'SS', 'lag': 3}, None]}
+    result = GetItemDependency(item_service=svc).execute(board_id='1', item_id='10')
+    assert isinstance(result, ItemDependency)
+    assert len(result.predecessors) == 1
+    assert isinstance(result.predecessors[0], DependencyEdge)
+    assert result.predecessors[0].dependency_type == 'SS'
+    svc.get_item_dependency.assert_called_once_with(board_id='1', item_id='10')
+
+
+# ** test: get_item_dependency_null
+def test_get_item_dependency_event_null():
+    from tiferet_monday.events.item import GetItemDependency
+    svc = Mock()
+    svc.get_item_dependency.return_value = None
+    assert GetItemDependency(item_service=svc).execute(board_id='1', item_id='10') is None
+
+
+# ** test: update_dependency_column
+def test_update_dependency_column_event():
+    from tiferet_monday.events.item import UpdateDependencyColumn
+    svc = Mock()
+    svc.update_dependency_column.return_value = {'ok': True}
+    value = {'added_pulse': [{'linkedPulseId': '9'}]}
+    assert UpdateDependencyColumn(item_service=svc).execute(board_id='1', item_id='10', column_id='d', value=value) == {'ok': True}
+    svc.update_dependency_column.assert_called_once_with(board_id='1', item_id='10', column_id='d', value=value, successor_new_date=None)
+
+
+# ** test: batch_update_dependency_column
+def test_batch_update_dependency_column_event():
+    from tiferet_monday.events.item import BatchUpdateDependencyColumn
+    svc = Mock()
+    svc.batch_update_dependency_column.return_value = []
+    values = [{'pulseId': '10', 'value': {}}]
+    assert BatchUpdateDependencyColumn(item_service=svc).execute(board_id='1', column_id='d', values=values) == []
+    svc.batch_update_dependency_column.assert_called_once_with(board_id='1', column_id='d', values=values)
+
+
+# ** test: dependency_events_exported
+def test_dependency_events_exported():
+    from tiferet_monday import events, domain
+    for name in ('SetItemDescriptionContent', 'GetItemDependency', 'UpdateDependencyColumn', 'BatchUpdateDependencyColumn'):
+        assert hasattr(events, name)
+    assert hasattr(domain, 'DependencyEdge')
+    assert hasattr(domain, 'ItemDependency')

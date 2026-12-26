@@ -735,3 +735,162 @@ class ItemV2Repository(ItemService, MondayApiV2Repository):
             },
             start_node=lambda data: data.get('bulk_delete_items') or {},
         )
+
+    # * method: _parse_json_scalar (static)
+    @staticmethod
+    def _parse_json_scalar(value: Any) -> Any:
+        '''
+        Parse a Monday JSON scalar.
+        Monday may return the scalar as an encoded JSON string or as an already-decoded object.
+
+        :param value: The raw JSON scalar.
+        :type value: Any
+        :return: The parsed value.
+        :rtype: Any
+        '''
+
+        # Decode encoded JSON strings.
+        if isinstance(value, str):
+            try:
+                return json.loads(value)
+            except json.JSONDecodeError:
+                return value
+
+        # Return already-decoded values.
+        return value
+
+    # * method: set_item_description_content
+    def set_item_description_content(self, item_id: str, markdown: str) -> dict:
+        '''
+        Set the description content of an item from markdown.
+
+        :param item_id: The item ID.
+        :type item_id: str
+        :param markdown: The markdown content to set as the item description.
+        :type markdown: str
+        :return: The doc blocks from markdown result data (success, block_ids, error).
+        :rtype: dict
+        '''
+
+        # Execute the mutation.
+        return self.execute_query(
+            query="""
+                mutation ($itemId: ID!, $markdown: String!) {
+                    set_item_description_content (item_id: $itemId, markdown: $markdown) {
+                        success
+                        block_ids
+                        error
+                    }
+                }
+            """,
+            variables={'itemId': str(item_id), 'markdown': markdown},
+            start_node=lambda data: data.get('set_item_description_content') or {},
+        )
+
+    # * method: get_item_dependency
+    def get_item_dependency(self, board_id: str, item_id: str) -> Optional[dict]:
+        '''
+        Query an item and its dependency predecessor edges.
+
+        :param board_id: The board ID containing the item.
+        :type board_id: str
+        :param item_id: The item ID.
+        :type item_id: str
+        :return: The item dependency data dict, or None.
+        :rtype: Optional[dict]
+        '''
+
+        # Execute the query.
+        return self.execute_query(
+            query="""
+                query ($boardId: ID!, $itemId: ID!) {
+                    item_dependency (board_id: $boardId, item_id: $itemId) {
+                        item_id
+                        predecessors {
+                            source_item_id
+                            dependency_type
+                            lag
+                        }
+                    }
+                }
+            """,
+            variables={'boardId': str(board_id), 'itemId': str(item_id)},
+            start_node=lambda data: data.get('item_dependency'),
+        )
+
+    # * method: update_dependency_column
+    def update_dependency_column(self,
+                                 board_id: str,
+                                 item_id: str,
+                                 column_id: str,
+                                 value: Dict[str, Any],
+                                 successor_new_date: Optional[Dict[str, Any]] = None) -> Any:
+        '''
+        Update a dependency column value on an item.
+        update_dependency_column returns a JSON scalar, so no selection set is requested.
+
+        :param board_id: The board ID containing the item.
+        :type board_id: str
+        :param item_id: The item (pulse) ID.
+        :type item_id: str
+        :param column_id: The dependency column ID.
+        :type column_id: str
+        :param value: The DependencyValueInput dict (added_pulse / removed_pulse).
+        :type value: Dict[str, Any]
+        :param successor_new_date: Optional TimelineDateInput dict for the successor date.
+        :type successor_new_date: Optional[Dict[str, Any]]
+        :return: The parsed JSON scalar payload.
+        :rtype: Any
+        '''
+
+        # Build variables, omitting successor_new_date when unset.
+        variables = {
+            'boardId': str(board_id),
+            'pulseId': str(item_id),
+            'columnId': str(column_id),
+            'value': value,
+        }
+        decl = ''
+        arg = ''
+        if successor_new_date is not None:
+            variables['successorNewDate'] = successor_new_date
+            decl = ', $successorNewDate: TimelineDateInput'
+            arg = ', successor_new_date: $successorNewDate'
+
+        # Execute the mutation.
+        return self.execute_query(
+            query=f"""
+                mutation ($boardId: String!, $pulseId: String!, $columnId: String!, $value: DependencyValueInput!{decl}) {{
+                    update_dependency_column (boardId: $boardId, pulseId: $pulseId, columnId: $columnId, value: $value{arg})
+                }}
+            """,
+            variables=variables,
+            start_node=lambda data: self._parse_json_scalar(data.get('update_dependency_column')),
+        )
+
+    # * method: batch_update_dependency_column
+    def batch_update_dependency_column(self, board_id: str, column_id: str, values: List[Dict[str, Any]]) -> Any:
+        '''
+        Update dependency column values for multiple items on a board.
+        batch_update_dependency_column returns a JSON scalar, so no selection set is requested.
+
+        :param board_id: The board ID containing the items.
+        :type board_id: str
+        :param column_id: The dependency column ID.
+        :type column_id: str
+        :param values: List of DependencyPulseValueInput dicts (pulseId, value).
+        :type values: List[Dict[str, Any]]
+        :return: The parsed JSON scalar payload.
+        :rtype: Any
+        '''
+
+        # Execute the mutation.
+        return self.execute_query(
+            query="""
+                mutation ($boardId: String!, $columnId: String!, $values: [DependencyPulseValueInput!]!) {
+                    batch_update_dependency_column (boardId: $boardId, columnId: $columnId, values: $values)
+                }
+            """,
+            variables={'boardId': str(board_id), 'columnId': str(column_id), 'values': values},
+            start_node=lambda data: self._parse_json_scalar(data.get('batch_update_dependency_column')),
+        )

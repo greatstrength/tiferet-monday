@@ -12,13 +12,13 @@ from .item import ItemContext
 from .doc import DocContext
 from .workspace import WorkspaceContext
 from ..domain.board import Board
-from ..domain.item import Item, Update, BulkItemOperationResult
+from ..domain.item import Item, Update, BulkItemOperationResult, ItemDependency
 from ..domain.user import Team, Account
 from ..domain.workspace import Workspace, Folder
 from ..domain.tag import Tag
 from ..domain.webhook import Webhook
 from ..domain.asset import Asset
-from ..domain.doc import ImportDocFromHtmlResult
+from ..domain.doc import ImportDocFromHtmlResult, DocBlocksFromMarkdownResult
 from ..domain.meta import Complexity, ApiVersion
 from ..domain.search import (
     SearchItemResults,
@@ -29,7 +29,7 @@ from ..domain.search import (
     SearchWorkspaceResults,
 )
 from ..events.board import GetBoard, GetBoards, CreateBoard, QueryBoardItems, QueryBoardItemsByColumnValues
-from ..events.item import GetItems, BulkArchiveItems, BulkDeleteItems
+from ..events.item import GetItems, BulkArchiveItems, BulkDeleteItems, SetItemDescriptionContent, GetItemDependency, UpdateDependencyColumn, BatchUpdateDependencyColumn
 from ..events.user import GetUsers, GetMe, GetTeams, GetAccount
 from ..events.update import CreateNotification, QueryUpdates, CreateUpdate, EditUpdate, DeleteUpdate, LikeUpdate, UnlikeUpdate, PinUpdateToTop, UnpinUpdateFromTop
 from ..events.workspace import GetWorkspaces, GetWorkspace, CreateWorkspace as CreateWorkspaceEvent, UpdateWorkspace, DeleteWorkspace as DeleteWorkspaceEvent, QueryFolders, CreateFolder, UpdateFolder, DeleteFolder
@@ -1454,6 +1454,94 @@ class MondayApp(MondayContext):
             workspace_ids=workspace_ids,
             kind=kind,
         )
+
+
+    # * method: set_item_description_content
+    def set_item_description_content(self, item_id: str, markdown: str) -> DocBlocksFromMarkdownResult:
+        '''
+        Set the description content of an item from markdown.
+
+        :param item_id: The item ID.
+        :type item_id: str
+        :param markdown: The markdown content to set as the item description.
+        :type markdown: str
+        :return: The doc blocks from markdown result.
+        :rtype: DocBlocksFromMarkdownResult
+        '''
+
+        # Execute the set item description content event.
+        event = SetItemDescriptionContent(item_service=self._item_service)
+        return event.execute(item_id=item_id, markdown=markdown)
+
+    # * method: get_item_dependency
+    def get_item_dependency(self, board_id: str, item_id: str) -> Optional[ItemDependency]:
+        '''
+        Retrieve an item and its dependency predecessor edges.
+
+        :param board_id: The board ID containing the item.
+        :type board_id: str
+        :param item_id: The item ID.
+        :type item_id: str
+        :return: The ItemDependency domain object, or None.
+        :rtype: Optional[ItemDependency]
+        '''
+
+        # Execute the get item dependency event.
+        event = GetItemDependency(item_service=self._item_service)
+        return event.execute(board_id=board_id, item_id=item_id)
+
+    # * method: update_dependency_column
+    def update_dependency_column(self,
+                                 board_id: str,
+                                 item_id: str,
+                                 column_id: str,
+                                 value: Dict[str, Any],
+                                 successor_new_date: Optional[Dict[str, Any]] = None) -> Any:
+        '''
+        Update a dependency column value on an item.
+
+        :param board_id: The board ID containing the item.
+        :type board_id: str
+        :param item_id: The item (pulse) ID.
+        :type item_id: str
+        :param column_id: The dependency column ID.
+        :type column_id: str
+        :param value: The DependencyValueInput dict (added_pulse / removed_pulse).
+        :type value: Dict[str, Any]
+        :param successor_new_date: Optional TimelineDateInput dict for the successor date.
+        :type successor_new_date: Optional[Dict[str, Any]]
+        :return: The parsed JSON scalar payload.
+        :rtype: Any
+        '''
+
+        # Execute the update dependency column event.
+        event = UpdateDependencyColumn(item_service=self._item_service)
+        return event.execute(
+            board_id=board_id,
+            item_id=item_id,
+            column_id=column_id,
+            value=value,
+            successor_new_date=successor_new_date,
+        )
+
+    # * method: batch_update_dependency_column
+    def batch_update_dependency_column(self, board_id: str, column_id: str, values: List[Dict[str, Any]]) -> Any:
+        '''
+        Update dependency column values for multiple items on a board.
+
+        :param board_id: The board ID containing the items.
+        :type board_id: str
+        :param column_id: The dependency column ID.
+        :type column_id: str
+        :param values: List of DependencyPulseValueInput dicts (pulseId, value).
+        :type values: List[Dict[str, Any]]
+        :return: The parsed JSON scalar payload.
+        :rtype: Any
+        '''
+
+        # Execute the batch update dependency column event.
+        event = BatchUpdateDependencyColumn(item_service=self._item_service)
+        return event.execute(board_id=board_id, column_id=column_id, values=values)
 
     # * method: __repr__
     def __repr__(self) -> str:

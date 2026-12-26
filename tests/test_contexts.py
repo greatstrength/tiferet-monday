@@ -1839,3 +1839,87 @@ def test_monday_app_search_methods():
         result = getattr(app, meth)('q', limit=4, **extra)
         assert isinstance(result, getattr(search_domain, model_name))
         getattr(svc, meth).assert_called_once_with(query='q', limit=4, strategy=None, date_range=None, **extra)
+
+
+# *** tests: item description and dependency contexts
+
+def _dep_item_context(svc):
+    from tiferet_monday.contexts.item import ItemContext
+    from tiferet_monday.domain.item import Item
+    return ItemContext(item=Item(id='10', name='Task', board_id='1'), api_key='test_key', item_service=svc)
+
+
+def _dep_board_context(svc):
+    from tiferet_monday.contexts.board import BoardContext
+    from tiferet_monday.domain.board import Board
+    return BoardContext(board=Board(id='1', name='Board'), api_key='test_key', item_service=svc)
+
+
+# ** test: item_context_set_description_content
+def test_item_context_set_description_content():
+    from tiferet_monday.domain.doc import DocBlocksFromMarkdownResult
+    svc = Mock()
+    svc.set_item_description_content.return_value = {'success': True, 'block_ids': ['b1']}
+    result = _dep_item_context(svc).set_description_content('# Hi')
+    assert isinstance(result, DocBlocksFromMarkdownResult)
+    svc.set_item_description_content.assert_called_once_with(item_id='10', markdown='# Hi')
+
+
+# ** test: item_context_get_dependency
+def test_item_context_get_dependency():
+    from tiferet_monday.domain.item import ItemDependency
+    svc = Mock()
+    svc.get_item_dependency.return_value = {'item_id': '10', 'predecessors': []}
+    result = _dep_item_context(svc).get_dependency()
+    assert isinstance(result, ItemDependency)
+    svc.get_item_dependency.assert_called_once_with(board_id='1', item_id='10')
+    _dep_item_context(svc).get_dependency(board_id='2')
+    svc.get_item_dependency.assert_called_with(board_id='2', item_id='10')
+
+
+# ** test: item_context_update_dependency_column
+def test_item_context_update_dependency_column():
+    svc = Mock()
+    svc.update_dependency_column.return_value = {'ok': True}
+    value = {'added_pulse': [{'linkedPulseId': '9'}]}
+    date = {'id': '10', 'from': '2026-01-01', 'to': '2026-01-02'}
+    assert _dep_item_context(svc).update_dependency_column('d', value, successor_new_date=date) == {'ok': True}
+    svc.update_dependency_column.assert_called_once_with(board_id='1', item_id='10', column_id='d', value=value, successor_new_date=date)
+
+
+# ** test: board_context_dependency_methods
+def test_board_context_dependency_methods():
+    from tiferet_monday.domain.item import ItemDependency
+    svc = Mock()
+    svc.get_item_dependency.return_value = {'item_id': '10', 'predecessors': [{'source_item_id': '9'}]}
+    svc.batch_update_dependency_column.return_value = {'ok': True}
+    ctx = _dep_board_context(svc)
+    result = ctx.get_item_dependency('10')
+    assert isinstance(result, ItemDependency)
+    assert result.predecessors[0].source_item_id == '9'
+    svc.get_item_dependency.assert_called_once_with(board_id='1', item_id='10')
+    values = [{'pulseId': '10', 'value': {}}]
+    assert ctx.batch_update_dependency_column('d', values) == {'ok': True}
+    svc.batch_update_dependency_column.assert_called_once_with(board_id='1', column_id='d', values=values)
+
+
+# ** test: monday_app_dependency_methods
+def test_monday_app_dependency_methods():
+    from tiferet_monday import MondayApp
+    from tiferet_monday.domain.doc import DocBlocksFromMarkdownResult
+    from tiferet_monday.domain.item import ItemDependency
+    svc = Mock()
+    svc.set_item_description_content.return_value = {'success': True}
+    svc.get_item_dependency.return_value = {'item_id': '10', 'predecessors': []}
+    svc.update_dependency_column.return_value = 'u'
+    svc.batch_update_dependency_column.return_value = 'b'
+    app = MondayApp(api_key='test_key')
+    app._item_service = svc
+    assert isinstance(app.set_item_description_content('10', 'md'), DocBlocksFromMarkdownResult)
+    svc.set_item_description_content.assert_called_once_with(item_id='10', markdown='md')
+    assert isinstance(app.get_item_dependency('1', '10'), ItemDependency)
+    svc.get_item_dependency.assert_called_once_with(board_id='1', item_id='10')
+    assert app.update_dependency_column('1', '10', 'd', {}) == 'u'
+    svc.update_dependency_column.assert_called_once_with(board_id='1', item_id='10', column_id='d', value={}, successor_new_date=None)
+    assert app.batch_update_dependency_column('1', 'd', []) == 'b'
+    svc.batch_update_dependency_column.assert_called_once_with(board_id='1', column_id='d', values=[])

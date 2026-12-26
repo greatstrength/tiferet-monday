@@ -2286,3 +2286,98 @@ def test_search_null_wrapper(mock_post):
     assert repo.search_users('ann') == {'results': []}
     mock_post.return_value = _mock_response({'search': {'items': {'results': None}}})
     assert repo.search_items('task') == {'results': []}
+
+
+# *** tests: item description and dependencies
+
+# ** test: set_item_description_content
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_item_set_description_content(mock_post):
+    payload = {'success': True, 'block_ids': ['b1', 'b2'], 'error': None}
+    mock_post.return_value = _mock_response({'set_item_description_content': payload})
+    repo = ItemV2Repository('test_key')
+    assert repo.set_item_description_content(item_id='10', markdown='# Hi') == payload
+    sent = mock_post.call_args.kwargs['json']
+    assert 'mutation ($itemId: ID!, $markdown: String!) {' in sent['query']
+    assert 'set_item_description_content (item_id: $itemId, markdown: $markdown) {' in sent['query']
+    for field in ('success', 'block_ids', 'error'):
+        assert field in sent['query']
+    assert sent['variables'] == {'itemId': '10', 'markdown': '# Hi'}
+
+
+# ** test: set_item_description_content_null
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_item_set_description_content_null(mock_post):
+    mock_post.return_value = _mock_response({'set_item_description_content': None})
+    assert ItemV2Repository('test_key').set_item_description_content(item_id='10', markdown='x') == {}
+
+
+# ** test: get_item_dependency
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_item_get_dependency(mock_post):
+    payload = {'item_id': '10', 'predecessors': [{'source_item_id': '9', 'dependency_type': 'FS', 'lag': 0}]}
+    mock_post.return_value = _mock_response({'item_dependency': payload})
+    repo = ItemV2Repository('test_key')
+    assert repo.get_item_dependency(board_id='18443820909', item_id='10') == payload
+    sent = mock_post.call_args.kwargs['json']
+    assert 'query ($boardId: ID!, $itemId: ID!) {' in sent['query']
+    assert 'item_dependency (board_id: $boardId, item_id: $itemId) {' in sent['query']
+    for field in ('item_id', 'predecessors', 'source_item_id', 'dependency_type', 'lag'):
+        assert field in sent['query']
+    assert sent['variables'] == {'boardId': '18443820909', 'itemId': '10'}
+
+
+# ** test: get_item_dependency_null
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_item_get_dependency_null(mock_post):
+    mock_post.return_value = _mock_response({'item_dependency': None})
+    assert ItemV2Repository('test_key').get_item_dependency(board_id='1', item_id='10') is None
+
+
+# ** test: update_dependency_column
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_item_update_dependency_column(mock_post):
+    mock_post.return_value = _mock_response({'update_dependency_column': '{"changed": true}'})
+    repo = ItemV2Repository('test_key')
+    value = {'added_pulse': [{'linkedPulseId': '9', 'metadata': {'payload': {'dependency_type': 'FS', 'lag': 1}}}]}
+    assert repo.update_dependency_column(board_id='1', item_id='10', column_id='dependency', value=value) == {'changed': True}
+    sent = mock_post.call_args.kwargs['json']
+    assert 'mutation ($boardId: String!, $pulseId: String!, $columnId: String!, $value: DependencyValueInput!) {' in sent['query']
+    assert 'update_dependency_column (boardId: $boardId, pulseId: $pulseId, columnId: $columnId, value: $value)' in sent['query']
+    assert 'successor_new_date' not in sent['query']
+    assert sent['variables'] == {'boardId': '1', 'pulseId': '10', 'columnId': 'dependency', 'value': value}
+
+
+# ** test: update_dependency_column_with_successor_date
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_item_update_dependency_column_with_successor_date(mock_post):
+    decoded = {'changed': True}
+    mock_post.return_value = _mock_response({'update_dependency_column': decoded})
+    repo = ItemV2Repository('test_key')
+    value = {'removed_pulse': [{'linkedPulseId': '9'}]}
+    date = {'id': '10', 'from': '2026-01-01', 'to': '2026-01-05'}
+    assert repo.update_dependency_column(board_id='1', item_id='10', column_id='dependency', value=value, successor_new_date=date) == decoded
+    sent = mock_post.call_args.kwargs['json']
+    assert '$successorNewDate: TimelineDateInput' in sent['query']
+    assert 'successor_new_date: $successorNewDate)' in sent['query']
+    assert sent['variables']['successorNewDate'] == date
+
+
+# ** test: update_dependency_column_plain_string
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_item_update_dependency_column_plain_string(mock_post):
+    mock_post.return_value = _mock_response({'update_dependency_column': 'ok'})
+    assert ItemV2Repository('test_key').update_dependency_column(board_id='1', item_id='10', column_id='d', value={}) == 'ok'
+
+
+# ** test: batch_update_dependency_column
+@patch('tiferet_monday.repos.settings.requests.post')
+def test_item_batch_update_dependency_column(mock_post):
+    mock_post.return_value = _mock_response({'batch_update_dependency_column': '[{"pulseId": "10"}]'})
+    repo = ItemV2Repository('test_key')
+    values = [{'pulseId': '10', 'value': {'added_pulse': [{'linkedPulseId': '9'}]}}]
+    assert repo.batch_update_dependency_column(board_id='1', column_id='dependency', values=values) == [{'pulseId': '10'}]
+    sent = mock_post.call_args.kwargs['json']
+    assert 'mutation ($boardId: String!, $columnId: String!, $values: [DependencyPulseValueInput!]!) {' in sent['query']
+    assert 'batch_update_dependency_column (boardId: $boardId, columnId: $columnId, values: $values)' in sent['query']
+    assert sent['variables'] == {'boardId': '1', 'columnId': 'dependency', 'values': values}

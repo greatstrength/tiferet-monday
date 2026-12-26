@@ -19,6 +19,10 @@ from .item import (
     ChangeJsonColumnValue,
     BulkArchiveItems,
     BulkDeleteItems,
+    SetItemDescriptionContent,
+    GetItemDependency,
+    UpdateDependencyColumn,
+    BatchUpdateDependencyColumn,
 )
 from .doc import (
     QueryDocs,

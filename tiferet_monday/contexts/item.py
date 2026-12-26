@@ -7,8 +7,9 @@ from typing import Any, Dict, List, Optional
 
 # ** app
 from .settings import MondayContext
-from ..domain.item import Item, Update
+from ..domain.item import Item, Update, ItemDependency
 from ..domain.asset import Asset
+from ..domain.doc import DocBlocksFromMarkdownResult
 from ..domain.column_value import ColumnValue
 from ..mappers.column_value import ColumnValueType
 from ..events.item import (
@@ -26,6 +27,9 @@ from ..events.item import (
     ChangeItemPosition,
     ClearItemUpdates,
     ChangeJsonColumnValue,
+    SetItemDescriptionContent,
+    GetItemDependency,
+    UpdateDependencyColumn,
 )
 from ..events.update import QueryUpdates, CreateUpdate, EditUpdate, DeleteUpdate, LikeUpdate, UnlikeUpdate, PinUpdateToTop, UnpinUpdateFromTop
 from ..events.asset import AddFileToColumn, QueryItemAssets, UpdateAssetsOnItem
@@ -710,6 +714,68 @@ class ItemContext(MondayContext):
 
         # Return a refreshed ItemContext.
         return self._refresh(data)
+
+
+    # * method: set_description_content
+    def set_description_content(self, markdown: str) -> DocBlocksFromMarkdownResult:
+        '''
+        Set this item's description content from markdown.
+
+        :param markdown: The markdown content to set as the item description.
+        :type markdown: str
+        :return: The doc blocks from markdown result.
+        :rtype: DocBlocksFromMarkdownResult
+        '''
+
+        # Execute the set item description content event.
+        event = SetItemDescriptionContent(item_service=self._item_service)
+        return event.execute(item_id=self.id, markdown=markdown)
+
+    # * method: get_dependency
+    def get_dependency(self, board_id: Optional[str] = None) -> Optional[ItemDependency]:
+        '''
+        Retrieve this item's dependency predecessor edges.
+
+        :param board_id: Optional board ID. Defaults to this item's board.
+        :type board_id: Optional[str]
+        :return: The ItemDependency domain object, or None.
+        :rtype: Optional[ItemDependency]
+        '''
+
+        # Execute the get item dependency event.
+        event = GetItemDependency(item_service=self._item_service)
+        return event.execute(board_id=board_id or self.board_id, item_id=self.id)
+
+    # * method: update_dependency_column
+    def update_dependency_column(self,
+                                 column_id: str,
+                                 value: Dict[str, Any],
+                                 successor_new_date: Optional[Dict[str, Any]] = None,
+                                 board_id: Optional[str] = None) -> Any:
+        '''
+        Update a dependency column value on this item.
+
+        :param column_id: The dependency column ID.
+        :type column_id: str
+        :param value: The DependencyValueInput dict (added_pulse / removed_pulse).
+        :type value: Dict[str, Any]
+        :param successor_new_date: Optional TimelineDateInput dict for the successor date.
+        :type successor_new_date: Optional[Dict[str, Any]]
+        :param board_id: Optional board ID. Defaults to this item's board.
+        :type board_id: Optional[str]
+        :return: The parsed JSON scalar payload.
+        :rtype: Any
+        '''
+
+        # Execute the update dependency column event.
+        event = UpdateDependencyColumn(item_service=self._item_service)
+        return event.execute(
+            board_id=board_id or self.board_id,
+            item_id=self.id,
+            column_id=column_id,
+            value=value,
+            successor_new_date=successor_new_date,
+        )
 
     # * method: __repr__
     def __repr__(self) -> str:

@@ -8,7 +8,8 @@ from typing import Any, Dict, List, Optional
 # ** app
 from .settings import MondayEvent
 from ..interfaces.item import ItemService
-from ..domain.item import Item, BulkItemOperationResult
+from ..domain.item import Item, BulkItemOperationResult, ItemDependency
+from ..domain.doc import DocBlocksFromMarkdownResult
 
 
 # *** events
@@ -736,3 +737,191 @@ class BulkDeleteItems(MondayEvent):
 
         # Return the bulk operation result domain object.
         return BulkItemOperationResult.model_validate(data or {})
+
+
+# ** event: set_item_description_content
+class SetItemDescriptionContent(MondayEvent):
+    '''
+    Event to set the description content of an item from markdown.
+    '''
+
+    # * attribute: item_service
+    item_service: ItemService
+
+    # * init
+    def __init__(self, item_service: ItemService):
+        '''
+        Initialize the SetItemDescriptionContent event.
+
+        :param item_service: The item service.
+        :type item_service: ItemService
+        '''
+
+        # Set the item service dependency.
+        self.item_service = item_service
+
+    # * method: execute
+    def execute(self, item_id: str, markdown: str, **kwargs) -> DocBlocksFromMarkdownResult:
+        '''
+        Set the description content of an item from markdown.
+
+        :param item_id: The item ID.
+        :type item_id: str
+        :param markdown: The markdown content to set as the item description.
+        :type markdown: str
+        :return: The doc blocks from markdown result.
+        :rtype: DocBlocksFromMarkdownResult
+        '''
+
+        # Set the description content via the service.
+        data = self.item_service.set_item_description_content(item_id=item_id, markdown=markdown)
+
+        # Return the doc blocks from markdown result domain object.
+        return DocBlocksFromMarkdownResult.model_validate(data or {'success': False})
+
+
+# ** event: get_item_dependency
+class GetItemDependency(MondayEvent):
+    '''
+    Event to retrieve an item and its dependency predecessor edges.
+    '''
+
+    # * attribute: item_service
+    item_service: ItemService
+
+    # * init
+    def __init__(self, item_service: ItemService):
+        '''
+        Initialize the GetItemDependency event.
+
+        :param item_service: The item service.
+        :type item_service: ItemService
+        '''
+
+        # Set the item service dependency.
+        self.item_service = item_service
+
+    # * method: execute
+    def execute(self, board_id: str, item_id: str, **kwargs) -> Optional[ItemDependency]:
+        '''
+        Retrieve an item and its dependency predecessor edges.
+
+        :param board_id: The board ID containing the item.
+        :type board_id: str
+        :param item_id: The item ID.
+        :type item_id: str
+        :return: The ItemDependency domain object, or None.
+        :rtype: Optional[ItemDependency]
+        '''
+
+        # Query the item dependency via the service.
+        data = self.item_service.get_item_dependency(board_id=board_id, item_id=item_id)
+
+        # Return None when no dependency data is available.
+        if not data:
+            return None
+
+        # Drop null predecessor edges and return the domain object.
+        data = dict(data)
+        data['predecessors'] = [p for p in (data.get('predecessors') or []) if p]
+        return ItemDependency.model_validate(data)
+
+
+# ** event: update_dependency_column
+class UpdateDependencyColumn(MondayEvent):
+    '''
+    Event to update a dependency column value on an item.
+    '''
+
+    # * attribute: item_service
+    item_service: ItemService
+
+    # * init
+    def __init__(self, item_service: ItemService):
+        '''
+        Initialize the UpdateDependencyColumn event.
+
+        :param item_service: The item service.
+        :type item_service: ItemService
+        '''
+
+        # Set the item service dependency.
+        self.item_service = item_service
+
+    # * method: execute
+    def execute(self,
+                board_id: str,
+                item_id: str,
+                column_id: str,
+                value: Dict[str, Any],
+                successor_new_date: Optional[Dict[str, Any]] = None,
+                **kwargs) -> Any:
+        '''
+        Update a dependency column value on an item.
+
+        :param board_id: The board ID containing the item.
+        :type board_id: str
+        :param item_id: The item (pulse) ID.
+        :type item_id: str
+        :param column_id: The dependency column ID.
+        :type column_id: str
+        :param value: The DependencyValueInput dict (added_pulse / removed_pulse).
+        :type value: Dict[str, Any]
+        :param successor_new_date: Optional TimelineDateInput dict for the successor date.
+        :type successor_new_date: Optional[Dict[str, Any]]
+        :return: The parsed JSON scalar payload.
+        :rtype: Any
+        '''
+
+        # Update the dependency column via the service.
+        return self.item_service.update_dependency_column(
+            board_id=board_id,
+            item_id=item_id,
+            column_id=column_id,
+            value=value,
+            successor_new_date=successor_new_date,
+        )
+
+
+# ** event: batch_update_dependency_column
+class BatchUpdateDependencyColumn(MondayEvent):
+    '''
+    Event to update dependency column values for multiple items on a board.
+    '''
+
+    # * attribute: item_service
+    item_service: ItemService
+
+    # * init
+    def __init__(self, item_service: ItemService):
+        '''
+        Initialize the BatchUpdateDependencyColumn event.
+
+        :param item_service: The item service.
+        :type item_service: ItemService
+        '''
+
+        # Set the item service dependency.
+        self.item_service = item_service
+
+    # * method: execute
+    def execute(self, board_id: str, column_id: str, values: List[Dict[str, Any]], **kwargs) -> Any:
+        '''
+        Update dependency column values for multiple items on a board.
+
+        :param board_id: The board ID containing the items.
+        :type board_id: str
+        :param column_id: The dependency column ID.
+        :type column_id: str
+        :param values: List of DependencyPulseValueInput dicts (pulseId, value).
+        :type values: List[Dict[str, Any]]
+        :return: The parsed JSON scalar payload.
+        :rtype: Any
+        '''
+
+        # Batch update the dependency column via the service.
+        return self.item_service.batch_update_dependency_column(
+            board_id=board_id,
+            column_id=column_id,
+            values=values,
+        )

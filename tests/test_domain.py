@@ -511,3 +511,26 @@ def test_search_results_defaults():
         assert cls.model_validate({}).results == []
     unresolved = SearchItemResults.model_validate({'results': [{'id': '1', 'indexed_data': {'id': '1', 'name': 'Task', 'url': 'u'}, 'live_data': None}]})
     assert unresolved.results[0].live_data is None
+
+
+# *** tests: item dependency domain
+
+# ** test: dependency_edge_and_item_dependency
+def test_dependency_edge_and_item_dependency():
+    from tiferet_monday.domain import DependencyEdge, ItemDependency
+    dep = ItemDependency.model_validate({'item_id': 10, 'predecessors': [{'source_item_id': 9, 'dependency_type': 'FS', 'lag': -2}]})
+    assert dep.item_id == '10'
+    assert isinstance(dep.predecessors[0], DependencyEdge)
+    assert dep.predecessors[0].source_item_id == '9'
+    assert dep.predecessors[0].dependency_type == 'FS'
+    assert dep.predecessors[0].lag == -2
+
+
+# ** test: item_dependency_defaults
+def test_item_dependency_defaults():
+    from tiferet_monday.domain import DependencyEdge, ItemDependency
+    dep = ItemDependency.model_validate({})
+    assert dep.item_id is None
+    assert dep.predecessors == []
+    edge = DependencyEdge.model_validate({})
+    assert edge.source_item_id is None and edge.dependency_type is None and edge.lag is None
